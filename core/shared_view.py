@@ -753,12 +753,16 @@ def execute_search(s, params):
     # than hard-cancelling. Applies to both search and group_by aggregations below.
     s = s.params(timeout='5s')
 
+    # A repeat of the same ES request within a few minutes can come from Redis (oxjob #1682).
+    from core import es_response_cache
+
     if params["group_by"]:
-        return s.execute()
+        return es_response_cache.execute(s, s.execute)
     else:
         peek = peek_one_more(params)  # oxjob #1029: a full last cursor page ends the walk
         try:
-            response = s[paginate.start:paginate.end + peek].execute()
+            page = s[paginate.start:paginate.end + peek]
+            response = es_response_cache.execute(page, page.execute)
             if peek:
                 drop_peeked_hit(response, paginate.end - paginate.start)
             return response
