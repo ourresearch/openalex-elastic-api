@@ -462,3 +462,21 @@ def test_multiword_value_widening_still_works():
     c = ctx("works where institution is university of fl")
     assert c["category"] == C.VALUE
     assert c["prefix"] == "university of fl"
+
+
+# --- the field menu lists every faceted field (oxjob #1597) -------------------
+# Fields that parse only by display name (no curated `_FIELDS` row) were missing from the
+# menu, though the builder offers them: `source country`, `institution city`, ...
+def test_field_menu_lists_faceted_fallback_fields():
+    names = [s["value"] for s in ctx("get works where ")["suggestions"]]
+    for want in ("source country", "institution city", "funder country", "source h-index"):
+        assert want in names, want
+    assert len(names) == len(set(names))          # no field listed twice
+    assert "concept id" not in names              # docs-only columns stay out of the menu
+    assert names[-1] == "it"                      # the pronoun still closes the list
+
+
+def test_field_menu_follows_the_entity():
+    names = [s["value"] for s in ctx("get authors where ")["suggestions"]]
+    assert "past institutions" in names
+    assert "source country" not in names          # a works-only field

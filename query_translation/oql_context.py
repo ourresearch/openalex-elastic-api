@@ -26,11 +26,12 @@ DB), so it is unit-testable under the OQL venv with `PYTHONPATH=.`. The HTTP rou
 registry (everything the grammar will actually parse) is the suggestion vocabulary, so the
 editor never offers a field the parser would then reject.
 """
-from typing import List, Optional, Dict, Any
+from functools import lru_cache
+from typing import List, Optional, Dict, Any, Tuple
 
 from query_translation.oql_lang import (
     lex, Tok, OQLError, Field, _Parser,
-    _ALIAS, _FIELDS, ENTITY_TYPES, _CONNECTIVES,
+    _ALIAS, _FIELDS, ENTITY_TYPES, _CONNECTIVES, _entity_fallback,
     match_field, match_operator, namespace_for_column,
     CTX_ENTITY, CTX_FIELD, CTX_OPERATOR, CTX_VERB, CTX_VALUE, CTX_CONNECTIVE,
     CTX_DIRECTIVE, CTX_END, CTX_NONE,
@@ -137,14 +138,39 @@ def _entity_suggestions() -> List[Dict[str, str]]:
     return [{"value": e, "kind": "entity"} for e in sorted(ENTITY_TYPES)]
 
 
-def _field_suggestions() -> List[Dict[str, str]]:
-    """Canonical field spellings (from _FIELDS). Booleans are plain fields now —
-    `<name> is true|false` — so they need no separate phrase openers (oxjob #363)."""
+@lru_cache(maxsize=None)
+def _faceted_fallback_fields(entity: str) -> Tuple[str, ...]:
+    """The entity's GUI-faceted fields that parse only by display name (the registry
+    fallback, `_entity_fallback`), never through a curated `_FIELDS` row: `source country`,
+    `institution city`, `work lineage` on works. The builder offers them, so the editor's
+    field menu must too (oxjob #1597). GUI-faceted only: the docs-only tail (`concept id`,
+    `APC list provenance`) parses but isn't worth a menu row."""
+    try:
+        from core.properties import get_entity_properties
+        props = get_entity_properties(entity) or {}
+    except Exception:
+        return ()
+    faceted = {cid for cid, p in props.items() if "gui" in (getattr(p, "supported_by", None) or ())}
+    curated = {fld.oql.lower() for _spellings, fld in _FIELDS}
+    out: List[str] = []
+    for fld in _entity_fallback(entity).values():
+        name = fld.oql
+        if fld.column in faceted and name.lower() not in curated and name not in out:
+            out.append(name)
+    return tuple(out)
+
+
+def _field_suggestions(entity: Optional[str] = None) -> List[Dict[str, str]]:
+    """Canonical field spellings (from _FIELDS), then the entity's other faceted fields.
+    Booleans are plain fields now — `<name> is true|false` — so they need no separate
+    phrase openers (oxjob #363)."""
     out, seen = [], set()
     for _spellings, fld in _FIELDS:
         if fld.oql not in seen:
             seen.add(fld.oql)
             out.append({"value": fld.oql, "kind": "field"})
+    for name in (_faceted_fallback_fields(entity) if entity else ()):
+        out.append({"value": name, "kind": "field"})
     # the row-subject pronoun opens a verb-phrase leaf (`it cites (…)` — #557);
     # offered alongside fields wherever a field can start.
     out.append({"value": "it", "kind": "subject"})
@@ -189,7 +215,7 @@ def _shape(raw: Dict[str, Any]) -> Dict[str, Any]:
     if cat == ENTITY:
         return {"category": ENTITY, "suggestions": _entity_suggestions()}
     if cat == FIELD:
-        out = {"category": FIELD, "suggestions": _field_suggestions()}
+        out = {"category": FIELD, "suggestions": _field_suggestions(raw.get("entity"))}
         if raw.get("directive"):
             out["directive"] = raw["directive"]
         # Post-connective FIELD slot (cursor right after `... or`/`and`): carry the
