@@ -547,7 +547,11 @@ CAP_COLUMN = "column"
 # `host_organization_name.search` (OQL "host organization name"; a GUI filter): words in the name of the source's
 # host, a publisher or the institution behind a repository, on the analyzed host_organization_name.autocomplete
 # subfield (no index change). One property added = MINOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "24.10.0"
+# 24.11.0 (oxjob #2680, shape approved 29 Nov 2026): authors gain `is_claimed`, a boolean column and filter (group_by;
+# OQL "claimed"): the profile has an approved claim, its owner signed in and was verified. A yes/no only, never who
+# or when. A doc without the field counts as false (walden writes it as profiles re-stamp). One property added =
+# MINOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "24.11.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

@@ -53,6 +53,11 @@ def get_sort_fields(fields_dict, group_by, sort_params):
             # A record with no stored value sorts as that value (0 for a count), not last (oxjob
             # #2065). Descending needs nothing: Elasticsearch already puts the missing ones last.
             sort_fields.append({field.es_sort_field(): {"order": "asc", "missing": field.sort_missing}})
+        elif getattr(field, "absent_means_false", False) and value == "asc":
+            # A yes/no only some docs carry, absent = false (authors is_claimed #2680, works is_pulled #2264):
+            # ascending puts the docs without the field first, with the false ones, not after the true ones.
+            # Descending needs nothing: Elasticsearch already puts the missing ones last.
+            sort_fields.append({field.es_sort_field(): {"order": "asc", "missing": "_first"}})
         elif value == "asc":
             sort_fields.append(field.es_sort_field())
         elif value == "desc":

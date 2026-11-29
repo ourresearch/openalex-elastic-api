@@ -63,6 +63,7 @@
 "ids.orcid": "keyword",
 "ids.orcid.lower": "keyword",
 "institution_years": "keyword",
+"is_claimed": "boolean",
 "last_known_institutions": "object",
 "last_known_institutions.country_code": "keyword",
 "last_known_institutions.country_code.lower": "keyword",

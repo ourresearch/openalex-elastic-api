@@ -136,6 +136,7 @@ CATEGORY_OVERRIDES: Dict[str, Dict[str, str]] = {
         "last_known_institutions.country_code": "geo",
         "last_known_institutions.type": "institution",
         "type": "other",  # oxjob #2437: human, organization, software-agent
+        "is_claimed": "other",  # oxjob #2680: the profile has an approved claim
         "has_orcid": "ids",
         "display_name_alternatives": "other",
         "summary_stats.h_index": "citation",

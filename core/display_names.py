@@ -95,6 +95,7 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'last_known_institutions.id': {"display_name": 'exact institution'},
         'last_known_institutions.type': {"display_name": 'institution type'},
         'observed_orcids': {"display_name": 'Observed ORCIDs'},
+        'is_claimed': {"display_name": 'claimed'},  # oxjob #2680: the profile has an approved claim
         'type': {"display_name": 'author type'},  # oxjob #2437, as institutions' `type` is 'institution type'  # column-only since #1340; the ORCID filter covers the list
         'orcid': {"display_name": 'ORCID'},
         'summary_stats.2yr_mean_citedness': {"display_name": '2-year mean citedness'},

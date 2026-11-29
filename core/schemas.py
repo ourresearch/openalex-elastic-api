@@ -21,6 +21,17 @@ class Rounded(fields.Float):
         return None if value is None else round(value, self.places)
 
 
+class FalseWhenMissing(fields.Bool):
+    """A yes/no the index carries only on some docs, where a doc without it, or with a null, means false (authors
+    is_claimed, oxjob #2680): served as true or false, never null, as its filter reads it (absent_means_false)."""
+
+    def __init__(self, **kwargs):
+        super().__init__(dump_default=False, **kwargs)
+
+    def _serialize(self, value, attr, obj, **kwargs):
+        return bool(super()._serialize(value, attr, obj, **kwargs))
+
+
 class DoiUrl(fields.Str):
     """A DOI served as works serve theirs: https://doi.org/10.x/y, lower case (Casey 11-12). The index holds it bare
     (10.13039/100000002) or in an older URL form (http://dx.doi.org/10.3030/777483); a value with no DOI in it is

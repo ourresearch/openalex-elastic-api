@@ -16,6 +16,7 @@ BOOL_PHRASES = {
     'is_pulled': ("it's pulled", "it's not pulled"),  # oxjob #2264
     'has_doi': ('it has a DOI', "it doesn't have a DOI"),
     'has_orcid': ('it has an ORCID', "it doesn't have an ORCID"),
+    'is_claimed': ("it's claimed", "it's not claimed"),  # oxjob #2680, authors
     'open_access.any_repository_has_fulltext': ('it has fulltext in a repository', "it doesn't have fulltext in a repository"),
     'citation_normalized_percentile.is_in_top_1_percent': ("it's in the top 1% by citations", "it's not in the top 1% by citations"),
     'citation_normalized_percentile.is_in_top_10_percent': ("it's in the top 10% by citations", "it's not in the top 10% by citations"),

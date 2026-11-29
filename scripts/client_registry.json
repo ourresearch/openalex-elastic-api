@@ -2777,6 +2777,22 @@
       "isId": false,
       "hasExport": false
     },
+    "is_claimed": {
+      "key": "is_claimed",
+      "entityToFilter": "authors",
+      "entityToSelect": "authors",
+      "displayName": "claimed",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column",
+        "group_by"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
     "topics.domain.id": {
       "key": "topics.domain.id",
       "entityToFilter": "authors",

@@ -187,6 +187,16 @@ fields = [
         documentation_link="https://help.openalex.org/data/author-types/",
         alternate_names=ALTERNATE_NAMES.get("author_type", None),
     ),
+    BooleanField(
+        # oxjob #2680: the profile has an approved claim (its owner signed in and was verified); a yes/no only.
+        # walden writes is_claimed when a profile re-stamps, and claimed profiles all re-stamp the first night,
+        # so an author doc without the field is unclaimed: false = NOT true.
+        param="is_claimed",
+        absent_means_false=True,
+        docstring="The profile has been claimed by the person it describes, who signed in to OpenAlex and was "
+                  "verified as its owner. Says nothing about who claimed it or when",
+        documentation_link="https://help.openalex.org/data/authors/#is_claimed",
+    ),
     TermField(param="parsed_longest_name.first"),
     TermField(param="parsed_longest_name.middle"),
     TermField(param="parsed_longest_name.last"),

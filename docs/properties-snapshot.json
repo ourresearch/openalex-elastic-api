@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "bcd5dad07dc3793652f61fd43bd604e28fb9fb843d6ccd1cc986b46db278da0a",
-    "property_count": 1055,
-    "version": "24.10.0"
+    "fingerprint": "c36ff4e00e02397b915fb4082c75afcc4c870dafeedced7fa1b1a212487e1dc8",
+    "property_count": 1056,
+    "version": "24.11.0"
   },
   "properties": {
     "author-types": {
@@ -805,6 +805,30 @@
         ],
         "supported_by": [],
         "type": "openalex_id"
+      },
+      "is_claimed": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "other",
+        "display_name": "claimed",
+        "entity_type": null,
+        "name": "is_claimed",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "gui"
+        ],
+        "type": "boolean"
       },
       "last_known_institutions": {
         "actions": [

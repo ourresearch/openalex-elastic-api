@@ -2,6 +2,7 @@ from marshmallow import INCLUDE, Schema, fields, post_dump
 
 from core.schemas import (
     CountsByYearSchema,
+    FalseWhenMissing,
     GroupBySchema,
     GroupBysSchema,
     MetaSchema,
@@ -68,6 +69,9 @@ class AuthorsSchema(Schema):
     # oxjob #2437: human, organization or software-agent; null when not stated (most authors), and until the
     # authors re-sync brings the field to the doc
     type = fields.Str(dump_default=None)
+    # oxjob #2680: the profile has an approved claim; a yes/no only, never who or when. false when the doc has no
+    # value (walden writes it as profiles re-stamp; every claimed profile re-stamped the night it shipped)
+    is_claimed = FalseWhenMissing()
     raw_author_names = fields.List(fields.Str())
     full_name = fields.Str()
     relevance_score = fields.Method("get_relevance_score")
