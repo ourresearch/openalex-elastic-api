@@ -25,7 +25,6 @@ from indexes.schemas import IndexesSchema
 from oa_statuses.schemas import OaStatusesSchema
 from source_lists.schemas import SourceListsSchema
 from link_types.schemas import LinkTypesSchema
-from relationships.schemas import RelationshipsSchema
 from study_designs.schemas import StudyDesignsSchema
 from fields.schemas import FieldsSchema
 from funders.schemas import FundersSchema
@@ -1010,23 +1009,22 @@ def contributor_roles_id_get(id):
     return get_by_openalex_external_id(settings.CONTRIBUTOR_ROLES_INDEX, ContributorRolesSchema, id)
 
 
+# Any id form names a link type: the key (citation), link-types/citation, its old form relationships/citation
+# (oxjob #2481) or either full id (a router may collapse the // after https:).
+LINK_TYPE_ID_PREFIX = re.compile(r"^(?:https?:/+openalex\.org/)?(?:link-types|relationships)/", re.IGNORECASE)
+
+
 @blueprint.route("/link-types/<path:id>")
 @blueprint.route("/entities/link-types/<path:id>")
 def link_types_id_get(id):
-    return get_by_openalex_external_id(settings.LINK_TYPES_INDEX, LinkTypesSchema, id)
+    return get_by_openalex_external_id(settings.LINK_TYPES_INDEX, LinkTypesSchema,
+                                       LINK_TYPE_ID_PREFIX.sub("", id.strip()))
 
 
 @blueprint.route("/author-types/<path:id>")
 @blueprint.route("/entities/author-types/<path:id>")
 def author_types_id_get(id):
     return get_by_openalex_external_id(settings.AUTHOR_TYPES_INDEX, AuthorTypesSchema, id)
-
-
-@blueprint.route("/relationships/<path:id>")
-@blueprint.route("/work-relationships/<path:id>")
-@blueprint.route("/entities/relationships/<path:id>")
-def relationships_id_get(id):
-    return get_by_openalex_external_id(settings.WORK_RELATIONSHIPS_INDEX, RelationshipsSchema, id)
 
 
 @blueprint.route("/indexes/<path:id>")
@@ -1193,6 +1191,12 @@ def universal_get(openalex_id):
     retired = retired_endpoint_message(openalex_id)
     if retired:
         return {"error": "Endpoint retired", "message": retired}, 410
+
+    if LINK_TYPE_ID_PREFIX.match(openalex_id):
+        # a link type's full id, either name (oxjob #2481): https://openalex.org/relationships/citation
+        query = request.query_string.decode()
+        return redirect(f"/link-types/{LINK_TYPE_ID_PREFIX.sub('', openalex_id)}" + (f"?{query}" if query else ""),
+                        code=301)
 
     if not is_openalex_id(openalex_id):
         return {"message": "OpenAlex ID format not recognized"}, 404

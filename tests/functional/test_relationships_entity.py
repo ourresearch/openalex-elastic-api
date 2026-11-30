@@ -1,5 +1,6 @@
 """relationships entity wiring (oxjob #2065): the kinds of link between two works (citation, oxjob #1490, and the
-four part-of kinds).
+part-of kinds subwork, component and data-series, oxjob #2724). From 7 Dec 2026 every /relationships URL answers a
+301 to /link-types, its new name (oxjob #2481); the registry entity and its schema stay for the OQO /query path.
 Uses the tests/conftest `client` fixture; ES is never reached (walden builds work-relationships-v1).
 
     PYTHONPATH=. venv/bin/python -m pytest tests/functional/test_relationships_entity.py -q
@@ -63,33 +64,46 @@ class _FakeSearch:
         return []
 
 
-@pytest.mark.parametrize("path", ["/relationships/Data-Series", "/work-relationships/data-series",
-                                  "/entities/relationships/data-series"])
-def test_single_record_lookup_uses_the_relationships_path_segment(client, monkeypatch, path):
-    # index.split("-")[0] would give "work"; the branch in ids/views keeps "relationships"
+# --- every /relationships URL moved to /link-types (oxjob #2481): a 301, query string kept, until at least 1 Mar 2027
+@pytest.mark.parametrize("path,location", [
+    ("/relationships", "/link-types"),
+    ("/relationships?filter=works_count:>0&sort=works_count:desc",
+     "/link-types?filter=works_count:%3E0&sort=works_count:desc"),
+    ("/work-relationships", "/link-types"),
+    ("/entities/relationships", "/entities/link-types"),
+    ("/relationships/data-series", "/link-types/data-series"),
+    ("/relationships/Data-Series?select=id", "/link-types/Data-Series?select=id"),
+    ("/work-relationships/data-series", "/link-types/data-series"),
+    ("/entities/relationships/data-series", "/entities/link-types/data-series"),
+    ("/relationships/config", "/link-types/config"),
+    ("/work-relationships/config", "/link-types/config"),
+    ("/relationships/valid_fields", "/link-types/valid_fields"),
+    ("/work-relationships/filters_docstrings", "/link-types/filters_docstrings"),
+    ("/relationships/filters/works_count:>0", "/link-types/filters/works_count:%3E0"),
+    ("/work-relationships/histogram/works_count", "/link-types/histogram/works_count"),
+])
+def test_every_relationships_url_answers_a_301_to_link_types(client, monkeypatch, path, location):
     _FakeSearch.calls = []
     monkeypatch.setattr(ids.views, "Search", _FakeSearch)
     r = client.get(path)
+    assert r.status_code == 301
+    assert r.headers["Location"] == location
+    assert _FakeSearch.calls == []  # no lookup on the old index
+
+
+def test_the_old_lookup_lands_on_the_link_types_record(client, monkeypatch):
+    _FakeSearch.calls = []
+    monkeypatch.setattr(ids.views, "Search", _FakeSearch)
+    r = client.get("/relationships/data-series", follow_redirects=True)
     assert r.status_code == 404  # fake ES has no docs
-    assert b"No relationships found" in r.data
-    index, queries = _FakeSearch.calls[-1]
-    assert index == "work-relationships-v1"
-    assert queries == [{"term": {"id.lower": "https://openalex.org/relationships/data-series"}}]
+    assert _FakeSearch.calls[-1] == ("link-types-v1",
+                                     [{"term": {"id.lower": "https://openalex.org/link-types/data-series"}}])
 
 
-@pytest.mark.parametrize("path", ["/relationships/config", "/work-relationships/config"])
-def test_config_route_serves_every_value(client, path):
-    r = client.get(path)
-    assert r.status_code == 200
-    assert [(v["id"], v["display_name"]) for v in r.get_json()["values"]] == [
-        (f"relationships/{key}", name) for key, name, _ in RECORDS]
-
-
-@pytest.mark.parametrize("path", ["/relationships/valid_fields", "/work-relationships/valid_fields"])
-def test_helper_routes(client, path):
-    r = client.get(path)
-    assert r.status_code == 200
-    assert "works_count" in r.get_json()
+def test_the_location_swaps_only_the_leading_name_and_keeps_the_query_string():
+    from relationships.views import link_types_location
+    assert link_types_location("/relationships/config", "") == "/link-types/config"
+    assert link_types_location("/entities/relationships", "x=1") == "/entities/link-types?x=1"
 
 
 def test_the_record_shape():
