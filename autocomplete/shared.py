@@ -12,7 +12,7 @@ from autocomplete.utils import (
     matching_alternative,
 )
 from autocomplete.validate import validate_entity_autocomplete_params
-from core.default_view import default_view_query, filter_keys, hides_pulled, include_parts_requested, lifts_hiding
+from core.default_view import default_view_query, hides_pulled, include_components_param, shows_pieces
 from core.filter import filter_records
 from core.validate import XPAC_PARAMS, xpac_flag_value
 from core.search import full_search_query
@@ -28,14 +28,14 @@ KEYWORD_EXACT_NAME_BONUS = 100
 
 
 def hides_pieces_in_autocomplete(request, filter_params=None):
-    """Autocomplete has no corpus default (expansion works are suggested), so only include_parts=true,
-    an explicit corpus=all / corpus=expansion, include_xpac=true or a parent-child filter lifts the
-    rule."""
-    if include_parts_requested(request.args):
+    """Autocomplete has no corpus default (expansion works are suggested), so only include_components=true (or its
+    old name include_parts), an explicit corpus=all / corpus=expansion, include_xpac=true, a parent-child filter or
+    an identifier lookup lifts the rule (core/default_view.py shows_pieces)."""
+    if shows_pieces(include_components_param(request.args), filter_params):
         return False
     corpus = (request.args.get("corpus") or "core").strip().lower()
     include_xpac = any(xpac_flag_value(request.args.get(name), name) for name in XPAC_PARAMS)
-    return corpus == "core" and not include_xpac and not lifts_hiding(filter_keys(filter_params))
+    return corpus == "core" and not include_xpac
 
 
 def single_entity_autocomplete(fields_dict, index_name, request, connection='default'):

@@ -14,7 +14,9 @@ def validate_entity_autocomplete_params(request):
         "include_xpac",
         "include-xpac",
         "corpus",
-        "include_parts",
+        "include_components",  # oxjob #2724
+        "include-components",
+        "include_parts",  # its old name, until 1 March 2027
         "include-parts",
         "include_pulled",  # oxjob #2264
         "include-pulled",
@@ -46,7 +48,9 @@ def validate_full_autocomplete_params(request):
         "include_xpac",
         "include-xpac",
         "corpus",
-        "include_parts",
+        "include_components",  # oxjob #2724
+        "include-components",
+        "include_parts",  # its old name, until 1 March 2027
         "include-parts",
         "include_pulled",  # oxjob #2264
         "include-pulled",

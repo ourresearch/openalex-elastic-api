@@ -57,7 +57,8 @@ def test_a_request_cannot_name_the_internal_key():
 
 @pytest.mark.parametrize("query, hides", [
     ("", True), ("?corpus=all", True), ("?corpus=expansion", True), ("?include_xpac=true", True),
-    ("?include_parts=true", True),                       # one switch per kind (decision 4a)
+    ("?include_components=true", True),                  # one switch per kind (decision 4a)
+    ("?include_parts=true", True),                       # its old name (oxjob #2724)
     ("?include_pulled=true", False), ("?include-pulled=TRUE", False), ("?include_pulled=false", True),
 ])
 def test_only_include_pulled_brings_them_back(query, hides):
@@ -216,7 +217,7 @@ def test_vector_path_checks_it_on_the_works_index():
 ])
 def test_an_identifier_filter_brings_its_pulled_works_back(url_filter):
     assert not hides_pulled(_args(), map_filter_params(url_filter))
-    assert _oqo_qs(url_filter) == [CORE, VISIBLE]
+    assert _oqo_qs(url_filter) == [CORE]  # and its hidden pieces (oxjob #2724; tests/unit/test_default_view.py)
 
 
 @pytest.mark.parametrize("url_filter", [
@@ -235,7 +236,7 @@ def test_other_identifier_filters_keep_the_hiding(url_filter):
 
 def test_include_pulled_false_beats_an_identifier_filter():
     assert hides_pulled(_args("?include_pulled=false"), map_filter_params("doi:10.1234/a"))
-    assert _oqo_qs("doi:10.1234/a", args="?include_pulled=false") == [CORE, VISIBLE, NOT_PULLED]
+    assert _oqo_qs("doi:10.1234/a", args="?include_pulled=false") == [CORE, NOT_PULLED]  # pieces: oxjob #2724
 
 
 def test_an_identifier_filter_does_not_redirect():
