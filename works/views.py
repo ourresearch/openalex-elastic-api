@@ -9,8 +9,8 @@ from core.semantic import semantic_search
 from core.schemas import FiltersWrapperSchema, StatsWrapperSchema
 from core.shared_view import shared_view
 from core.stats_view import shared_stats_view
-from core.default_view import (HIDE_PIECES_FILTER, HIDE_PULLED_FILTER, PIECES_PARAMS, PULLED_PARAMS,
-                               default_view_query, hides_pieces, hides_pulled, include_components_param,
+from core.default_view import (HIDE_PIECES_FILTER, HIDE_PULLED_FILTER, PARTS_PARAMS, PULLED_PARAMS,
+                               default_view_query, hides_pieces, hides_pulled, include_parts_param,
                                pulled_redirect_location, request_filter_params, shows_pieces)
 from core.validate import xpac_controls
 from core.utils import (get_data_version_connection, get_entity_counts,
@@ -195,7 +195,7 @@ def works():
 
     connection = get_data_version_connection(request)
     index_name = WORKS_INDEX
-    include_components = include_components_param(request.args)  # include_components=banana answers a 400 here
+    include_parts = include_parts_param(request.args)  # include_parts=banana answers a 400 here
 
     default_filters = None
     if connection == 'walden':
@@ -211,16 +211,16 @@ def works():
             xpac_in_filter='is_xpac:' in current_filter or 'is-xpac:' in current_filter,
             include_xpac=include_xpac,
         )
-        # oxjob #2065: the core corpus also leaves out pieces of other works, unless include_components=true, a
+        # oxjob #2065: the core corpus also leaves out pieces of other works, unless include_parts=true, a
         # parent-child filter or an identifier lookup brings them back (core/default_view.py, oxjob #2724)
-        if hides_pieces(request.args.get('corpus'), include_xpac, filter_params, include_components):
+        if hides_pieces(request.args.get('corpus'), include_xpac, filter_params, include_parts):
             default_filters = (default_filters or []) + [HIDE_PIECES_FILTER]
         # oxjob #2264: pulled works are left out whatever the corpus, unless include_pulled=true
         if hides_pulled(request.args, filter_params):
             default_filters = (default_filters or []) + [HIDE_PULLED_FILTER]
 
     result = shared_view(request, fields_dict, index_name, default_sort, connection, default_filters=default_filters,
-                         extra_valid_params=("corpus", "rerank") + PIECES_PARAMS + PULLED_PARAMS)
+                         extra_valid_params=("corpus", "rerank") + PARTS_PARAMS + PULLED_PARAMS)
     if is_group_by_export(request):
         return export_group_by(result, request)
     message_schema = MessageSchema(only=only_fields)
@@ -229,8 +229,8 @@ def works():
 
 def _shows_pieces(filter_string):
     """/v2/works, /works/filters and /works/stats have no corpus default: pieces of other works come
-    back with include_components=true, a parent-child filter or an identifier lookup (oxjob #2065, #2724)."""
-    return shows_pieces(include_components_param(request.args), request_filter_params(filter_string))
+    back with include_parts=true, a parent-child filter or an identifier lookup (oxjob #2065, #2724)."""
+    return shows_pieces(include_parts_param(request.args), request_filter_params(filter_string))
 
 
 def _default_view_query(filter_string):
@@ -256,14 +256,14 @@ def v2_works():
     if redirect_response := _pulled_redirect():
         return redirect_response
     # No corpus default here (expansion works are listed); pieces of other works are left out as
-    # on /works, unless include_components=true or a filter brings them back (oxjob #2065, #2724).
+    # on /works, unless include_parts=true or a filter brings them back (oxjob #2065, #2724).
     default_filters = [] if _shows_pieces(request.args.get('filter')) else [HIDE_PIECES_FILTER]
     # and pulled works, unless include_pulled=true (oxjob #2264)
     if hides_pulled(request.args, request_filter_params(request.args.get('filter'))):
         default_filters.append(HIDE_PULLED_FILTER)
     result = shared_view(request, fields_dict, index_name, default_sort, connection='walden',
                          default_filters=default_filters,
-                         extra_valid_params=PIECES_PARAMS + PULLED_PARAMS)
+                         extra_valid_params=PARTS_PARAMS + PULLED_PARAMS)
     message_schema = MessageSchema(only=only_fields)
     return message_schema.dump(result)
 
@@ -272,7 +272,7 @@ def v2_works():
 def works_filters(params):
     index_name = WORKS_INDEX
     # counts as the default /works view gives them: pieces of other works and pulled works left out unless
-    # include_components=true / include_pulled=true or a filter naming them asks for them (oxjob #2065, #2264)
+    # include_parts=true / include_pulled=true or a filter naming them asks for them (oxjob #2065, #2264)
     base_query = _default_view_query(params)
     results = shared_filter_view(request, params, fields_dict, index_name, base_query=base_query)
     filters_schema = FiltersWrapperSchema()

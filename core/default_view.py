@@ -20,16 +20,17 @@ the public rule, not a second rule: `hidden_by_public_filters_query` is that rul
 and scripts/check_default_view_fold.py compares the two counts on the live index (run it after a re-sync and whenever
 the rule changes).
 
-The switch is `include_components=true` (oxjob #2724; one parameter per kind of work the default leaves out, tied to a
-use case, decision 4a in plans/retractions.md; `include_pulled` is the second, at the end of this module). Its old
-name `include_parts` (both spellings) is read the same until 1 March 2027. It brings the pieces back and changes
-nothing else: the corpus stays whatever it was. Every door that applies the rule reads every spelling: /works (list,
-search, group_by), /v2/works, /works/filters, /works/stats, /autocomplete and the OQO executor
+The switch is `include_parts=true` (decision 4a in plans/retractions.md: one parameter per kind of work the default
+leaves out, tied to a use case; `include_pulled` is the second, at the end of this module). It brings back every part
+the default leaves out, components and data-series records alike; a name for one link type (`include_components`)
+would read as leaving the data-series records out, so it is not a parameter (oxjob #2724). It brings the pieces back
+and changes nothing else: the corpus stays whatever it was. Every door that applies the rule reads both spellings:
+/works (list, search, group_by), /v2/works, /works/filters, /works/stats, /autocomplete and the OQO executor
 (query_translation/execution.py).
 
 Two kinds of filter bring the pieces back too. A filter on a parent-child column (PIECE_FILTER_KEYS) asks about them.
 A filter that looks works up by identifier (`doi:X`, `ids.openalex:W1|W2`; names_works_by_id below) finds the works it
-names whatever the default view hides, as it does for pulled works, unless include_components is given as false.
+names whatever the default view hides, as it does for pulled works, unless include_parts is given as false.
 
 Until #2264 moves the corpus to the expansion alone, the rule still rides with the core corpus as
 well: `corpus=core` (the /works default) leaves hidden pieces out; `corpus=all` and
@@ -44,15 +45,11 @@ from core.exceptions import APIQueryParamsError
 
 # Pulled works (oxjob #2264) are the second kind the default view leaves out; their section is at the end.
 
-# The switch that brings the pieces back, in both spellings the other parameters take (oxjob #2724).
-COMPONENTS_PARAMS = ("include_components", "include-components")
-# Its old name, read the same until 1 March 2027.
+# The switch that brings the pieces back, in both spellings the other parameters take.
 PARTS_PARAMS = ("include_parts", "include-parts")
-# Every spelling a works door takes.
-PIECES_PARAMS = COMPONENTS_PARAMS + PARTS_PARAMS
 
-COMPONENTS_WHAT = ("include_components=true brings back pieces of other works (figures, data files, book front matter, "
-                   "single records of a data series) that the default view leaves out.")
+PARTS_WHAT = ("include_parts=true brings back parts of other works (components such as figures, data files and book "
+              "front matter, and single records of a data series) that the default view leaves out.")
 
 
 def _flag_value(value, name, what):
@@ -65,16 +62,16 @@ def _flag_value(value, name, what):
     raise APIQueryParamsError(f"{name} takes true or false, not '{value}'. {what}")
 
 
-def components_flag_value(value, name="include_components"):
-    """True or False for an include_components (or include_parts) value, in any case; a JSON 400 naming the
-    parameter given for anything else."""
-    return _flag_value(value, name, COMPONENTS_WHAT)
+def parts_flag_value(value, name="include_parts"):
+    """True or False for an include_parts value, in any case; a JSON 400 naming the spelling given for anything
+    else."""
+    return _flag_value(value, name, PARTS_WHAT)
 
 
-def include_components_param(args):
-    """The request's include_components (any spelling, old name included) as True or False, or None when it gives
-    none. Every value given is checked, so include_parts=banana answers a 400 even beside include_components=true."""
-    flags = [components_flag_value(args.get(name), name) for name in PIECES_PARAMS if args.get(name) is not None]
+def include_parts_param(args):
+    """The request's include_parts (either spelling) as True or False, or None when it gives none. Every value given
+    is checked, so include_parts=banana answers a 400 even beside include-parts=true."""
+    flags = [parts_flag_value(args.get(name), name) for name in PARTS_PARAMS if args.get(name) is not None]
     return any(flags) if flags else None
 
 
@@ -159,30 +156,30 @@ def _names_expansion(filter_params):
     return any(v in ("true", "!false") for v in values)
 
 
-def shows_pieces(include_components, filter_params):
-    """Whether a works request's own words bring hidden pieces back, whatever its corpus: include_components=true, a
+def shows_pieces(include_parts, filter_params):
+    """Whether a works request's own words bring hidden pieces back, whatever its corpus: include_parts=true, a
     filter on a parent-child column, or a filter that looks works up by identifier (names_works_by_id) unless
-    include_components is given as false.
+    include_parts is given as false.
 
-        include_components: include_components_param(args): True, False, or None when not given
+        include_parts: include_parts_param(args): True, False, or None when not given
         filter_params: the request's parsed filter list
     """
-    if include_components:
+    if include_parts:
         return True
-    if include_components is None and names_works_by_id(filter_params):
+    if include_parts is None and names_works_by_id(filter_params):
         return True
     return lifts_hiding(filter_keys(filter_params))
 
 
-def hides_pieces(corpus, include_xpac, filter_params, include_components=None):
+def hides_pieces(corpus, include_xpac, filter_params, include_parts=None):
     """Whether a works request leaves hidden pieces out.
 
         corpus: the `corpus=` value, or None when absent
         include_xpac: the legacy flag is true (it means corpus=all)
         filter_params: the request's parsed filter list
-        include_components: include_components_param(args): True, False, or None when not given
+        include_parts: include_parts_param(args): True, False, or None when not given
     """
-    if shows_pieces(include_components, filter_params):
+    if shows_pieces(include_parts, filter_params):
         return False
     if corpus is not None:
         return corpus.strip().lower() == "core"

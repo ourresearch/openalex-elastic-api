@@ -2,7 +2,7 @@
 
 hidden = a component or data-series parent link and no subwork link, with the core corpus only; a filter whose KEY is
 exactly a parent-child column, or a filter that looks works up by identifier, brings the pieces back, and so does
-include_components=true (old name include_parts). No public word for "hidden".
+include_parts=true. No public word for "hidden".
 
     PYTHONPATH=. venv/bin/python -m pytest tests/unit/test_default_view.py -q
 """
@@ -216,55 +216,56 @@ def test_vector_path_checks_the_rule_on_the_works_index():
     assert params["filters"] == [{"type": "article"}]  # the vector index never sees the internal key
 
 
-# --- include_components=true: the switch (decision 4a; renamed from include_parts, oxjob #2724) -------------
+# --- include_parts=true: the switch (decision 4a; it keeps its name, oxjob #2724) ---------------------------
 from flask import request as flask_request  # noqa: E402
 from werkzeug.datastructures import MultiDict  # noqa: E402
 
 from autocomplete.shared import hides_pieces_in_autocomplete  # noqa: E402
 from autocomplete.validate import validate_entity_autocomplete_params, validate_full_autocomplete_params  # noqa: E402
-from core.default_view import (COMPONENTS_PARAMS, PARTS_PARAMS, PIECES_PARAMS, components_flag_value,  # noqa: E402
-                               include_components_param, shows_pieces)
+from core.default_view import PARTS_PARAMS, include_parts_param, parts_flag_value, shows_pieces  # noqa: E402
 from core.validate import validate_params  # noqa: E402
 
-SPELLINGS = ("include_components", "include-components", "include_parts", "include-parts")
+SPELLINGS = ("include_parts", "include-parts")
+# Not a parameter: one name for one link type would read as leaving data-series records out (oxjob #2724).
+NOT_A_PARAMETER = ("include_components", "include-components")
 
 
 @pytest.mark.parametrize("value,expected", [
     ("true", True), ("True", True), ("TRUE", True), ('"true"', True), (" true ", True),
     ("false", False), ("False", False), ("", False),
 ])
-def test_include_components_takes_true_or_false_in_any_case(value, expected):
-    assert components_flag_value(value) is expected
+def test_include_parts_takes_true_or_false_in_any_case(value, expected):
+    assert parts_flag_value(value) is expected
 
 
 @pytest.mark.parametrize("name", SPELLINGS)
 @pytest.mark.parametrize("value", ["banana", "1", "yes", "t"])
 def test_a_bad_value_is_a_400_naming_the_parameter_given(name, value):
     with pytest.raises(APIQueryParamsError) as err:
-        include_components_param(MultiDict({name: value}))
+        include_parts_param(MultiDict({name: value}))
     assert str(err.value).startswith(f"{name} takes true or false, not '{value}'.")
     assert str(err.value).endswith(
-        "include_components=true brings back pieces of other works (figures, data files, book front matter, "
-        "single records of a data series) that the default view leaves out.")
+        "include_parts=true brings back parts of other works (components such as figures, data files and book "
+        "front matter, and single records of a data series) that the default view leaves out.")
 
 
-def test_the_new_name_and_the_old_one_in_both_spellings():
-    assert COMPONENTS_PARAMS == ("include_components", "include-components")
-    assert PARTS_PARAMS == ("include_parts", "include-parts")  # read the same until 1 March 2027
-    assert PIECES_PARAMS == SPELLINGS
+def test_one_name_in_both_spellings():
+    assert PARTS_PARAMS == SPELLINGS
     for name in SPELLINGS:
-        assert include_components_param(MultiDict({name: "true"})) is True
-        assert include_components_param(MultiDict({name: "false"})) is False
-        assert include_components_param(MultiDict({name: "TRUE"})) is True
-    assert include_components_param(MultiDict({})) is None
+        assert include_parts_param(MultiDict({name: "true"})) is True
+        assert include_parts_param(MultiDict({name: "false"})) is False
+        assert include_parts_param(MultiDict({name: "TRUE"})) is True
+    assert include_parts_param(MultiDict({})) is None
+    for name in NOT_A_PARAMETER:  # ignored here; the door's parameter check answers the 400
+        assert include_parts_param(MultiDict({name: "true"})) is None
     with pytest.raises(APIQueryParamsError):  # every value given is checked
-        include_components_param(MultiDict({"include_components": "true", "include-parts": "banana"}))
+        include_parts_param(MultiDict({"include_parts": "true", "include-parts": "banana"}))
 
 
 @pytest.mark.parametrize("corpus,include_xpac,filter_string", [
     (None, False, ""), ("core", False, ""), ("core", False, "type:dataset"), (None, False, "is_xpac:false"),
 ])
-def test_include_components_lifts_the_rule(corpus, include_xpac, filter_string):
+def test_include_parts_lifts_the_rule(corpus, include_xpac, filter_string):
     params = request_filter_params(filter_string)
     assert hides_pieces(corpus, include_xpac, params)          # absent: the rule holds
     assert hides_pieces(corpus, include_xpac, params, False)   # false: the rule holds
@@ -272,7 +273,7 @@ def test_include_components_lifts_the_rule(corpus, include_xpac, filter_string):
 
 
 @pytest.mark.parametrize("name", SPELLINGS)
-def test_oqo_include_components_lifts_only_the_rule(name):
+def test_oqo_include_parts_lifts_only_the_rule(name):
     assert _oqo_qs(args=f"?{name}=true") == [CORE]   # the corpus stays core
     assert _oqo_qs(args=f"?{name}=TRUE") == [CORE]
     assert _oqo_qs(args=f"?{name}=false") == [CORE, VISIBLE]
@@ -281,26 +282,25 @@ def test_oqo_include_components_lifts_only_the_rule(name):
         _oqo_qs(args=f"?{name}=banana")
 
 
-def test_oqo_include_components_lifts_it_on_a_walk_back_from_another_entity():
+def test_oqo_include_parts_lifts_it_on_a_walk_back_from_another_entity():
     from dataclasses import replace
     institutions = OQO.from_dict({"get_rows": "institutions", "filter_rows": []})
-    for name in ("include_components", "include_parts"):
+    for name in SPELLINGS:
         with Flask(__name__).test_request_context(f"/?{name}=true"):
             assert not _hides_pieces(replace(institutions, get_rows="works"), "walden", works_filters=False)
 
 
 @pytest.mark.parametrize("args,hides", [
-    ("", True), ("?include_components=true", False), ("?include-components=true", False),
-    ("?include_components=false", True), ("?include_parts=true", False), ("?include-parts=true", False),
+    ("", True), ("?include_parts=true", False), ("?include-parts=true", False),
     ("?include_parts=false", True), ("?corpus=all", False),
 ])
-def test_autocomplete_honors_include_components(args, hides):
+def test_autocomplete_honors_include_parts(args, hides):
     with Flask(__name__).test_request_context("/autocomplete/works" + args):
         assert hides_pieces_in_autocomplete(flask_request) is hides
         assert not hides_pieces_in_autocomplete(flask_request, [{"lineage": "W1"}])
 
 
-@pytest.mark.parametrize("name", ["include_components", "include_parts"])
+@pytest.mark.parametrize("name", SPELLINGS)
 def test_autocomplete_refuses_a_bad_value(name):
     with Flask(__name__).test_request_context(f"/autocomplete/works?{name}=banana"):
         with pytest.raises(APIQueryParamsError, match=f"^{name} takes true or false"):
@@ -315,11 +315,26 @@ def test_autocomplete_accepts_every_spelling(name):
             validate_full_autocomplete_params(flask_request)
 
 
+@pytest.mark.parametrize("name", NOT_A_PARAMETER)
+def test_autocomplete_refuses_include_components(name):
+    with Flask(__name__).test_request_context(f"/autocomplete/works?q=kelp&{name}=true"):
+        with pytest.raises(APIQueryParamsError):
+            validate_entity_autocomplete_params(flask_request)
+    with Flask(__name__).test_request_context(f"/autocomplete?q=kelp&{name}=true"):
+        with pytest.raises(APIQueryParamsError):
+            validate_full_autocomplete_params(flask_request)
+
+
 def test_works_accept_every_spelling_other_entities_refuse_it_like_corpus():
     for name in SPELLINGS:
         with Flask(__name__).test_request_context(f"/works?{name}=true"):
-            validate_params(flask_request, ("corpus", "rerank") + PIECES_PARAMS)
-    for param in ("include_components=true", "include_parts=true", "corpus=all"):
+            validate_params(flask_request, ("corpus", "rerank") + PARTS_PARAMS)
+    for name in NOT_A_PARAMETER:  # not a parameter on works either (oxjob #2724)
+        with Flask(__name__).test_request_context(f"/works?{name}=true"):
+            with pytest.raises(APIQueryParamsError) as err:
+                validate_params(flask_request, ("corpus", "rerank") + PARTS_PARAMS)
+            assert "is not a valid parameter" in str(err.value)
+    for param in ("include_parts=true", "corpus=all"):
         with Flask(__name__).test_request_context(f"/authors?{param}"):
             with pytest.raises(APIQueryParamsError) as err:
                 validate_params(flask_request)
@@ -327,7 +342,7 @@ def test_works_accept_every_spelling_other_entities_refuse_it_like_corpus():
 
 
 @pytest.mark.parametrize("name", SPELLINGS)
-def test_v2_filters_and_stats_doors_honor_include_components(name):
+def test_v2_filters_and_stats_doors_honor_include_parts(name):
     from works.views import _shows_pieces
     with Flask(__name__).test_request_context(f"/works/filters/type:dataset?{name}=true"):
         assert _shows_pieces("type:dataset")
@@ -376,7 +391,7 @@ def test_other_identifier_filters_keep_the_hiding(url_filter):
     assert _oqo_qs(url_filter) == [CORE, VISIBLE]
 
 
-def test_include_components_false_keeps_them_out_of_an_identifier_lookup():
+def test_include_parts_false_keeps_them_out_of_an_identifier_lookup():
     params = map_filter_params(f"doi:{FIGURE_DOI}")
     assert hides_pieces(None, False, params, False)
     assert not hides_pieces(None, False, params, True)
@@ -389,8 +404,8 @@ def test_include_components_false_keeps_them_out_of_an_identifier_lookup():
             assert not _shows_pieces(f"doi:{FIGURE_DOI}")
 
 
-def test_include_components_false_still_lets_a_parent_child_filter_ask_for_pieces():
-    """A parent-child filter asks about pieces, so it brings them back whatever include_components says (the rule
+def test_include_parts_false_still_lets_a_parent_child_filter_ask_for_pieces():
+    """A parent-child filter asks about pieces, so it brings them back whatever include_parts says (the rule
     before oxjob #2724, unchanged); only the identifier lookup defers to an explicit false."""
     assert not hides_pieces(None, False, request_filter_params("parent_works.link_type:component"), False)
 

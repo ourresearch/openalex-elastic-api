@@ -38,7 +38,7 @@ from core.shared_view import (
     set_source,
 )
 from core.utils import get_data_version_connection, map_filter_params, map_sort_params
-from core.default_view import (HIDE_PIECES_FILTER, HIDE_PULLED_FILTER, include_components_param,
+from core.default_view import (HIDE_PIECES_FILTER, HIDE_PULLED_FILTER, include_parts_param,
                                include_pulled_param, lifts_hiding, names_ids, not_pulled_query, pulled_hidden,
                                visible_works_query)
 from core.validate import validate_sample_view, xpac_controls
@@ -1421,19 +1421,18 @@ def _oqo_columns(filter_rows):
 
 def _hides_pieces(oqo, connection, works_filters=True):
     """Whether this execution leaves out pieces of other works (core/default_view.py, oxjob #2065):
-    the core corpus does, unless the request says include_components=true (or its old name
-    include_parts), a filter on a parent-child column, at any depth, asks for them, or the query looks
-    works up by identifier (oxjob #2724; not when include_components is given as false). Mirrors
-    works/views.py. `works_filters=False`: the filters are another entity's (a walk back to works from
-    institutions, whose own `lineage` is not the works column), so none lifts it;
-    include_components=true still does.
+    the core corpus does, unless the request says include_parts=true, a filter on a parent-child
+    column, at any depth, asks for them, or the query looks works up by identifier (oxjob #2724; not
+    when include_parts is given as false). Mirrors works/views.py. `works_filters=False`: the filters
+    are another entity's (a walk back to works from institutions, whose own `lineage` is not the
+    works column), so none lifts it; include_parts=true still does.
 
-    include_components is read from the request, as include_xpac is in _effective_corpus: the OQO has no
+    include_parts is read from the request, as include_xpac is in _effective_corpus: the OQO has no
     field for it yet, so an OQL query can't say it and the x_query echo leaves it out (#2264 adds
     include_pulled the same way; a first-class OQO field for both can follow)."""
     if _effective_corpus(oqo, connection) != "core":
         return False
-    asked = include_components_param(request.args)
+    asked = include_parts_param(request.args)
     if asked:
         return False
     if works_filters and asked is None and _names_works_by_id(oqo.filter_rows):
@@ -1453,7 +1452,7 @@ def _hides_pulled(oqo, connection, works_filters=True):
     walden does, whatever the corpus, unless the request says include_pulled=true or the query names is_pulled or
     is_retracted in a filter, a split or a measure (`percent retracted`): the OQO has no URL to redirect, so naming
     the field is the shortcut itself. `works_filters=False` as in _hides_pieces. include_pulled is read from the
-    request, like include_components."""
+    request, like include_parts."""
     if oqo.get_rows != "works" or connection != "walden":
         return False
     if works_filters and include_pulled_param(request.args) is None and _names_works_by_id(oqo.filter_rows):

@@ -57,8 +57,7 @@ def test_a_request_cannot_name_the_internal_key():
 
 @pytest.mark.parametrize("query, hides", [
     ("", True), ("?corpus=all", True), ("?corpus=expansion", True), ("?include_xpac=true", True),
-    ("?include_components=true", True),                  # one switch per kind (decision 4a)
-    ("?include_parts=true", True),                       # its old name (oxjob #2724)
+    ("?include_parts=true", True),                       # one switch per kind (decision 4a)
     ("?include_pulled=true", False), ("?include-pulled=TRUE", False), ("?include_pulled=false", True),
 ])
 def test_only_include_pulled_brings_them_back(query, hides):
