@@ -433,6 +433,7 @@ CATEGORY_OVERRIDES: Dict[str, Dict[str, str]] = {
         "apc_sum": "other",
         "cited_by_count_sum": "other",
         "publication_date": "dates",
+        "publication_date_precision": "dates",  # oxjob #1709
         "has_doi": "ids",
         "indexed_in": "ids",
         "mag_only": "ids",

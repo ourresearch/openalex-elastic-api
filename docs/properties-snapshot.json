@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "c36ff4e00e02397b915fb4082c75afcc4c870dafeedced7fa1b1a212487e1dc8",
-    "property_count": 1056,
-    "version": "24.11.0"
+    "fingerprint": "0002216203045115b7c6075cc875284d59c409934167cdfea2da8e6e6ec52402",
+    "property_count": 1057,
+    "version": "24.12.0"
   },
   "properties": {
     "author-types": {
@@ -21668,6 +21668,33 @@
           "oxurl"
         ],
         "type": "date"
+      },
+      "publication_date_precision": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "publication date precision",
+        "entity_type": null,
+        "name": "publication_date_precision",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "gui",
+          "oxurl"
+        ],
+        "type": "string"
       },
       "publication_year": {
         "actions": [

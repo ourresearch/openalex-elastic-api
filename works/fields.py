@@ -993,6 +993,15 @@ fields = [
         documentation_link="https://developers.openalex.org/api-reference/works",
     ),
     TermField(param="fulltext_origin"),
+    TermField(
+        # oxjob #1709 (policy ruling D19, 30 Nov 2026): how much of publication_date the record states. ES holds day,
+        # month or year on the house keyword + `.lower` mapping; a doc without it means we can't tell (null), which
+        # `publication_date_precision:null` finds and group_by counts as "unknown".
+        param="publication_date_precision",
+        docstring="How much of publication_date the work's record states: day, month or year; null when we can't "
+                  "tell. With month, the day shown is a placeholder (01); with year, the month and day are (01-01).",
+        documentation_link=DOCUMENTATION_LINKS["publication_date"],
+    ),
     TermField(param="ids.mag", custom_es_field="ids.mag"),
     TermField(param="ids.pmid", custom_es_field="ids.pmid"),
     TermField(param="ids.pmcid", custom_es_field="ids.pmcid"),

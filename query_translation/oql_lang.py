@@ -225,6 +225,9 @@ _f("created date", "created_date", "date",
    date_from_col="from_created_date", date_to_col="to_created_date")
 _f("updated date", "updated_date", "date",
    date_from_col="from_updated_date", date_to_col="to_updated_date")
+# oxjob #1709 (ruling D19): how much of `date` the record states, a closed vocabulary (day, month, year); null = we
+# can't tell. Not a date axis: an enum like `indexed in`.
+_f("publication date precision", "publication_date_precision", "enum")
 # Bound columns: parse the raw from_*/to_* key (so it leaves the #363 fallback and
 # a GUI-shared `from_created_date=…` URL round-trips), RENDER via the axis word.
 _f("from_publication_date", "from_publication_date", "date", date_axis="date", date_bound=">=")

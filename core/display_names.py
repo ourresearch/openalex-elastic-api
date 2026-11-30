@@ -463,6 +463,8 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'primary_topic.id': {"display_name": 'topic'},
         'primary_topic.subfield.id': {"display_name": 'subfield'},
         'publication_date': {"display_name": 'date'},
+        # oxjob #1709 (ruling D19): day, month or year; the GUI facet's displayName must match
+        'publication_date_precision': {"display_name": 'publication date precision'},
         'publication_year': {"display_name": 'year'},
         'raw_affiliation_strings': {"display_name": 'exact raw affiliation'},
         # .search is the old name of .search.exact (oxjob #400): the field was never

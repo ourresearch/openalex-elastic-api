@@ -1522,6 +1522,21 @@
       "isId": false,
       "hasExport": false
     },
+    "publication_date_precision": {
+      "key": "publication_date_precision",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "publication date precision",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
     "primary_location.source.host_organization_lineage": {
       "key": "primary_location.source.host_organization_lineage",
       "entityToFilter": "works",

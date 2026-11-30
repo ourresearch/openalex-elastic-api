@@ -2138,6 +2138,8 @@
 "primary_topic.subfield.id": "keyword",
 "primary_topic.subfield.id.lower": "keyword",
 "publication_date": "date",
+"publication_date_precision": "keyword",
+"publication_date_precision.lower": "keyword",
 "publication_year": "integer",
 "pubmed_publication_types": "keyword",
 "pubmed_publication_types.lower": "keyword",

@@ -551,7 +551,11 @@ CAP_COLUMN = "column"
 # OQL "claimed"): the profile has an approved claim, its owner signed in and was verified. A yes/no only, never who
 # or when. A doc without the field counts as false (walden writes it as profiles re-stamp). One property added =
 # MINOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "24.11.0"
+# 24.12.0 (oxjob #1709, policy ruling D19, 30 Nov 2026 (publication_date_precision)): works gain
+# `publication_date_precision`, a column and filter (group_by; OQL "publication date precision"; a GUI filter): how
+# much of publication_date the work's record states, day, month or year, null when we can't tell. publication_date
+# itself is unchanged. One property added = MINOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "24.12.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

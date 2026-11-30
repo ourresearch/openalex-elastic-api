@@ -49,6 +49,7 @@ OXURL_DOCUMENTED_WORKS_COLUMNS = frozenset({
     'primary_location.source.has_issn', 'primary_location.source.host_organization',
     'primary_location.source.host_organization_lineage',
     'primary_location.source.issn', 'primary_location.version', 'publication_date',
+    'publication_date_precision',  # oxjob #1709
     'referenced_works', 'to_created_date', 'to_publication_date', 'to_updated_date',
     'topics.domain.id', 'topics.field.id', 'topics.id', 'topics.subfield.id',
     'type_crossref', 'updated_date',

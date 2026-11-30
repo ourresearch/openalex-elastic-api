@@ -119,6 +119,7 @@ All entity IDs in OQO use a normalized format: `entityName/id`
 | `language` | languages | Primary language |
 | `best_oa_location.license` | licenses | OA license |
 | `open_access.oa_status` | oa-statuses | OA status (gold, green, etc.) |
+| `publication_date_precision` | (day, month, year) | How much of `publication_date` the record states; `null` when we can't tell. With month the day shown is a placeholder (01), with year the month and day are (01-01) |
 | `awards.id` | awards | Grant/award ID |
 | `awards.funder.id` | funders | Funder of awards |
 | `referenced_works` | works | The work cites W — OQL `it cites (W)`; input aliases `cites`, `references` (#557) |

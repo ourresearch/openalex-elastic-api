@@ -431,6 +431,9 @@ class WorksSchema(Schema):
     rerank_score = fields.Float()
     publication_year = fields.Int()
     publication_date = fields.Str()
+    # oxjob #1709 (D19): day, month or year, how much of publication_date the record states; null when we can't tell
+    # (and on a doc the backfill hasn't reached)
+    publication_date_precision = fields.Str(dump_default=None)
     ids = fields.Nested(IDsSchema)
     language = fields.Str()
     primary_location = fields.Nested(LocationSchema)
