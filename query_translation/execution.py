@@ -508,7 +508,7 @@ def _execute_oqo(oqo_or_dict, view_params=None):
     if oqo.sample and oqo.calculates:
         return _error_response(_calculation_refusal("sample"), "invalid_params", status=400)
     try:
-        validate_sample_view(_build_params_from_oqo(oqo, request), door="oql")
+        validate_sample_view(_build_params_from_oqo(oqo, request), door="oql-website" if _website() else "oql")
     except APIQueryParamsError as e:
         return _error_response(str(e), "invalid_params", status=400)
 

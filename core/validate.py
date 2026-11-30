@@ -180,9 +180,7 @@ def validate_sample_param(request):
     if "sample" in request.args and int(request.args.get("sample")) > 10000:
         raise APIQueryParamsError("Sample size must be less than or equal to 10,000.")
 
-    if "sample" in request.args and "sort" in request.args:
-        raise APIQueryParamsError("sample does not work with sort.")
-    elif "seed" in request.args and "sample" not in request.args:
+    if "seed" in request.args and "sample" not in request.args:
         raise APIQueryParamsError(
             "You must include the sample parameter when using a seed value."
         )
@@ -196,6 +194,7 @@ def validate_sample_param(request):
             "apc_sum": args.get("apc_sum"),
             "cited_by_count_sum": args.get("cited_by_count_sum"),
         }, door="url")
+        validate_sample_sort({"sample": int(args.get("sample")), "sort": args.get("sort")}, door="url")
 
     if (
         "sample" in request.args
@@ -238,9 +237,26 @@ def validate_sample_group_by(params, door):
         )
 
 
+def validate_sample_sort(params, door):
+    """A sample with a sort (oxjob #2444). A sample is a random order, so a sort beside it was dropped: the URL door
+    refused it, the OQL door (a `sort` beside the query, or the OQO's sort_by) answered in random order while its echo
+    named the sort."""
+    sample, sort = params.get("sample"), params.get("sort")
+    if sample and sort:
+        # one line per refusal, so the count after shipping can be read in the logs (OQL bodies aren't logged); the
+        # sort says whether a caller sends a default-looking order (relevance_score:desc) or one a person picked
+        said = ",".join(f"{k}:{v}" for k, v in sort.items()) if isinstance(sort, dict) else str(sort)
+        logging.getLogger(__name__).warning("sample with sort refused (oxjob #2444) door=%s sort=%s", door, said[:80])
+        raise APIQueryParamsError(
+            f"sample doesn't work with sort: a sample comes back in random order, so the sort would be ignored. "
+            f"Drop sort to get the {sample} sampled results in random order, or drop sample to sort every match."
+        )
+
+
 def validate_sample_view(params, door="url"):
     """What a sample can be combined with, for both doors (parse_params for URLs, the OQL executor for OQL)."""
     validate_sample_group_by(params, door)
+    validate_sample_sort(params, door)
     validate_sample_cursor(params)
 
 

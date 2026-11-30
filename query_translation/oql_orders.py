@@ -27,8 +27,9 @@ def _said(oqo: OQO) -> str:
 def describe_order(oqo: OQO) -> Tuple[Optional[str], bool]:
     """(words, is_default) for the order the rows come in: the sentence's own words
     (`newest first`), or the default's name with is_default (the text writes nothing).
-    (None, False) for one number (no order) or an order OQL has no words for."""
-    if not oqo.group_by and oqo.calculate:
+    (None, False) for one number (no order), a sample (random order: a sort beside it is refused, oxjob #2444)
+    or an order OQL has no words for."""
+    if (not oqo.group_by and oqo.calculate) or oqo.sample:
         return None, False
     try:
         said = _said(oqo)
@@ -70,7 +71,7 @@ def orders_for(oql: str) -> Dict[str, Any]:
     words, is_default = describe_order(oqo)
     out: Dict[str, Any] = {"order": words, "order_default": is_default, "options": []}
     default = C.default_order_words(oqo)
-    if default is None:
+    if default is None or oqo.sample:   # a sample takes no order (oxjob #2444)
         return out
     out["options"] = [{"words": default, "sort_by": [], "default": True}]
     base_oqo = replace(oqo, sort_by=[])
