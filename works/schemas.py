@@ -375,13 +375,15 @@ def zero_when_missing(obj, name):
 
 
 class ParentWorkSchema(Schema):
-    """A parent work, dehydrated, and how this work relates to it (oxjob #2065). `link_type` is the new
-    name of `relationship` (oxjob #2481): the same short key (`volume`); both are served until the cutover."""
+    """A parent work, dehydrated, and how this work relates to it (oxjob #2065): its link type key (subwork,
+    component or data-series; oxjob #2724). `relationship`, the old name of `link_type`, left the record on
+    7 December 2026 (oxjob #2481); a doc indexed before then stores the key under it, so it is read from there when
+    `link_type` is missing."""
 
     id = fields.String()
     display_name = fields.String()
-    relationship = fields.String()
-    link_type = fields.Function(lambda parent: get_value(parent, "relationship"))
+    link_type = fields.Function(
+        lambda parent: get_value(parent, "link_type", None) or get_value(parent, "relationship", None))
 
     class Meta:
         ordered = True
@@ -389,8 +391,8 @@ class ParentWorkSchema(Schema):
 
 class PullNoticeWorkSchema(Schema):
     """A notice that retracted, withdrew or removed this work (oxjob #2264), dehydrated: the notice work's id and
-    title, and the kind of notice as a /link-types key (retraction, withdrawal or removal). Shaped like a parent work
-    without the old `relationship` key."""
+    title, and the kind of notice as a /link-types key (retraction, withdrawal or removal). Shaped like a parent
+    work."""
 
     id = fields.String()
     display_name = fields.String()

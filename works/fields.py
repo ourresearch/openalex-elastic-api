@@ -1146,9 +1146,9 @@ fields = [
         documentation_link="https://help.openalex.org/data/study-designs/",
     ),
     # oxjob #2065: parent and child works. A work that is part of another names its parents in
-    # `parent_works` [{id, display_name, relationship}]. ES holds the full work id on keyword +
-    # `.lower` (W123 expands) and the relationship key (volume, component, data-series, part) on
-    # keyword + `.lower`.
+    # `parent_works` [{id, display_name, link_type}]. ES holds the full work id on keyword + `.lower`
+    # (W123 expands) and the link type key (subwork, component, data-series: oxjob #2724) on keyword +
+    # `.lower`.
     OpenAlexIDField(
         param="parent_works.id",
         docstring="A work this work is part of, such as a chapter's book or a figure's article; the filter "
@@ -1157,24 +1157,24 @@ fields = [
         alternate_names=ALTERNATE_NAMES.get("parent_works"),
     ),
     TermField(
-        # entity_type relationships (core.fields.ENTITY_ID_PARAM_TYPES): values check against
-        # config/relationships.yaml and group_by rows are named from it
+        # oxjob #2481: the old name of parent_works.link_type, read the same (the same index field, values and
+        # group_by rows) until 1 March 2027. entity_type relationships (core.fields.ENTITY_ID_PARAM_TYPES).
         param="parent_works.relationship",
-        docstring="How the work relates to a parent work: volume (in a book or proceedings volume), component "
-                  "(a figure, table, file or supplement), data-series (one record of a data series) or part "
-                  "(any other declared part)",
-        documentation_link="https://help.openalex.org/data/relationships/",
+        alias="parent_works.link_type",
+        sort_field="parent_works.link_type",
+        docstring="The old name of parent_works.link_type, read the same until 1 March 2027: subwork, component "
+                  "or data-series",
+        documentation_link=LINK_TYPES_DOCS,
     ),
     TermField(
-        # oxjob #2481: the new name of parent_works.relationship (entity link-types). Reads the same
-        # index field (alias) until walden fills parent_works.link_type; group_by rows are named from
-        # config/link-types.yaml.
+        # oxjob #2481, #2724: entity link-types; group_by rows are named from config/link-types.yaml. A value of
+        # volume reads as subwork and part answers a 400 (core/parent_link_types.py).
         param="parent_works.link_type",
-        alias="parent_works.relationship",
-        sort_field="parent_works.relationship",
-        docstring="How the work relates to a parent work (its link type): volume (in a book or proceedings "
-                  "volume), component (a figure, table, file or supplement), data-series (one record of a "
-                  "data series) or part (any other declared part)",
+        docstring="How the work relates to a parent work (its link type): subwork (a work in its own right "
+                  "published inside a larger work, such as a chapter in an edited book, a paper in a proceedings "
+                  "volume, an article in an issue or a signed encyclopedia entry), component (a piece that "
+                  "depends on that work for its meaning, such as a figure, table, supplement, data file, page or "
+                  "front matter) or data-series (one record of a data series)",
         documentation_link=LINK_TYPES_DOCS,
     ),
     BooleanField(

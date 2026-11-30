@@ -1,9 +1,9 @@
 """Review links and the link-types rename on works (oxjob #2481). No ES, no app.
 
 Works carry `reviewed_by_count` (the works that review this one; the index stores it only on works that
-have a review link, so no stored value counts as 0) and each `parent_works[]` item gains `link_type`, the
-new name of `relationship`. The filter and group_by `parent_works.link_type` read the same index field as
-`parent_works.relationship`.
+have a review link, so no stored value counts as 0) and each `parent_works[]` item serves `link_type`, the
+new name of `relationship`, which left the record on 7 Dec 2026. The filter and group_by `parent_works.link_type`
+and its old name `parent_works.relationship` read the index field parent_works.link_type.
 
     PYTHONPATH=. venv/bin/python -m pytest tests/unit/test_review_links.py --noconftest -q
 """
@@ -108,39 +108,41 @@ def test_reviewed_by_count_serves_zero_when_missing(stored, served):
     assert WorksSchema(only=("id", "reviewed_by_count")).dump(AttrDict(doc))["reviewed_by_count"] == served
 
 
-def test_each_parent_work_carries_its_link_type_after_its_relationship():
-    parents = [{"id": W2, "display_name": "A book", "relationship": "volume"},
+def test_each_parent_work_serves_its_link_type_and_no_relationship():
+    """`relationship` left parent_works on 7 Dec 2026 (oxjob #2481); a doc indexed before then is read from it."""
+    parents = [{"id": W2, "display_name": "A book", "link_type": "subwork"},
                {"id": W, "display_name": "A series", "relationship": "data-series"}]
     for doc in (_doc(id=W, parent_works=parents), AttrDict({"id": W, "parent_works": parents})):
         out = WorksSchema(only=("id", "parent_works")).dump(doc)
-        assert [(p["relationship"], p["link_type"]) for p in out["parent_works"]] == [
-            ("volume", "volume"), ("data-series", "data-series")]
-        assert list(out["parent_works"][0]) == ["id", "display_name", "relationship", "link_type"]
+        assert [p["link_type"] for p in out["parent_works"]] == ["subwork", "data-series"]
+        assert all(list(p) == ["id", "display_name", "link_type"] for p in out["parent_works"])
 
 
-# --- parent_works.link_type: the same filter as parent_works.relationship ------------------------
-@pytest.mark.parametrize("value", ["volume", "relationships/volume", "link-types/volume",
-                                   "https://openalex.org/relationships/volume",
-                                   "https://openalex.org/link-types/volume"])
+# --- parent_works.link_type, and its old name parent_works.relationship: the link_type field ----------
+@pytest.mark.parametrize("value", ["subwork", "relationships/subwork", "link-types/subwork",
+                                   "https://openalex.org/relationships/subwork",
+                                   "https://openalex.org/link-types/subwork"])
 @pytest.mark.parametrize("key", ["parent_works.link_type", "parent_works.relationship"])
-def test_link_type_filters_the_relationship_field_and_takes_every_id_form(key, value):
-    assert _q(key, value) == {"term": {"parent_works.relationship.lower": "volume"}}
-    assert _q(key, "!" + value) == {"bool": {"must_not": [{"term": {"parent_works.relationship.lower": "volume"}}]}}
+def test_link_type_filters_the_link_type_field_and_takes_every_id_form(key, value):
+    assert _q(key, value) == {"term": {"parent_works.link_type.lower": "subwork"}}
+    assert _q(key, "!" + value) == {"bool": {"must_not": [{"term": {"parent_works.link_type.lower": "subwork"}}]}}
 
 
 def test_link_type_or_list_entity_type_group_by_and_sort():
     assert _q("parent_works.link_type", "component|link-types/data-series") == {
-        "terms": {"parent_works.relationship.lower": ["component", "data-series"]}}
+        "terms": {"parent_works.link_type.lower": ["component", "data-series"]}}
     field = fields_dict["parent_works.link_type"]
     assert field.entity_type == "link-types"
     assert fields_dict["parent_works.relationship"].entity_type == "relationships"
     assert group_by_rejection(field) is None
-    assert field.alias == "parent_works.relationship"  # the group_by terms field
-    assert get_sort_fields(fields_dict, None, {"parent_works.link_type": "desc"}) == ["-parent_works.relationship"]
+    assert field.alias is None  # group_by reads parent_works.link_type itself
+    assert fields_dict["parent_works.relationship"].alias == "parent_works.link_type"  # and so does its old name
+    for key in ("parent_works.link_type", "parent_works.relationship"):
+        assert get_sort_fields(fields_dict, None, {key: "desc"}) == ["-parent_works.link_type"]
 
 
-@pytest.mark.parametrize("key,name", [("volume", "Volume"), ("data-series", "Data series"), ("review", "Review"),
-                                      ("other", "other")])
+@pytest.mark.parametrize("key,name", [("subwork", "Subwork"), ("component", "Component"),
+                                      ("data-series", "Data series"), ("review", "Review"), ("other", "other")])
 @pytest.mark.parametrize("group_by", ["parent_works.link_type", "parent_works.relationship"])
 def test_group_by_rows_are_named_from_the_vocabulary(group_by, key, name):
     assert get_key_display_name(AttrDict({"key": key}), group_by) == name

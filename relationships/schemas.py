@@ -30,8 +30,9 @@ class LinkStandardTermSchema(StandardTermSchema):
 
 
 class RelationshipsSchema(Schema):
-    """One kind of link between two works: citation (oxjob #1490), or a part-of kind (oxjob #2065): volume,
-    component, data-series, part. `works_count` = works that carry a link of this kind.
+    """One kind of link between two works: citation (oxjob #1490), or a part-of kind (oxjob #2065, #2724): subwork,
+    component, data-series. `works_count` = works that carry a link of this kind. Served under /link-types, its new
+    name (oxjob #2481); kept for the registry entity and the OQO /query path.
     Values are nouns that name the link, not one end of it; `standard_terms` gives the
     matching verbs in standard vocabularies (oxjob #1490)."""
 

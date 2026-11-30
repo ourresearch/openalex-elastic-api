@@ -10,19 +10,20 @@ from elasticsearch_dsl import AttrDict
 import ids.views
 from relationships.schemas import RelationshipsSchema
 
-# The eleven records walden syncs (id, display_name, description); review joined 2026-11-21 (oxjob #2481), translation
-# (oxjob #2536) and summary (oxjob #2535) 2026-11-22, the three pull notices 2026-11-23 (oxjob #2264).
+# The ten records walden syncs (id, display_name, description); review joined 2026-11-21 (oxjob #2481), translation
+# (oxjob #2536) and summary (oxjob #2535) 2026-11-22, the three pull notices 2026-11-23 (oxjob #2264); subwork
+# replaced volume and part, and component was redefined, on 2026-12-07 (oxjob #2724).
 RECORDS = [
     ("citation", "Citation", "The work cites another work: that work is in its reference list."),
-    ("volume", "Volume",
-     "The work is in a book or proceedings volume: a chapter, entry, front matter or paper of that volume."),
+    ("subwork", "Subwork",
+     "The work is a subwork of another work: a work in its own right, with its own title and usually its own "
+     "authors, published inside a larger work, such as a chapter in an edited book, a paper in a proceedings volume, "
+     "an article in an issue or a signed encyclopedia entry."),
     ("component", "Component",
-     "The work is a piece of another work that does not stand alone: a figure, table, file or supplement."),
+     "The work is a component of another work: a piece that depends on that work for its meaning and is not a work "
+     "of its own, such as a figure, table, supplement, data file, page or front matter."),
     ("data-series", "Data series",
      "The work is one record of a data series: datasets published separately that share an instrument and method."),
-    ("part", "Part",
-     "The work is declared part of another work in some other way: an article in an issue, a dataset in a "
-     "collection, a component of a project."),
     ("review", "Review",
      "The work reviews another work: an evaluation of that specific work, such as a peer review, preprint review or "
      "book review (a literature review article is the work type review, not this link)."),
@@ -112,7 +113,7 @@ def test_standard_terms_shape():
               "match": "broad"},
              {"vocabulary": "DCAT", "term": "inSeries", "url": "https://www.w3.org/ns/dcat#inSeries", "match": "exact"}]
     doc = {"id": "https://openalex.org/relationships/data-series", "display_name": "Data series",
-           "description": RECORDS[2][2], "standard_terms": terms, "works_count": 7}
+           "description": RECORDS[3][2], "standard_terms": terms, "works_count": 7}
     out = RelationshipsSchema(context={"display_relevance": False}).dump(AttrDict({**doc, "meta": {"score": None}}))
     assert list(out)[:4] == ["id", "display_name", "description", "standard_terms"]
     assert out["standard_terms"] == terms

@@ -11,8 +11,8 @@ import ids.views
 from link_types.schemas import LinkTypesSchema
 from relationships.schemas import RelationshipsSchema
 
-VALUES = [("citation", "Citation"), ("volume", "Volume"), ("component", "Component"),
-          ("data-series", "Data series"), ("part", "Part"), ("review", "Review"),
+VALUES = [("citation", "Citation"), ("subwork", "Subwork"), ("component", "Component"),
+          ("data-series", "Data series"), ("review", "Review"),
           ("translation", "Translation"), ("summary", "Summary"),
           ("retraction", "Retraction"), ("withdrawal", "Withdrawal"), ("removal", "Removal")]
 

@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional
 
 from core.entities import accepted_id_entities, entity_for_id_prefix, get_entity_type
 from core.fields import CollectionField, Property
+from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, retired_link_type_problem
 from core.properties import (
     CAP_GROUP_BY,
     CAP_SORT,
@@ -238,7 +239,7 @@ CLOSED_VOCAB_NAMESPACE = {
     # config/author-types.yaml; a slug outside them is invalid_value
     "author-types": "author-types",
     # relationships (oxjob #2065, #1490): the kinds of link between works in
-    # config/relationships.yaml (citation, volume, component, data-series, part, review)
+    # config/relationships.yaml (citation, subwork, component, data-series, review...; oxjob #2724)
     "relationships": "relationships",
     # link-types (oxjob #2481): the same vocabulary under its new name, config/link-types.yaml
     "link-types": "link-types",
@@ -1193,6 +1194,13 @@ class OQOValidator:
         """
         if isinstance(f.value, str) and CollectionField.COLLECTION_ID_RE.match(f.value):
             return []
+        if f.column_id in PARENT_LINK_TYPE_PARAMS and isinstance(f.value, str):
+            # oxjob #2724: volume reads as subwork until 1 March 2027 (the field's build_query maps it); part answers
+            # the 400 the URL filter gives, naming subwork and component
+            retired, message = retired_link_type_problem(f.value)
+            if retired:
+                return [ValidationError(type="invalid_value", message=message, location=f"{location}.value")] \
+                    if message else []
         namespace = CLOSED_VOCAB_NAMESPACE.get(entry.entity_type)
         if namespace is not None:
             return self._validate_closed_vocab(f, entry, location, namespace)

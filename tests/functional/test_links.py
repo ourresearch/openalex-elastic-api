@@ -101,7 +101,7 @@ def fake_es(monkeypatch):
     monkeypatch.setattr(lv, "open_pit", lambda: "pit-1")
     monkeypatch.setattr(lv, "close_pit", lambda pit_id: FakeSearch.closed.append(pit_id))
     FakeSearch.closed = []
-    FakeSearch.links = [doc("W1001", "W1009", "volume"), doc("W1001", "W1002", "citation"),
+    FakeSearch.links = [doc("W1001", "W1009", "subwork"), doc("W1001", "W1002", "citation"),
                         doc("W1001", "W1003", "citation"), doc("W1001", "W1004", "citation")]
 
 
@@ -138,9 +138,26 @@ def test_bad_requests_answer_400(client, url):
 
 
 def test_relationship_values_take_every_spelling():
-    assert lv.relationships("Citation|relationships/volume") == ["citation", "volume"]
-    assert lv.relationships("https://openalex.org/relationships/part") == ["part"]
+    assert lv.relationships("Citation|relationships/subwork") == ["citation", "subwork"]
+    assert lv.relationships("https://openalex.org/relationships/component") == ["component"]
     assert lv.relationships(None) == lv.RELATIONSHIPS
+
+
+# --- oxjob #2724: subwork, component, data-series; volume reads as subwork, part answers a 400 ----------------------
+
+def test_volume_reads_as_subwork(client):
+    assert lv.relationships("Citation|relationships/volume") == ["citation", "subwork"]
+    _, body = get(client, "/links?filter=origin:W1001,link_type:volume")
+    assert FakeSearch.last["query"]["bool"]["must"] == either(["subwork"])
+    assert [r["link_type"] for r in body["results"]] == [LT + "subwork"]
+
+
+@pytest.mark.parametrize("value", ["part", "link-types/part", "https://openalex.org/relationships/part",
+                                   "citation|part"])
+def test_part_answers_400_naming_subwork_and_component(client, value):
+    status, body = get(client, f"/links?filter=origin:W1001,link_type:{value}")
+    assert status == 400
+    assert "link_type:subwork" in body["message"] and "link_type:component" in body["message"]
 
 
 # --- the query -------------------------------------------------------------------------------------
@@ -155,9 +172,9 @@ def test_query_reads_the_links_index_in_stored_order(client):
 
 
 def test_a_named_relationship_is_a_must_not_a_filter(client):
-    get(client, "/links?filter=target:W1002,link_type:component|part")
+    get(client, "/links?filter=target:W1002,link_type:component|subwork")
     q = FakeSearch.last["query"]["bool"]
-    assert q["must"] == either(["component", "part"])
+    assert q["must"] == either(["subwork", "component"])
     assert q["filter"] == [{"terms": {"target": [U + "W1002"]}}]
 
 
@@ -180,7 +197,7 @@ def test_a_cursor_that_is_not_ours_answers_400(client):
 def test_origin_lists_its_links(client):
     status, body = get(client, "/links?filter=origin:w1001")
     assert status == 200 and body["meta"]["count"] == 4
-    assert body["results"][0] == {"origin": CITING, "target": BOOK, "link_type": LT + "volume"}
+    assert body["results"][0] == {"origin": CITING, "target": BOOK, "link_type": LT + "subwork"}
     assert [r["target"] for r in body["results"][1:]] == [U + "W1002", U + "W1003", U + "W1004"]  # stored order
     assert list(body["results"][0]) == ["origin", "target", "link_type"]  # no relationship (Casey, 24 Nov 2026)
 
@@ -193,7 +210,7 @@ def test_link_type_and_paging(client):
 
 def test_origin_and_target_give_the_links_between_two_works(client):
     _, body = get(client, "/links?filter=origin:W1001,target:W1009")
-    assert [r["link_type"] for r in body["results"]] == [LT + "volume"]
+    assert [r["link_type"] for r in body["results"]] == [LT + "subwork"]
     _, body = get(client, "/links?filter=origin:W1001,target:W1009,link_type:citation")
     assert body["meta"]["count"] == 0 and body["results"] == []
 
@@ -230,7 +247,7 @@ def test_cursor_round_trip():
 def test_every_link_carries_its_link_type_and_no_relationship(client):
     _, body = get(client, "/links?filter=origin:W1001")
     assert all("relationship" not in r for r in body["results"])
-    assert [r["link_type"] for r in body["results"]] == [LT + "volume"] + [LT + "citation"] * 3
+    assert [r["link_type"] for r in body["results"]] == [LT + "subwork"] + [LT + "citation"] * 3
 
 
 @pytest.mark.parametrize("value", ["citation", "Citation", "link-types/citation", "relationships/citation",
@@ -246,7 +263,7 @@ def test_review_is_a_link_type(client):
     FakeSearch.links = [doc("W2001", "W1002", "review"), doc("W2002", "W1002", "citation")]
     _, body = get(client, "/links?filter=target:W1002,link_type:review")
     assert body["results"] == [{"origin": U + "W2001", "target": U + "W1002", "link_type": LT + "review"}]
-    assert "review" in lv.RELATIONSHIPS and lv.relationships("review|volume") == ["volume", "review"]
+    assert "review" in lv.RELATIONSHIPS and lv.relationships("review|subwork") == ["subwork", "review"]
 
 
 @pytest.mark.parametrize("url", ["/links?filter=origin:W1001,relationship:citation",
@@ -268,18 +285,18 @@ def test_the_examples_name_link_type():
 # --- links-v3 stores link_type; links-v2 relationship. Either serves the same link (oxjob #1490, 30 Nov 2026) -------
 
 def test_a_links_v3_doc_serves_its_stored_link_type(client):
-    FakeSearch.links = [doc_link_type("W1001", "W1009", "volume"), doc_link_type("W1001", "W1002", "citation")]
+    FakeSearch.links = [doc_link_type("W1001", "W1009", "subwork"), doc_link_type("W1001", "W1002", "citation")]
     _, body = get(client, "/links?filter=origin:W1001")
-    assert body["results"] == [{"origin": CITING, "target": BOOK, "link_type": LT + "volume"},
+    assert body["results"] == [{"origin": CITING, "target": BOOK, "link_type": LT + "subwork"},
                                {"origin": CITING, "target": U + "W1002", "link_type": LT + "citation"}]
 
 
 def test_link_type_filter_matches_either_field(client):
     FakeSearch.links = [doc_link_type("W1001", "W1002", "citation"), doc("W1001", "W1003", "citation"),
-                        doc_link_type("W1001", "W1009", "volume"), doc("W1001", "W1004", "component")]
+                        doc_link_type("W1001", "W1009", "subwork"), doc("W1001", "W1004", "component")]
     _, body = get(client, "/links?filter=origin:W1001,link_type:citation")
     assert [r["target"] for r in body["results"]] == [U + "W1002", U + "W1003"]
     assert {r["link_type"] for r in body["results"]} == {LT + "citation"}
-    _, body = get(client, "/links?filter=origin:W1001,link_type:volume|component")
-    assert [(r["target"], r["link_type"]) for r in body["results"]] == [(BOOK, LT + "volume"),
+    _, body = get(client, "/links?filter=origin:W1001,link_type:volume|component")  # volume reads as subwork
+    assert [(r["target"], r["link_type"]) for r in body["results"]] == [(BOOK, LT + "subwork"),
                                                                        (U + "W1004", LT + "component")]

@@ -1,6 +1,6 @@
 """Parent and child works (oxjob #2065). No ES, no app.
 
-Works carry `parent_works` [{id, display_name, relationship}], `lineage` (the work, then its
+Works carry `parent_works` [{id, display_name, link_type}], `lineage` (the work, then its
 ancestors nearest first) and `child_works_count`. The index stores the last two only on works that
 have a parent or a child, so the API fills them (`[self]`, 0) and the filters count a work with no
 stored value the same way. `volume` (oxjob #1554) is retired into `parent_works`.
@@ -179,23 +179,24 @@ def test_parent_works_id_takes_work_ids_only():
     assert "parent_works.id takes works IDs" in str(err.value)
 
 
-@pytest.mark.parametrize("value", ["volume", "relationships/volume", "https://openalex.org/relationships/volume"])
+@pytest.mark.parametrize("value", ["subwork", "relationships/subwork", "https://openalex.org/relationships/subwork"])
 def test_relationship_takes_the_key_the_short_id_and_the_full_id(value):
-    assert _q("parent_works.relationship", value) == {"term": {"parent_works.relationship.lower": "volume"}}
+    # the old name of parent_works.link_type reads the link_type field (oxjob #2481)
+    assert _q("parent_works.relationship", value) == {"term": {"parent_works.link_type.lower": "subwork"}}
     assert _q("parent_works.relationship", "!" + value) == {
-        "bool": {"must_not": [{"term": {"parent_works.relationship.lower": "volume"}}]}}
+        "bool": {"must_not": [{"term": {"parent_works.link_type.lower": "subwork"}}]}}
 
 
 def test_relationship_or_list_and_entity_type():
     assert _q("parent_works.relationship", "component|relationships/data-series") == {
-        "terms": {"parent_works.relationship.lower": ["component", "data-series"]}}
+        "terms": {"parent_works.link_type.lower": ["component", "data-series"]}}
     assert fields_dict["parent_works.relationship"].entity_type == "relationships"
     assert group_by_rejection(fields_dict["parent_works.relationship"]) is None
     assert group_by_rejection(fields_dict["parent_works.id"]) is None
 
 
-@pytest.mark.parametrize("key,name", [("volume", "Volume"), ("component", "Component"),
-                                      ("data-series", "Data series"), ("part", "Part"), ("other", "other")])
+@pytest.mark.parametrize("key,name", [("subwork", "Subwork"), ("component", "Component"),
+                                      ("data-series", "Data series"), ("volume", "volume"), ("other", "other")])
 def test_group_by_relationship_rows_are_named_from_the_vocabulary(key, name):
     from elasticsearch_dsl import AttrDict
     assert get_key_display_name(AttrDict({"key": key}), "parent_works.relationship") == name
@@ -252,16 +253,15 @@ def test_a_work_with_no_parent_or_child_is_its_own_lineage():
 def test_a_chapter_names_its_book_and_nothing_else_about_it():
     doc = {
         "id": W,
-        "parent_works": [{"id": W2, "display_name": "A book", "relationship": "volume",
+        "parent_works": [{"id": W2, "display_name": "A book", "link_type": "subwork",
                           "type": "book", "asserted_by": "crossref"}],
         "lineage": [W, W2],
         "child_works_count": 0,
         "volume": {"id": W2, "display_name": "A book"},  # still in the index until walden drops it
     }
     out = WorksSchema(context={"display_relevance": False}).dump(_doc(**doc, biblio={"volume": "12"}))
-    assert out["parent_works"] == [{"id": W2, "display_name": "A book", "relationship": "volume",
-                                    "link_type": "volume"}]  # link_type: the new name (oxjob #2481)
-    assert list(out["parent_works"][0]) == ["id", "display_name", "relationship", "link_type"]
+    assert out["parent_works"] == [{"id": W2, "display_name": "A book", "link_type": "subwork"}]
+    assert list(out["parent_works"][0]) == ["id", "display_name", "link_type"]  # no relationship (oxjob #2481)
     assert out["lineage"] == [W, W2]
     assert out["child_works_count"] == 0
     assert "volume" not in out

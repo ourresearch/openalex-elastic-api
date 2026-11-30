@@ -28,14 +28,16 @@ from core.cursor import decode_cursor, encode_cursor
 from core.exceptions import APIPaginationError, APIQueryParamsError
 from core.merged_ids import merged_winner, note_resolved, resolved_in_request
 from core.paginate import Paginate
+from core.parent_link_types import PART_OF_LINK_TYPES, parent_link_type_key
 from core.utils import normalize_openalex_id, set_number_param
 from settings import LINKS_INDEX
 
 blueprint = Blueprint("links", __name__)
 
 URL = "https://openalex.org/"
-RELATIONSHIPS = [v["id"].split("/")[-1] for v in all_entities_config["relationships"]["values"]]
-PART_OF = ["volume", "component", "data-series", "part"]
+RELATIONSHIPS = [v["id"].split("/")[-1] for v in all_entities_config["link-types"]["values"]]
+# oxjob #2724: subwork, component and data-series; volume reads as subwork until 1 March 2027, part answers a 400
+PART_OF = list(PART_OF_LINK_TYPES)
 # oxjob #2264: pull notices. The notice is the origin, the work it pulled the target.
 PULL_NOTICES = ["retraction", "withdrawal", "removal"]
 FILTER_KEYS = ("origin", "target", "link_type")
@@ -77,10 +79,11 @@ def work_id(value, key):
 
 def relationships(value, key="relationship"):
     """The kinds of link asked for, in vocabulary order; all of them when none is named. A value is the key
-    (`citation`) or either id: https://openalex.org/link-types/citation or its old form .../relationships/citation."""
+    (`citation`) or either id: https://openalex.org/link-types/citation or its old form .../relationships/citation.
+    The retired part-of values read as works' parent_works.link_type filter reads them (core/parent_link_types.py)."""
     if not value:
         return list(RELATIONSHIPS)
-    asked = {v.strip().rstrip("/").split("/")[-1].lower() for v in value.split("|")}
+    asked = {parent_link_type_key(v.strip().rstrip("/").split("/")[-1].lower(), key) for v in value.split("|")}
     unknown = sorted(asked - set(RELATIONSHIPS))
     if unknown or value.startswith("!"):
         raise APIQueryParamsError(

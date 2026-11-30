@@ -24,6 +24,7 @@ from core.search import (
     validate_wildcards,
 )
 from core.merged_ids import merged_winner, note_resolved, with_winners
+from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, parent_link_type_key
 from core.utils import SHORT_OPENALEX_ID_PATTERN, get_full_openalex_id, normalize_openalex_id, strict_openalex_id
 import settings
 from settings import CONTINENT_PARAMS, EXTERNAL_ID_FIELDS, VERSIONS, WORKS_INDEX
@@ -1367,7 +1368,7 @@ class TermField(Field):
             return f"https://metadata.un.org/sdg/{number}"
         return value
 
-    # Works params holding a link type's short key (`volume`, `retraction`): parent_works.relationship, its new
+    # Works params holding a link type's short key (`subwork`, `retraction`): parent_works.relationship, its new
     # name parent_works.link_type (oxjob #2481) and pull_notice_works.link_type (oxjob #2264).
     LINK_TYPE_KEY_PARAMS = ("parent_works.relationship", "parent_works.link_type", "pull_notice_works.link_type")
 
@@ -1426,9 +1427,12 @@ class TermField(Field):
         elif self.param == "language":
             value = self._strip_openalex_prefix(value, "languages/")
         elif self.param in self.LINK_TYPE_KEY_PARAMS:
-            # oxjob #2065: the work holds the short key (`volume`), as `type` does; either id form
+            # oxjob #2065: the work holds the short key (`subwork`), as `type` does; either id form
             # (relationships/ or its new name link-types/, oxjob #2481) gives the key
             value = self._strip_openalex_prefix(value, "relationships/", "link-types/")
+            if self.param in PARENT_LINK_TYPE_PARAMS and value != "null":
+                # oxjob #2724: volume reads as subwork; part answers a 400 naming subwork and component
+                value = parent_link_type_key(value)
         elif self.param == "authorships.author.type":
             # oxjob #2437: each authorship's author holds the bare slug (`software-agent`)
             value = self._strip_openalex_prefix(value, "author-types/")
@@ -1505,7 +1509,9 @@ class TermField(Field):
         elif self.param == "language":
             return self._strip_openalex_prefix(self.value, "languages/").lower()
         elif self.param in self.LINK_TYPE_KEY_PARAMS:
-            return self._strip_openalex_prefix(self.value, "relationships/", "link-types/")
+            key = self._strip_openalex_prefix(self.value, "relationships/", "link-types/")
+            # oxjob #2724: the same reading of volume and part as build_query's
+            return parent_link_type_key(key) if self.param in PARENT_LINK_TYPE_PARAMS else key
         elif self.param == "authorships.author.type":
             return self._strip_openalex_prefix(self.value, "author-types/")
         elif self.param == "type" or self.param == "last_known_institution.type":

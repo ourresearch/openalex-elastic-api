@@ -258,7 +258,7 @@ REMOVED_SELECT_FIELDS = {
     # oxjob #2065: a work's book is now one of its parent works.
     "volume": (
         "volume was retired on 14 November 2026: a work's book is now one of its parent_works. "
-        "Use select=parent_works (each entry has the same id and display_name, plus relationship)."
+        "Use select=parent_works (each entry has the same id and display_name, plus link_type)."
     ),
 }
 

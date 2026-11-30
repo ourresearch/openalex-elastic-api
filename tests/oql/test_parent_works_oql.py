@@ -49,9 +49,10 @@ def test_relationship_word_and_aliases(oql):
     assert L.render(oqo) == "works where relationship to parent work is (data-series)"
 
 
-@pytest.mark.parametrize("value", ["volume", "component", "data-series", "part",
-                                   "relationships/part", "https://openalex.org/relationships/part"])
-def test_the_four_relationships_validate(value):
+@pytest.mark.parametrize("value", ["subwork", "component", "data-series",
+                                   "relationships/subwork", "https://openalex.org/relationships/subwork",
+                                   "volume", "relationships/volume"])  # volume reads as subwork (oxjob #2724)
+def test_the_part_of_link_types_validate(value):
     oqo = parse_url_to_oqo("works", filter_string=f"parent_works.relationship:{value}")
     assert validate_oqo(oqo).valid, validate_oqo(oqo).to_dict()
 
@@ -148,8 +149,8 @@ def test_link_type_word_and_aliases(oql):
     assert L.render(oqo) == "works where link type to parent work is (data-series)"
 
 
-@pytest.mark.parametrize("value", ["volume", "review", "link-types/part", "https://openalex.org/link-types/part",
-                                   "relationships/part"])
+@pytest.mark.parametrize("value", ["subwork", "volume", "review", "link-types/subwork",
+                                   "https://openalex.org/link-types/component", "relationships/data-series"])
 def test_link_type_values_validate(value):
     oqo = parse_url_to_oqo("works", filter_string=f"parent_works.link_type:{value}")
     assert validate_oqo(oqo).valid, validate_oqo(oqo).to_dict()
