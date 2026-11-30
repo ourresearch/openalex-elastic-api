@@ -1,8 +1,9 @@
 """/links (oxjob #1490): work-to-work links. A link is three ids: `origin` (the work that holds the link: the citing
 paper, the chapter, the review, the retraction notice), `target` (the work it points to) and `link_type` (a
-/link-types id), with no display names, so a link stays small (field names and shape: oxjob #1490). The index still
-stores the kind as `relationship` (a /relationships id, its old name, oxjob #2481); /links serves and filters only on
-`link_type` (Casey, 24 Nov 2026: links weren't announced yet), and the field leaves the index at its next rebuild.
+/link-types id), with no display names, so a link stays small (field names and shape: oxjob #1490). /links serves and
+filters only on `link_type` (Casey, 24 Nov 2026: links weren't announced yet). links-v3 stores it as `link_type`;
+links-v2 stored the kind as `relationship` (a /relationships id, its old name, oxjob #2481), so until links-v2 is gone
+a doc's link_type comes from whichever of the two it has.
 
 Links are read from the `links` index: one doc per link, built nightly from openalex.works.work_links by walden's
 Work Links job (20 Nov 2026). Every request names a work:
@@ -105,8 +106,10 @@ def links_query(parsed):
             asked = parsed[key]
             filters.append(Q("terms", **{key: list(dict.fromkeys([URL + asked, URL + resolve(asked)]))}))
     must = []
-    if parsed["relationship"] != RELATIONSHIPS:
-        must.append(Q("terms", relationship=[URL + "relationships/" + r for r in parsed["relationship"]]))
+    if parsed["relationship"] != RELATIONSHIPS:  # either field, while links-v2 (relationship) can still be read
+        must.append(Q("bool", minimum_should_match=1, should=[
+            Q("terms", link_type=[URL + "link-types/" + r for r in parsed["relationship"]]),
+            Q("terms", relationship=[URL + "relationships/" + r for r in parsed["relationship"]])]))
     return Q("bool", filter=filters, must=must)
 
 
@@ -184,7 +187,9 @@ def link_type_id(relationship_id):
 
 
 def as_link(hit):
-    return {"origin": hit.origin, "target": hit.target, "link_type": link_type_id(hit.relationship)}
+    stored = getattr(hit, "link_type", None)
+    return {"origin": hit.origin, "target": hit.target,
+            "link_type": stored or link_type_id(getattr(hit, "relationship", None))}
 
 
 @blueprint.route("/links")
