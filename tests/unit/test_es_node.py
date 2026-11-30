@@ -3,7 +3,7 @@ import gzip
 
 from elastic_transport import NodeConfig, Urllib3HttpNode
 
-from core.es_node import REQUEST_GZIP_LEVEL, FastGzipNode
+from core.es_node import REQUEST_GZIP_LEVEL, FastGzipNode, api_key_kwargs
 
 
 def _node(monkeypatch, compress=True):
@@ -33,3 +33,13 @@ def test_without_http_compress_nothing_changes(monkeypatch):
     assert "accept-encoding" not in node.headers
     node.perform_request("GET", "/", body=None)
     assert sent["body"] is None
+
+
+def test_api_key_only_for_a_url_without_credentials():
+    """oxjob #2746: the Serverless vector project signs in with an API key; a leftover key never replaces a URL's own
+    user:password (the old cluster), so half of a switch or a revert can't break semantic search."""
+    assert api_key_kwargs("https://vec.es.us-east-1.aws.elastic.cloud:443", "abc==") == {"api_key": "abc=="}
+    assert api_key_kwargs("https://vec.es.us-east-1.aws.elastic.cloud:443", "") == {}
+    assert api_key_kwargs("https://vec.es.us-east-1.aws.elastic.cloud:443", None) == {}
+    assert api_key_kwargs("https://elastic:pw@old.es.io:443", "abc==") == {}
+    assert api_key_kwargs(None, "abc==") == {"api_key": "abc=="}

@@ -11,6 +11,9 @@ DEFAULT_DATA_VERSION = '2'
 ENV = os.environ.get("FLASK_ENV", "production")
 ES_URL_WALDEN = os.environ.get("ES_URL_WALDEN", "http://elastic:testpass@127.0.0.1:9200")
 ES_VECTOR_SEARCH_URL = os.environ.get("ES_VECTOR_SEARCH_URL")
+# API key for a vector cluster that signs in with one (Serverless, oxjob #2746). Empty = the URL's own credentials. Set
+# it in the same `heroku config:set` as the URL it belongs to; to go back, set the old URL and an empty key in one call.
+ES_VECTOR_SEARCH_API_KEY = os.environ.get("ES_VECTOR_SEARCH_API_KEY", "")
 DEBUG = ENV == "development"
 JSON_SORT_KEYS = False
 SECRET_KEY = os.environ.get("SECRET_KEY")

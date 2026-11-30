@@ -7,10 +7,20 @@ it (#1930). Requests are data in, which isn't billed, so this node keeps asking 
 what it sends at level 1.
 """
 import gzip
+from urllib.parse import urlparse
 
 from elastic_transport import Urllib3HttpNode
 
 REQUEST_GZIP_LEVEL = 1
+
+
+def api_key_kwargs(url, api_key):
+    """`api_key=` for a cluster that signs in with an API key: the Serverless vector project has no user:password
+    (oxjob #2746). {} when the key is empty, or when the URL carries its own credentials: a key left next to an old
+    user:password URL (half of a switch or a revert) must not replace credentials that work."""
+    if not api_key or urlparse(url or "").username:
+        return {}
+    return {"api_key": api_key}
 
 
 class FastGzipNode(Urllib3HttpNode):
