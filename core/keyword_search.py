@@ -215,6 +215,23 @@ def _find_query_string(node):
     return None
 
 
+def _how_the_builder_wrote(q, qsn):
+    """The function that turned the typed text `q` into the query_string `qsn`'s text: as
+    typed, or with its stop-word phrases on the fields' exact twins (oxjob #2302); None when
+    the builder changed it some other way."""
+    from core.search import stop_word_phrases_on_exact_fields
+
+    if qsn.get("query") == q:
+        return lambda text: text
+    fields = qsn.get("fields") or [qsn.get("default_field")]
+    if not all(fields):
+        return None
+    for suffix in (".no_stem", "_exact"):
+        if stop_word_phrases_on_exact_fields(q, fields, suffix) == qsn["query"]:
+            return lambda text: stop_word_phrases_on_exact_fields(text, fields, suffix)
+    return None
+
+
 def with_keywords(q, rec, base, text_fields):
     """The keyword rule for query `q` around the text query `base` (an ES dict, no
     citation boost). text_fields: the fields a keyword phrase's text side searches."""
@@ -223,17 +240,19 @@ def with_keywords(q, rec, base, text_fields):
         if not leaves:
             return base
         qsn = _find_query_string(base)
-        # Leaves were found on the raw query; rewrite only if the builder kept it as typed.
-        if qsn is None or qsn.get("query") != q:
+        # Leaves were found on the raw query: the keyword ORs go into the typed text, which
+        # then gets the builder's own rewrite again.
+        rewrite = _how_the_builder_wrote(q, qsn) if qsn is not None else None
+        if rewrite is None:
             return base
-        s, out, pos = qsn["query"], [], 0
+        out, pos = [], 0
         for a, b, _, ids in sorted(leaves):
-            out.append(s[pos:a])
-            out.append("(" + s[a:b] + " OR " + " OR ".join(f'keywords.id:"{k}"' for k in ids) + ")")
+            out.append(q[pos:a])
+            out.append("(" + q[a:b] + " OR " + " OR ".join(f'keywords.id:"{k}"' for k in ids) + ")")
             pos = b
-        out.append(s[pos:])
+        out.append(q[pos:])
         body = json.loads(json.dumps(base))
-        _find_query_string(body)["query"] = "".join(out)
+        _find_query_string(body)["query"] = rewrite("".join(out))
         return body
     if not rec["segments"]:
         return base

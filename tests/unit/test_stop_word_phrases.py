@@ -3,8 +3,9 @@
 The stemmed works text fields drop Lucene's English stop words, so a quoted phrase of
 stop words matched nothing ("To be or not to be": 0 titles vs 3,844 exact) and a stop
 word inside a phrase matched any word ("vitamin A deficiency" 23,738 vs 3,142). Such
-phrases now run on the title/abstract `.no_stem` subfields through query_string's
-quote_field_suffix, and a plain search of only stop words ("It") runs on those fields.
+phrases now run on the title/abstract `.no_stem` subfields, each phrase on its own so the
+search's other terms stay stemmed (oxjob #2302), and a plain search of only stop words
+("It") runs on those fields.
 Searches that read fulltext (search=, fulltext.search) are left as they were (cost).
 
 Shape tests only (no ES): `.to_dict()` of the emitted query.
@@ -23,7 +24,12 @@ except Exception:
     sys.modules["settings"].ES_URL_WALDEN = "http://localhost:9200"
 
 from core.keyword_search import STOP_EN
-from core.search import SearchOpenAlex, needs_exact_phrase, only_stop_words
+from core.search import SearchOpenAlex, only_stop_words, stop_word_phrases_on_exact_fields
+
+
+def needs_exact_phrase(terms):
+    """True when the search sends a phrase to the exact twin."""
+    return stop_word_phrases_on_exact_fields(terms, ["display_name"], ".no_stem") != terms
 
 
 def _q(terms, primary="display_name", secondary=None, tertiary=None, combine=False, works=True):
@@ -90,6 +96,10 @@ class TestDetection:
         assert not needs_exact_phrase("to be or not to be")  # not quoted
         assert not needs_exact_phrase('"it\'s complicated"')  # it's is one token
 
+    def test_phrase_already_on_a_field_is_left_alone(self):
+        # the keyword rule's own clauses (core/keyword_search.py with_keywords)
+        assert not needs_exact_phrase('keywords.id:"https://openalex.org/keywords/a"')
+
     def test_only_stop_words(self):
         assert only_stop_words("It")
         assert only_stop_words("To be")
@@ -97,50 +107,49 @@ class TestDetection:
         assert not only_stop_words("")
 
 
+def _as_typed(terms, **kwargs):
+    """True when every query_string of the search runs the terms as typed."""
+    qs = _query_strings(_q(terms, **kwargs))
+    return bool(qs) and all(q["query"] == terms for q in qs)
+
+
 class TestQuotedPhrases:
     def test_title_phrase_with_stop_words_uses_no_stem(self):
         qs = _query_strings(_q('"To be or not to be"'))
-        assert qs and all(q.get("quote_field_suffix") == ".no_stem" for q in qs)
+        assert qs and qs[0]["query"] == 'display_name.no_stem:"To be or not to be"'
 
     def test_title_phrase_without_stop_words_unchanged(self):
-        qs = _query_strings(_q('"machine learning"'))
-        assert qs and all("quote_field_suffix" not in q for q in qs)
+        assert _as_typed('"machine learning"')
 
     def test_title_and_abstract_phrase(self):
         qs = _query_strings(_q('"not at all"', secondary="abstract", combine=True))
         assert len(qs) == 1
         assert qs[0]["fields"] == ["display_name", "abstract^0.1"]
-        assert qs[0]["quote_field_suffix"] == ".no_stem"
+        assert qs[0]["query"] == '(display_name.no_stem:"not at all" OR abstract.no_stem:"not at all"^0.1)'
 
     def test_fulltext_search_unchanged(self):
         # search= / fulltext.search read fulltext, whose .no_stem phrases cost 5x the ES time
         for combine in (True, False):
-            qs = _query_strings(
-                _q('"vitamin A deficiency"', secondary="abstract", tertiary="fulltext", combine=combine)
-            )
-            assert qs and all("quote_field_suffix" not in q for q in qs)
+            assert _as_typed('"vitamin A deficiency"', secondary="abstract", tertiary="fulltext", combine=combine)
 
     def test_abstract_phrase(self):
         qs = _query_strings(_q('"not at all"', primary="abstract"))
-        assert qs and all(q["quote_field_suffix"] == ".no_stem" for q in qs)
+        assert qs and all(q["query"] == 'abstract.no_stem:"not at all"' for q in qs)
 
     def test_boolean_with_stop_word_phrase(self):
         qs = _query_strings(_q('"quality of life" AND cancer'))
-        assert qs and qs[0]["quote_field_suffix"] == ".no_stem"
+        assert qs and qs[0]["query"] == 'display_name.no_stem:"quality of life" AND cancer'
 
     def test_non_works_index_unchanged(self):
-        qs = _query_strings(_q('"journal of the"', works=False))
-        assert qs and all("quote_field_suffix" not in q for q in qs)
+        assert _as_typed('"journal of the"', works=False)
 
     def test_other_fields_unchanged(self):
         # raw affiliation strings, entity alternates: no .no_stem sibling to fall back to
         # (works' own alternate_titles has one since oxjob #1610, so the stand-in is another name field)
-        qs = _query_strings(_q('"University of Oxford"', primary="display_name", secondary="display_name_alternatives"))
-        assert qs and all("quote_field_suffix" not in q for q in qs)
+        assert _as_typed('"University of Oxford"', primary="display_name", secondary="display_name_alternatives")
 
     def test_exact_search_unchanged(self):
-        qs = _query_strings(_q('"To be or not to be"', primary="display_name.no_stem"))
-        assert qs and all("quote_field_suffix" not in q for q in qs)
+        assert _as_typed('"To be or not to be"', primary="display_name.no_stem")
 
 
 class TestStopWordsOnly:
@@ -164,3 +173,41 @@ class TestStopWordsOnly:
 
     def test_non_works_unchanged(self):
         assert _fields(_q("The", works=False)) == {"display_name"}
+
+
+class TestPerPhrase:
+    """Only the phrases that need their stop words run on the `.no_stem` fields; the other
+    quoted terms of the same search keep stemming (oxjob #2302). Live 29 Nov 2026,
+    title_and_abstract.search: "unconsciousness" alone found 126,827 works and OR "loss of
+    consciousness" 33,305, because the stop-word phrase turned stemming off for both."""
+
+    def test_or_with_a_stop_word_phrase_keeps_the_other_term_stemmed(self):
+        qs = _query_strings(_q('"unconsciousness" OR "loss of consciousness"', secondary="abstract", combine=True))
+        assert len(qs) == 1
+        assert qs[0]["fields"] == ["display_name", "abstract^0.1"]
+        assert qs[0]["query"] == (
+            '"unconsciousness" OR '
+            '(display_name.no_stem:"loss of consciousness" OR abstract.no_stem:"loss of consciousness"^0.1)'
+        )
+
+    def test_title_or_keeps_the_other_term_stemmed(self):
+        qs = _query_strings(_q('"unconsciousness" OR "loss of consciousness"'))
+        assert qs[0]["query"] == '"unconsciousness" OR display_name.no_stem:"loss of consciousness"'
+
+    def test_alternate_titles_use_their_own_twin(self):
+        s = SearchOpenAlex('"coma" OR "loss of consciousness"', primary_field="display_name",
+                           works_text=True, alternate_titles=True)
+        by_field = {q["default_field"]: q["query"] for q in _query_strings(s.build_query(skip_citation_boost=True).to_dict())}
+        assert by_field["alternate_titles"] == '"coma" OR alternate_titles.no_stem:"loss of consciousness"'
+
+    def test_proximity_slop_stays_with_its_phrase(self):
+        qs = _query_strings(_q('"coma" AND "loss of consciousness"~3', secondary="abstract", combine=True))
+        assert qs[0]["query"] == (
+            '"coma" AND (display_name.no_stem:"loss of consciousness"~3'
+            ' OR abstract.no_stem:"loss of consciousness"~3^0.1)'
+        )
+
+    def test_long_phrase_beside_a_short_one_keeps_stemming(self):
+        long_title = '"quality of life of patients with chronic kidney disease"'
+        qs = _query_strings(_q(f'{long_title} OR "vitamin A deficiency"'))
+        assert qs[0]["query"] == f'{long_title} OR display_name.no_stem:"vitamin A deficiency"'

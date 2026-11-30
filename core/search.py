@@ -102,7 +102,8 @@ PROSE_BEFORE_NUMBER = STOP_EN | {"p", "pp", "n", "nr", "v", "vol", "fig", "eq", 
 # oxjob #1883: the stemmed works fields drop stop words (STOP_EN), so inside quotes a stop
 # word matched any word ("vitamin A deficiency" found "vitamin D deficiency") and a phrase
 # of only stop words matched nothing. Short phrases with one run on the `.no_stem`
-# subfields instead (no stemming, no stop words).
+# subfields instead (no stemming, no stop words); the search's other terms stay stemmed
+# (oxjob #2302, stop_word_phrases_on_exact_fields).
 # shortcut: title and abstract only; fulltext `.no_stem` phrases cost 5x the ES time.
 # Adding "fulltext" here is all it takes once a cheap stop-word phrase field exists.
 NO_STEM_TEXT_FIELDS = ("display_name", "abstract", "alternate_titles")
@@ -154,16 +155,42 @@ MAX_CONTENT_WORDS_FOR_EXACT = 4
 WORD_RE = re.compile(r"[\w'’]+")
 
 
-def needs_exact_phrase(search_terms):
-    """True when a quoted phrase in the search holds an English stop word and at most
+def phrase_needs_stop_words(phrase):
+    """True when this quoted phrase's text holds an English stop word and at most
     MAX_CONTENT_WORDS_FOR_EXACT other words: the stemmed field would read its stop words
     as "any word" (or drop the whole phrase)."""
-    for phrase in QUOTED_PHRASE_RE.findall(search_terms or ""):
-        words = WORD_RE.findall(phrase.lower())
-        stops = sum(w in STOP_EN for w in words)
-        if stops and len(words) - stops <= MAX_CONTENT_WORDS_FOR_EXACT:
-            return True
-    return False
+    words = WORD_RE.findall(phrase.lower())
+    stops = sum(w in STOP_EN for w in words)
+    return bool(stops) and len(words) - stops <= MAX_CONTENT_WORDS_FOR_EXACT
+
+
+# A quoted phrase in cleaned query_string text, with its proximity slop if it has one, and
+# the field it is already on (`keywords.id:"..."`, written by the API: cleaning turns a typed
+# `:` into a space). An escaped quote (`\"`) is text, as query_string reads it.
+QUOTED_PHRASE_WITH_SLOP_RE = re.compile(r'(?<!\\)([\w.]+:)?"((?:\\.|[^"\\])*)"(~\d+)?')
+
+
+def stop_word_phrases_on_exact_fields(text, fields, suffix):
+    """`text` (cleaned query_string text) with each quoted phrase that needs its stop words
+    written as that phrase on each field's exact twin (`<field><suffix>`), the field's
+    boost kept; every other term stays on the stemmed fields (oxjob #2302).
+
+    ES's quote_field_suffix would send every quoted term of the query to the twins, so
+    `"unconsciousness" OR "loss of consciousness"` lost the stemmed forms of its first
+    term and found fewer works than `"unconsciousness"` alone.
+    shortcut: over several fields the phrase's clauses are ORed, so a work holding it in
+    title and abstract scores their sum, where quote_field_suffix scored the best one.
+    """
+    def on_exact_fields(m):
+        if m.group(1) or not phrase_needs_stop_words(m.group(2)):
+            return m.group(0)
+        clauses = []
+        for field in fields:
+            name, _, boost = field.partition("^")
+            clauses.append(f"{name}{suffix}:{m.group(0)}" + (f"^{boost}" if boost else ""))
+        return clauses[0] if len(clauses) == 1 else "(" + " OR ".join(clauses) + ")"
+
+    return QUOTED_PHRASE_WITH_SLOP_RE.sub(on_exact_fields, text)
 
 
 def only_stop_words(search_terms):
@@ -800,28 +827,31 @@ class SearchOpenAlex:
         fields = [f for f in (self.primary_field, self.secondary_field, self.tertiary_field) if f]
         return self.works_text and all(f in NO_STEM_TEXT_FIELDS for f in fields)
 
-    def _quote_kwargs(self):
-        """query_string args that run quoted phrases on the `.no_stem` fields when a short
-        one holds a stop word, so the stop words count ("To be or not to be", "vitamin A
-        deficiency"). Applies to every quoted phrase of that search: ES's
-        quote_field_suffix is per query, not per phrase (oxjob #1883)."""
-        if self._on_stemmed_works_text() and needs_exact_phrase(self.search_terms):
-            return {"quote_field_suffix": ".no_stem"}
+    def _exact_twin_suffix(self):
+        """The suffix naming each searched field's unstemmed twin, where a short quoted
+        phrase holding a stop word runs so its stop words count ("To be or not to be",
+        "vitamin A deficiency"); None when the fields have no twins (oxjob #1883)."""
+        if self._on_stemmed_works_text():
+            return ".no_stem"
         # The Thai variant's stemmed sub-fields have `_exact` twins (oxjob #2645).
         fields = [f for f in (self.primary_field, self.secondary_field, self.tertiary_field) if f]
-        if fields and all(f in THAI_STEMMED_FIELDS for f in fields) and needs_exact_phrase(self.search_terms):
-            return {"quote_field_suffix": "_exact"}
-        return {}
+        if fields and all(f in THAI_STEMMED_FIELDS for f in fields):
+            return "_exact"
+        return None
 
     def _query_string(self, **kwargs):
         """A query_string clause of the match builders: AND between words, no leading
-        wildcard, and the stop-word phrase rule (_quote_kwargs)."""
+        wildcard, and each stop-word phrase on the exact twins (_exact_twin_suffix)."""
+        query = self.search_terms
+        suffix = self._exact_twin_suffix()
+        if suffix:
+            fields = kwargs.get("fields") or [kwargs["default_field"]]
+            query = stop_word_phrases_on_exact_fields(query, fields, suffix)
         return Q(
             "query_string",
-            query=self.search_terms,
+            query=query,
             default_operator="AND",
             allow_leading_wildcard=False,
-            **self._quote_kwargs(),
             **kwargs,
         )
 

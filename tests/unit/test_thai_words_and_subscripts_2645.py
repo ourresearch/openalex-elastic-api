@@ -104,8 +104,9 @@ def test_whole_query_not_drops_a_work_holding_the_word_in_either_form():
 
 def test_quoted_stop_word_phrase_uses_the_exact_twin():
     s = SearchOpenAlex('"vitamin a การศึกษา"', primary_field="display_name", works_text=True, alternate_titles=True)
-    assert s._quote_kwargs() == {"quote_field_suffix": ".no_stem"}
-    assert s.thai_words_search()._quote_kwargs() == {"quote_field_suffix": "_exact"}
+    thai = s.thai_words_search()
+    q = thai._query_string(default_field=thai.primary_field).to_dict()["query_string"]["query"]
+    assert q == f'{thai.primary_field}_exact:"vitamin a การศึกษา"'
 
 
 def test_glyph_digits_reach_the_index_as_typed():

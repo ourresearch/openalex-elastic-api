@@ -73,6 +73,19 @@ def test_boolean_leaves_get_keyword_alternatives():
     )
 
 
+def test_stop_word_phrase_keeps_its_keyword_alternative(monkeypatch):
+    # The builder writes "quality of life" on the exact twins (oxjob #2302); the keyword
+    # ORs still go in, around that phrase.
+    monkeypatch.setitem(KW, "quality of life", ["https://openalex.org/keywords/quality-of-life"])
+    d = works_keyword_search_query('"quality of life" AND productivity', skip_citation_boost=True).to_dict()
+    qs = ks._find_query_string(d)
+    assert qs["query"] == (
+        '((display_name.no_stem:"quality of life" OR abstract.no_stem:"quality of life"^0.1)'
+        ' OR keywords.id:"https://openalex.org/keywords/quality-of-life") AND '
+        '(productivity OR keywords.id:"https://openalex.org/keywords/productivity")'
+    )
+
+
 def test_keyword_bonus_is_split_over_groups():
     body = ks.keyword_bonus({"match_all": {}}, rec("remote work productivity"))
     assert [c["constant_score"]["boost"] for c in body["bool"]["should"]] == [5.0, 5.0]
