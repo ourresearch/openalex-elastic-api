@@ -551,9 +551,97 @@ _SEARCH_INPUT_TRANSLATION = {
     0x00A0: " ", 0x2002: " ", 0x2003: " ", 0x2004: " ", 0x2005: " ",
     0x2006: " ", 0x2007: " ", 0x2008: " ", 0x2009: " ", 0x200A: " ",
     0x202F: " ", 0x205F: " ", 0x3000: " ",
-    # zero-width / invisible -> removed
-    0x200B: None, 0x200C: None, 0x200D: None, 0xFEFF: None, 0x00AD: None,
+    # zero-width / invisible -> removed. The joiners U+200C / U+200D are removed too, but
+    # by normalize_search_input itself, so SearchOpenAlex can keep them (oxjob #2753).
+    0x200B: None, 0xFEFF: None, 0x00AD: None,
 }
+
+# oxjob #2753: the zero-width non-joiner U+200C (the Persian half-space) and joiner U+200D.
+# Persian, Sorani Kurdish, South Azerbaijani and Urdu write a half-space inside many words
+# ("investment", "data", "becomes" all carry one); Indic scripts use both. The standard
+# tokenizer keeps a joiner inside the token (_analyze on works-v42), but every search deleted
+# it, so no spelling found a word written with one: 249,599 works' abstracts and 20,329
+# titles (30 Nov 2026; fresh 60: 1/60 found, controls 60/60). A search that holds a joiner now
+# runs each such word or quoted phrase as an OR of its spellings (half_space_spellings).
+JOINER_RE = re.compile("[\u200c\u200d]")
+# The Arabic-script Unicode blocks (Arabic, Supplement, Extended-B, Extended-A, presentation
+# forms A and B). Block ranges, so they hold Arabic punctuation and digits too: a half-space
+# beside one of those reads as a space, which changes no word.
+ARABIC_BLOCKS = "\u0600-\u06ff\u0750-\u077f\u0870-\u089f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufefc"
+# A half-space between two Arabic-script characters, read as a space the way Lucene's
+# PersianCharFilter (and Elasticsearch's `persian` analyzer) read it: Persian abstracts write
+# these words with the half-space (72-74% of five common ones), a space (24-31%) or joined
+# (1-3%).
+ARABIC_HALF_SPACE_RE = re.compile(f"(?<=[{ARABIC_BLOCKS}])\u200c+(?=[{ARABIC_BLOCKS}])")
+# What half_space_spellings rewrites: a quoted phrase with whatever is glued after it (`~N`), or
+# a run of characters outside quotes with no space, parenthesis or quote in it.
+HALF_SPACE_UNIT_RE = re.compile(r'"[^"]*"[^\s()"]*|[^\s()"]+')
+
+
+def delete_joiners(text):
+    return JOINER_RE.sub("", text)
+
+
+def _half_space_as_space(text):
+    """Each Arabic-script half-space a space, every other joiner deleted (oxjob #2753)."""
+    return delete_joiners(ARABIC_HALF_SPACE_RE.sub(" ", text))
+
+
+def half_space_spellings(text):
+    """`text` with each word or quoted phrase that holds a joiner written as an OR of its
+    spellings, or None when none does (oxjob #2753): joiners deleted (text written joined,
+    what a search found before), kept (text written with the half-space), and each
+    Arabic-script half-space as a space, the parts kept together as a phrase (text written
+    with a space).
+
+    `A<ZWNJ>B C` -> `(AB OR A<ZWNJ>B OR "A B") C`, where A<ZWNJ>B is a Persian word with a half-space.
+
+    Each word is spelled on its own, so a work that writes one word one way and another
+    word another way is found, across title and abstract too; and NOT, applied to the whole
+    group, excludes every spelling. The cleaner's separators (`:` `/` `[` `]` `<` `>`, tags)
+    become spaces first, as clean_query_string_text makes them, so a unit is a word it reads.
+    A joiner that leaves nothing, an operator or no letter (`OR<ZWNJ>`, a lone joiner) is
+    deleted, as before.
+    shortcut: a phrase is spelled whole, so a phrase of two half-space words that a work
+    spells two ways is missed (and not excluded by NOT); per-word phrase spellings would need
+    intervals queries. A word with a wildcard gets the deleted and kept spellings and its
+    parts ANDed (`A AND B*`, when the wildcard part keeps 3 letters); a word with `~` or a
+    backslash, or a phrase with a wildcard or anything but `~N` glued after it, keeps the
+    deleted spelling (as before #2753). Spellings are ORed in query_string, so a work's
+    score sums its matching spellings and a rare spelling scores higher (IDF).
+    """
+    if not text or not JOINER_RE.search(text) or '\\"' in text:
+        return None
+    text = separate_and_pair_quotes(text)
+    expanded = False
+
+    def spell(m):
+        nonlocal expanded
+        unit = m.group(0)
+        joined = delete_joiners(unit)
+        if joined == unit:
+            return unit
+        wild = "*" in unit or "?" in unit
+        if unit.startswith('"'):
+            phrase = QUOTED_PHRASE_WITH_SLOP_RE.fullmatch(unit)
+            if wild or phrase is None or not joined.strip('"'):
+                return joined
+            inner, slop = phrase.group(2), phrase.group(3) or ""
+            forms = [f'"{f}"{slop}' for f in (delete_joiners(inner), inner, _half_space_as_space(inner))]
+        elif "~" in unit or "\\" in unit or joined in _OPERATORS or not any(ch.isalnum() for ch in joined):
+            return joined
+        else:
+            forms = [joined, unit]
+            parts = _half_space_as_space(unit).split()
+            if len(parts) > 1 and not wild:
+                forms.append('"' + " ".join(parts) + '"')
+            elif len(parts) > 1 and wildcard_prefix_len(parts[-1]) >= 3:
+                forms.append("(" + " AND ".join(parts) + ")")
+        expanded = True
+        return "(" + " OR ".join(dict.fromkeys(forms)) + ")"
+
+    spelled = HALF_SPACE_UNIT_RE.sub(spell, text)
+    return spelled if expanded else None
 
 
 # Lucene syntax the docs do NOT list (oxjob #633, session 8). `query_string` honors the
@@ -729,6 +817,13 @@ def _trim_dangling(text):
     return "".join(parts) or text
 
 
+def separate_and_pair_quotes(text):
+    """The cleaner's first steps: syntax the API doesn't offer (`:` `/` `[` `]` `<` `>`,
+    tags) becomes a space, then a quote with no partner does. half_space_spellings runs them
+    too, so it reads the words the query_string will (oxjob #2753)."""
+    return pair_quotes(NOT_OFFERED_SYNTAX_RE.sub(" ", text))
+
+
 def clean_query_string_text(text):
     """User search text made safe for ES `query_string` (oxjob #1889), keeping the
     documented syntax: AND/OR/NOT, quotes, parentheses, `~N`, `*`/`?` wildcards.
@@ -738,8 +833,7 @@ def clean_query_string_text(text):
     path; before, each of these reached ES raw and came back as HTTP 500. An AND-group
     beside an OR gets its parentheses written in (core/search_precedence.py).
     """
-    text = NOT_OFFERED_SYNTAX_RE.sub(" ", text)
-    text = _trim_dangling(tilde_as_text(pair_parens(pair_quotes(text))))
+    text = _trim_dangling(tilde_as_text(pair_parens(separate_and_pair_quotes(text))))
     # NOT > AND > OR, as the docs and the echo read it: Lucene's own parser drops the
     # terms beside an OR that sits next to an AND (oxjob #1050).
     text = explicit_boolean_precedence(text)
@@ -747,10 +841,13 @@ def clean_query_string_text(text):
     return escape_undocumented_lucene(text)
 
 
-def normalize_search_input(text):
+def normalize_search_input(text, keep_joiners=False):
+    """keep_joiners: leave U+200C / U+200D in, for SearchOpenAlex.half_space_search
+    (oxjob #2753); every other caller gets them deleted, as before."""
     if not text or not isinstance(text, str):
         return text
-    return text.translate(_SEARCH_INPUT_TRANSLATION)
+    text = text.translate(_SEARCH_INPUT_TRANSLATION)
+    return text if keep_joiners else delete_joiners(text)
 
 
 class SearchOpenAlex:
@@ -767,8 +864,17 @@ class SearchOpenAlex:
         works_text=False,
         alternate_titles=False,
         thai_words=True,
+        keep_joiners=False,
     ):
-        self.search_terms = normalize_search_input(search_terms)
+        terms = normalize_search_input(search_terms, keep_joiners=True)
+        # oxjob #2753: the half-space joiners U+200C / U+200D. keep_joiners is set only on the
+        # search half_space_search spells (and its copies); every other search deletes them, as
+        # before, and keeps the typed terms with them for half_space_search. Copies never need
+        # them: build_query spells (or finds nothing to spell) before it makes any copy.
+        self.keep_joiners = keep_joiners
+        has_joiner = not keep_joiners and terms and JOINER_RE.search(terms)
+        self.typed_with_joiners = terms if has_joiner else None
+        self.search_terms = delete_joiners(terms) if has_joiner else terms
         # False on the copy thai_words_search ORs beside, so it isn't built twice (oxjob #2645).
         self.thai_words = thai_words
         # A works search whose title field also covers the work's alternate_titles
@@ -800,6 +906,7 @@ class SearchOpenAlex:
         # caller (group_by recompute, stats, autocomplete). Idempotent.
         if not is_semantic_query:
             self.search_terms = wildcard_chars_as_punctuation(self.search_terms)
+            self.typed_with_joiners = wildcard_chars_as_punctuation(self.typed_with_joiners)
 
     def _copy(self, **changes):
         """A copy of this search with some settings changed."""
@@ -814,6 +921,7 @@ class SearchOpenAlex:
             works_text=self.works_text,
             alternate_titles=self.alternate_titles,
             thai_words=self.thai_words,
+            keep_joiners=self.keep_joiners,
         )
         return SearchOpenAlex(**{**settings_now, **changes})
 
@@ -918,6 +1026,22 @@ class SearchOpenAlex:
         # Set after construction: __init__ would normalize the `’` straight again.
         variant.search_terms = IN_WORD_APOSTROPHE_RE.sub("’", t)
         return variant
+
+    def half_space_search(self):
+        """This search with each word or phrase that holds a half-space joiner spelled every
+        way (half_space_spellings), when the typed search holds one; else None (oxjob #2753).
+
+        build_query runs it instead of the search as typed: its first spelling of each word is
+        the typed one with the joiners deleted, which is all the search ran before. Its copies
+        keep the joiners (keep_joiners). Not on semantic search, which reads meaning, not tokens.
+        """
+        t = self.typed_with_joiners
+        if not t or self.is_semantic_query:
+            return None
+        spelled = half_space_spellings(t)
+        if spelled is None:
+            return None
+        return self._copy(search_terms=spelled, keep_joiners=True)
 
     def formula_split_spelling(self):
         """The terms with each word that mixes letters and digits also read as the phrase of
@@ -1065,6 +1189,10 @@ class SearchOpenAlex:
     def build_query(self, skip_citation_boost=False):
         if not self.search_terms:
             return self.match_all()
+
+        half_space = self.half_space_search()
+        if half_space is not None:
+            return half_space.build_query(skip_citation_boost=skip_citation_boost)
 
         thai = self.thai_words_search()
         if thai is not None:
@@ -1758,26 +1886,29 @@ class SearchOpenAlex:
 
 
 def full_search_query(index_name, search_terms, skip_citation_boost=False):
-    search_terms = normalize_search_input(search_terms)
+    # oxjob #2753: SearchOpenAlex gets the joiners (it spells a half-space word); every raw read
+    # here (SPAN, the funder-search query_string) gets the text without them, as before.
+    typed = normalize_search_input(search_terms, keep_joiners=True)
+    search_terms = delete_joiners(typed)
     if index_name.lower().startswith("authors"):
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             secondary_field="display_name_alternatives",
             is_author_name_query=True,
         )
     elif index_name.lower().startswith("concepts"):
         search_oa = SearchOpenAlex(
-            search_terms=search_terms, secondary_field="description"
+            search_terms=typed, secondary_field="description"
         )
     elif index_name.lower().startswith("funders"):
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             secondary_field="alternate_titles",
             tertiary_field="description",
         )
     elif index_name.lower().startswith("awards"):
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             primary_field="display_name",
             secondary_field="description",
         )
@@ -1785,7 +1916,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
         return search_oa.primary_secondary_match_query()
     elif index_name.lower().startswith("institutions"):
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             secondary_field="display_name_alternatives",
             tertiary_field="display_name_acronyms",
         )
@@ -1795,23 +1926,23 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
         # (oxjob #1464). One secondary field, like publishers below (topics adds a
         # tertiary); a name match still outranks an alternative-only match.
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             secondary_field="display_name_alternatives",
         )
     elif index_name.lower().startswith("publishers"):
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             secondary_field="alternate_titles",
         )
     elif index_name.lower().startswith("topics"):
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             secondary_field="description",
             tertiary_field="keywords.display_name",
         )
     elif index_name.lower().startswith("sources"):
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             secondary_field="alternate_titles",
             tertiary_field="abbreviated_title",
         )
@@ -1851,7 +1982,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
                 )
 
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             secondary_field="abstract",
             tertiary_field="fulltext",
             combine_fields=True,  # cross-field: a b == a AND b == two-filter (#399)
@@ -1865,7 +1996,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
         # branch, locations fell into the generic else and searched the
         # nonexistent display_name — search= was a silent count-0 no-op.
         search_oa = SearchOpenAlex(
-            search_terms=search_terms,
+            search_terms=typed,
             primary_field="title.text",
         )
         return search_oa.primary_match_query()
@@ -1924,13 +2055,13 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
             )
         else:
             search_oa = SearchOpenAlex(
-                search_terms=search_terms,
+                search_terms=typed,
                 primary_field="html",
             )
             # Skip citation boost for funder-search since it doesn't have cited_by_count
             return search_oa.primary_match_query()
     else:
-        search_oa = SearchOpenAlex(search_terms=search_terms)
+        search_oa = SearchOpenAlex(search_terms=typed)
     search_query = search_oa.build_query(skip_citation_boost=skip_citation_boost)
     return search_query
 
