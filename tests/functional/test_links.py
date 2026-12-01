@@ -10,33 +10,23 @@ import links.views as lv
 from core.cursor import decode_cursor, encode_cursor
 
 U = "https://openalex.org/"
-R = U + "relationships/"
 LT = U + "link-types/"
 CITING = U + "W1001"
 BOOK = U + "W1009"
 
 
-def doc(origin, target, rel):
-    """A links-v2 doc: the kind stored as relationship."""
-    return {"origin": U + origin, "target": U + target, "relationship": R + rel}
-
-
-def doc_link_type(origin, target, kind):
-    """A links-v3 doc: the kind stored as link_type."""
+def doc(origin, target, kind):
     return {"origin": U + origin, "target": U + target, "link_type": LT + kind}
 
 
 def matches(d, clause):
-    if "bool" in clause:
-        return any(matches(d, c) for c in clause["bool"]["should"])
     (k, v), = clause["terms"].items()
     return d.get(k) in v
 
 
-def either(kinds):
-    """The must clause for asked kinds: link_type (links-v3) or relationship (links-v2)."""
-    return [{"bool": {"minimum_should_match": 1, "should": [{"terms": {"link_type": [LT + k for k in kinds]}},
-                                                            {"terms": {"relationship": [R + k for k in kinds]}}]}}]
+def asked(kinds):
+    """The must clause for asked link types."""
+    return [{"terms": {"link_type": [LT + k for k in kinds]}}]
 
 
 class _Hit(AttrDict):
@@ -157,7 +147,7 @@ def test_query_reads_the_links_index_in_stored_order(client):
 def test_a_named_relationship_is_a_must_not_a_filter(client):
     get(client, "/links?filter=target:W1002,link_type:component|part")
     q = FakeSearch.last["query"]["bool"]
-    assert q["must"] == either(["component", "part"])
+    assert q["must"] == asked(["component", "part"])
     assert q["filter"] == [{"terms": {"target": [U + "W1002"]}}]
 
 
@@ -239,7 +229,7 @@ def test_every_link_carries_its_link_type_and_no_relationship(client):
 def test_link_type_takes_every_id_form(client, value):
     _, body = get(client, f"/links?filter=origin:W1001,link_type:{value}")
     assert body["meta"]["count"] == 3
-    assert FakeSearch.last["query"]["bool"]["must"] == either(["citation"])
+    assert FakeSearch.last["query"]["bool"]["must"] == asked(["citation"])
 
 
 def test_review_is_a_link_type(client):
@@ -263,23 +253,3 @@ def test_a_bad_link_type_answers_400_under_its_own_name(client):
 
 def test_the_examples_name_link_type():
     assert "link_type:citation" in lv.EXAMPLES and "review" in lv.EXAMPLES
-
-
-# --- links-v3 stores link_type; links-v2 relationship. Either serves the same link (oxjob #1490, 30 Nov 2026) -------
-
-def test_a_links_v3_doc_serves_its_stored_link_type(client):
-    FakeSearch.links = [doc_link_type("W1001", "W1009", "volume"), doc_link_type("W1001", "W1002", "citation")]
-    _, body = get(client, "/links?filter=origin:W1001")
-    assert body["results"] == [{"origin": CITING, "target": BOOK, "link_type": LT + "volume"},
-                               {"origin": CITING, "target": U + "W1002", "link_type": LT + "citation"}]
-
-
-def test_link_type_filter_matches_either_field(client):
-    FakeSearch.links = [doc_link_type("W1001", "W1002", "citation"), doc("W1001", "W1003", "citation"),
-                        doc_link_type("W1001", "W1009", "volume"), doc("W1001", "W1004", "component")]
-    _, body = get(client, "/links?filter=origin:W1001,link_type:citation")
-    assert [r["target"] for r in body["results"]] == [U + "W1002", U + "W1003"]
-    assert {r["link_type"] for r in body["results"]} == {LT + "citation"}
-    _, body = get(client, "/links?filter=origin:W1001,link_type:volume|component")
-    assert [(r["target"], r["link_type"]) for r in body["results"]] == [(BOOK, LT + "volume"),
-                                                                       (U + "W1004", LT + "component")]
