@@ -1,8 +1,8 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "0002216203045115b7c6075cc875284d59c409934167cdfea2da8e6e6ec52402",
-    "property_count": 1057,
+    "fingerprint": "39119854286923802ace21ab129f2eb23bcdac172077043875ffd8bb5d0f33f0",
+    "property_count": 1083,
     "version": "24.12.0"
   },
   "properties": {
@@ -18370,6 +18370,612 @@
           "oxurl"
         ],
         "type": "number"
+      },
+      "citation_location": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation location",
+        "entity_type": null,
+        "name": "citation_location",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "citation_location.is_accepted": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation accepted",
+        "entity_type": null,
+        "name": "citation_location.is_accepted",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.is_oa": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation OA",
+        "entity_type": null,
+        "name": "citation_location.is_oa",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.is_published": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation published",
+        "entity_type": null,
+        "name": "citation_location.is_published",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.landing_page_url": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation landing page URL",
+        "entity_type": null,
+        "name": "citation_location.landing_page_url",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "citation_location.license": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [
+          "citation_location.license_id"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation license",
+        "entity_type": "licenses",
+        "name": "citation_location.license",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "string"
+      },
+      "citation_location.raw_type": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation location type (raw)",
+        "entity_type": null,
+        "name": "citation_location.raw_type",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "citation_location.source.country_code": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "geo",
+        "display_name": "citation source country",
+        "entity_type": "countries",
+        "name": "citation_location.source.country_code",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "string"
+      },
+      "citation_location.source.has_issn": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation has ISSN",
+        "entity_type": null,
+        "name": "citation_location.source.has_issn",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.source.host_organization": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation host organization",
+        "entity_type": null,
+        "name": "citation_location.source.host_organization",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "openalex_id"
+      },
+      "citation_location.source.host_organization.country_code": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "geo",
+        "display_name": "citation publisher country",
+        "entity_type": "countries",
+        "name": "citation_location.source.host_organization.country_code",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "string"
+      },
+      "citation_location.source.host_organization_lineage": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [
+          "citation_location.source.host_institution_lineage",
+          "citation_location.source.publisher_lineage"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation publisher",
+        "entity_type": "publishers",
+        "name": "citation_location.source.host_organization_lineage",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "openalex_id"
+      },
+      "citation_location.source.id": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "source",
+        "display_name": "citation source",
+        "entity_type": "sources",
+        "name": "citation_location.source.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "openalex_id"
+      },
+      "citation_location.source.is_core": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "source",
+        "display_name": "citation CWTS core",
+        "entity_type": null,
+        "name": "citation_location.source.is_core",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.source.is_global_south": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation source global south",
+        "entity_type": null,
+        "name": "citation_location.source.is_global_south",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.source.is_high_oa_rate": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation source high OA rate",
+        "entity_type": null,
+        "name": "citation_location.source.is_high_oa_rate",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.source.is_in_doaj": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "source",
+        "display_name": "citation DOAJ",
+        "entity_type": null,
+        "name": "citation_location.source.is_in_doaj",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.source.is_oa": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "source",
+        "display_name": "citation OA source",
+        "entity_type": null,
+        "name": "citation_location.source.is_oa",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.source.is_ojs": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation source OJS",
+        "entity_type": null,
+        "name": "citation_location.source.is_ojs",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.source.is_preprint_repository": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation source preprint repository",
+        "entity_type": null,
+        "name": "citation_location.source.is_preprint_repository",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
+      "citation_location.source.issn": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "citation ISSN",
+        "entity_type": null,
+        "name": "citation_location.source.issn",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "string"
+      },
+      "citation_location.source.listed_in": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "source",
+        "display_name": "citation source listed in",
+        "entity_type": "source-lists",
+        "name": "citation_location.source.listed_in",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "string"
+      },
+      "citation_location.source.summary_stats.2yr_mean_citedness": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation source 2-year mean citedness",
+        "entity_type": null,
+        "name": "citation_location.source.summary_stats.2yr_mean_citedness",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "number"
+      },
+      "citation_location.source.summary_stats.h_index": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation source h-index",
+        "entity_type": null,
+        "name": "citation_location.source.summary_stats.h_index",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "number"
+      },
+      "citation_location.source.type": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "source",
+        "display_name": "citation source type",
+        "entity_type": "source-types",
+        "name": "citation_location.source.type",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "string"
+      },
+      "citation_location.version": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "citation version",
+        "entity_type": null,
+        "name": "citation_location.version",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "oxurl"
+        ],
+        "type": "string"
       },
       "citation_normalized_percentile": {
         "actions": [

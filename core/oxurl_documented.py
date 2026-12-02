@@ -61,4 +61,16 @@ OXURL_DOCUMENTED_WORKS_COLUMNS = frozenset({
     'pull_notice_works.id', 'pull_notice_works.link_type',
     # oxjob #2437: what kind of agent each author is
     'authorships.author.type',
+    # oxjob #2755: the location to cite. No website facet yet, so every one is here; the ones left out are those
+    # primary_location leaves out too (landing_page_url, raw_type).
+    'citation_location.is_accepted', 'citation_location.is_oa', 'citation_location.is_published',
+    'citation_location.license', 'citation_location.source.country_code', 'citation_location.source.has_issn',
+    'citation_location.source.host_organization', 'citation_location.source.host_organization.country_code',
+    'citation_location.source.host_organization_lineage', 'citation_location.source.id',
+    'citation_location.source.is_core', 'citation_location.source.is_global_south',
+    'citation_location.source.is_high_oa_rate', 'citation_location.source.is_in_doaj',
+    'citation_location.source.is_oa', 'citation_location.source.is_ojs',
+    'citation_location.source.is_preprint_repository', 'citation_location.source.issn',
+    'citation_location.source.listed_in', 'citation_location.source.summary_stats.2yr_mean_citedness',
+    'citation_location.source.summary_stats.h_index', 'citation_location.source.type', 'citation_location.version',
 })

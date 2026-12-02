@@ -18,6 +18,7 @@ def filter_group_by(field, group_by, q, s):
         "locations.source.id": "locations_full__source__display_name__autocomplete",
         "locations.source.publisher_lineage": "locations_full__source__host_organization_lineage_names__autocomplete",
         "primary_location.source.id": "primary_location__source__display_name__autocomplete",
+        "citation_location.source.id": "citation_location__source__display_name__autocomplete",
         "publisher": "publisher__autocomplete",
         "repository": "locations_full__source__display_name__autocomplete",
     }

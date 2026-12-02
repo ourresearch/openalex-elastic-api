@@ -283,7 +283,9 @@ class LocationSchema(Schema):
             'pubmed': 'pmid',
             'mag': 'mag',
             'repo': 'pmh',
-            'repo_backfill': 'pmh'
+            'repo_backfill': 'pmh',
+            # oxjob #2755: a location with no link, for the journal a PubMed record names: listing:pmid:2056
+            'listing': 'listing',
         }
 
         prefix = prefix_map.get(provenance)
@@ -488,6 +490,9 @@ class WorksSchema(Schema):
     locations_count = fields.Int()
     locations = fields.Nested(LocationSchema, many=True)
     best_oa_location = fields.Nested(LocationSchema)
+    # oxjob #2755: the location to cite; primary_location is the best place to find the work. Null on a doc walden
+    # hasn't re-sent since the field shipped.
+    citation_location = fields.Nested(LocationSchema, dump_default=None)
     sustainable_development_goals = fields.Nested(SDGSchema, many=True)
     # oxjob #1312: [] when the work has no study design (and until the walden fill
     # reaches the doc)
@@ -553,7 +558,7 @@ class WorksSchema(Schema):
             if data.get("locations_count") is not None:
                 data["locations_count"] -= len(shown) - len(data["locations"])
 
-        for key in ("primary_location", "best_oa_location"):
+        for key in ("primary_location", "citation_location", "best_oa_location"):
             if is_bad(data.get(key)):
                 data[key] = None
 

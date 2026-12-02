@@ -211,7 +211,7 @@ ID_COLUMN_ENTITY_OVERRIDES: Dict[str, Tuple[str, ...]] = {
     "pull_notice_works.id": ("works",),  # oxjob #2264
     **{
         f"{prefix}{col}": _HOST_ORGANIZATION
-        for prefix in ("", "locations.source.", "primary_location.source.",
+        for prefix in ("", "locations.source.", "primary_location.source.", "citation_location.source.",
                        "best_oa_location.source.", "repositories.")
         for col in ("host_organization", "host_organization_lineage")
     },

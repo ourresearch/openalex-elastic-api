@@ -109,6 +109,7 @@ All entity IDs in OQO use a normalized format: `entityName/id`
 | `primary_location.source.id` | sources | Primary source/journal |
 | `primary_location.source.type` | source-types | Type of source |
 | `primary_location.source.publisher_lineage` | publishers | Publisher (with hierarchy) |
+| `citation_location.*` | as `primary_location.*` | The location to cite: every `primary_location` column has a `citation_location` twin (`citation_location.source.id`, `citation_location.license`, ...) |
 | `primary_topic.id` | topics | Primary topic |
 | `primary_topic.subfield.id` | subfields | Topic subfield |
 | `primary_topic.field.id` | fields | Topic field |

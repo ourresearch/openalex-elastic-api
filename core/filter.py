@@ -122,7 +122,8 @@ _MULTIWORD_SOURCE_TYPES = frozenset(t for t in SOURCE_TYPES if " " in t)
 # The filters whose value is a source type. `type` is one on /sources; on /works its check
 # (core/work_type_values.py) then names the right filter instead of complaining about 'ebook'.
 _SOURCE_TYPE_PARAMS = frozenset({
-    "primary_location.source.type", "locations.source.type", "best_oa_location.source.type", "type",
+    "primary_location.source.type", "citation_location.source.type", "locations.source.type",
+    "best_oa_location.source.type", "type",
 })
 
 

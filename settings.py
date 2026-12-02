@@ -136,6 +136,7 @@ EXTERNAL_ID_FIELDS = [
     "primary_location.source.has_issn",
     # an exists test like the one above; a term on "true" matched no work (oxjob #1859)
     "locations.source.has_issn",
+    "citation_location.source.has_issn",  # oxjob #2755
 ]
 
 CONTINENT_PARAMS = {

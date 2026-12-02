@@ -92,6 +92,7 @@ def get_group_by_results(
             "sustainable_development_goals.id",
             "locations.source.type",
             "primary_location.source.type",
+            "citation_location.source.type",
             "keywords.id",
             "best_oa_location.license",
             "best_oa_location.license_id",
@@ -99,6 +100,8 @@ def get_group_by_results(
             "locations.license_id",
             "primary_location.license",
             "primary_location.license_id",
+            "citation_location.license",
+            "citation_location.license_id",
         )
         or (field.param == "type" and "works" in index_name)
         or (field.param == "type" and "sources" in index_name)
@@ -123,6 +126,7 @@ def _keep_only_openalex_keys(results, field, include_unknown):
         "sustainable_development_goals.id",
         "locations.source.type",
         "primary_location.source.type",
+        "citation_location.source.type",
         "keywords.id",
         "best_oa_location.license",
         "best_oa_location.license_id",
@@ -130,6 +134,8 @@ def _keep_only_openalex_keys(results, field, include_unknown):
         "locations.license_id",
         "primary_location.license",
         "primary_location.license_id",
+        "citation_location.license",
+        "citation_location.license_id",
     )
     if field.param not in filtered_params and field.param != "type":
         return results
@@ -435,6 +441,7 @@ def format_key(key, group_by, index_name):
     elif (
         group_by == "locations.source.type"
         or group_by == "primary_location.source.type"
+        or group_by == "citation_location.source.type"
         or (group_by == "type" and "sources" in index_name)
     ):
         key = key.replace(" ", "%20")

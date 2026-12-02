@@ -40,7 +40,7 @@ ROUTE_PIECES = 24        # routed pieces (#1930): each asks 3 of works' 72 shard
 # Works fields a work holds at most once. shortcut: a prefix list, not the registry;
 # a field missing here only runs whole (as before), never wrong.
 SINGLE_VALUED = ("publication_year", "publication_date", "type", "language",
-                 "primary_location.", "primary_topic.", "open_access.", "best_oa_location.",
+                 "primary_location.", "citation_location.", "primary_topic.", "open_access.", "best_oa_location.",
                  "cited_by_count", "fwci", "citation_normalized_percentile.", "is_", "has_")
 
 _SUM, _N = "__sum", "__n"   # a mean's two parts in a piece

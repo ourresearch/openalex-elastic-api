@@ -455,6 +455,12 @@ CATEGORY_OVERRIDES: Dict[str, Dict[str, str]] = {
     },
 }
 
+# oxjob #2755: citation_location's properties sit with primary_location's
+CATEGORY_OVERRIDES["works"].update({
+    _param.replace("primary_location.", "citation_location."): _cat
+    for _param, _cat in list(CATEGORY_OVERRIDES["works"].items()) if _param.startswith("primary_location.")
+})
+
 
 def resolve_category(entity_type: str, param: str) -> Optional[str]:
     """Resolve the organizational ``category`` for one property, or ``None``.

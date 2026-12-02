@@ -1,3 +1,5 @@
+import copy
+
 from core.fields import (
     BestOpenVersionField,
     BooleanField,
@@ -1298,6 +1300,25 @@ fields = [
               local_field="authorships_full.institutions.id", like=TermField,
               docstring="The city of an institution an author is affiliated with on the work"),
 ]
+
+def _as_citation_location(field):
+    """The same filter, group_by and sort, read from citation_location (oxjob #2755).
+
+    citation_location is the location to cite, in the same shape as primary_location, which is the best place to
+    find the work. Cloning the primary_location fields, rather than listing all 28 again, keeps the two in step: a filter
+    added to one is on the other."""
+    clone = copy.copy(field)
+    for attr in ("param", "alias", "custom_es_field", "alternate_of", "sort_field", "local_field"):
+        value = getattr(clone, attr, None)
+        if isinstance(value, str):
+            setattr(clone, attr, value.replace("primary_location", "citation_location"))
+    if clone.docstring:
+        clone.docstring = (clone.docstring.replace("(primary location)", "(citation location)")
+                           .replace("primary source", "source to cite"))
+    return clone
+
+
+fields += [_as_citation_location(f) for f in fields if f.param.startswith("primary_location.")]
 
 # Cross-type collection filter (#266): annotate Field.entity_type for fields
 # whose param has unambiguous entity-ID semantics. Endpoint-specific ID fields

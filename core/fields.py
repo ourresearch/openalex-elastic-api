@@ -57,11 +57,13 @@ ENTITY_ID_PARAM_TYPES = {
     "last_known_institutions.lineage": "institutions",
     "locations.source.host_institution_lineage": "institutions",
     "primary_location.source.host_institution_lineage": "institutions",
+    "citation_location.source.host_institution_lineage": "institutions",
     # sources (journal/repository are sources at the index layer)
     "best_oa_location.source.id": "sources",
     "journal": "sources",
     "locations.source.id": "sources",
     "primary_location.source.id": "sources",
+    "citation_location.source.id": "sources",
     "repository": "sources",
     # publishers (lineage fields are publisher-typed)
     "best_oa_location.source.host_organization_lineage": "publishers",
@@ -69,6 +71,8 @@ ENTITY_ID_PARAM_TYPES = {
     "locations.source.publisher_lineage": "publishers",
     "primary_location.source.host_organization_lineage": "publishers",
     "primary_location.source.publisher_lineage": "publishers",
+    "citation_location.source.host_organization_lineage": "publishers",
+    "citation_location.source.publisher_lineage": "publishers",
     # concepts
     "concept.id": "concepts",
     "concepts.id": "concepts",
@@ -108,6 +112,7 @@ ENTITY_ID_PARAM_TYPES = {
     "best_oa_location.license": "licenses",
     "locations.license": "licenses",
     "primary_location.license": "licenses",
+    "citation_location.license": "licenses",
     "license": "licenses",
     # oa-statuses
     "oa_status": "oa-statuses",
@@ -120,6 +125,7 @@ ENTITY_ID_PARAM_TYPES = {
     "best_oa_location.source.listed_in": "source-lists",
     "locations.source.listed_in": "source-lists",
     "primary_location.source.listed_in": "source-lists",
+    "citation_location.source.listed_in": "source-lists",
     # study-designs (oxjob #1312): works `study_designs.id`
     "study_designs.id": "study-designs",
     # relationships (oxjob #2065): how a work relates to its parent work
@@ -134,6 +140,7 @@ ENTITY_ID_PARAM_TYPES = {
     "best_oa_location.source.type": "source-types",
     "locations.source.type": "source-types",
     "primary_location.source.type": "source-types",
+    "citation_location.source.type": "source-types",
     # institution-types (dotted forms unambiguous; bare `type` set per-Field)
     "authorships.institutions.type": "institution-types",
     "institutions.type": "institution-types",
@@ -1447,6 +1454,7 @@ class TermField(Field):
             )
         elif (
             self.param == "primary_location.source.type"
+            or self.param == "citation_location.source.type"
             or self.param == "locations.source.type"
         ):
             value = self._strip_openalex_prefix(value, "source-types/").replace(
@@ -1519,6 +1527,7 @@ class TermField(Field):
             )
         elif (
             self.param == "primary_location.source.type"
+            or self.param == "citation_location.source.type"
             or self.param == "locations.source.type"
         ):
             return self._strip_openalex_prefix(self.value, "source-types/").replace(

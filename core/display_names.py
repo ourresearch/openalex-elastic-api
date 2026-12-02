@@ -691,6 +691,18 @@ _JOIN_OVERRIDES: Dict[str, Dict[str, dict]] = {
 for _ent, _ov in _JOIN_OVERRIDES.items():
     DISPLAY_NAME_OVERRIDES.setdefault(_ent, {}).update(_ov)
 
+# oxjob #2755: citation_location has every primary_location filter; its label is the primary one's with "citation" in
+# front ("citation source", "citation license"), so no two works properties share a label. OQL reads and echoes the
+# label or the raw column id through the registry fallback; the yes/no ones by raw id only. None is a curated OQL word
+# (query_translation/oql_lang.py), which needs a website facet first.
+_works_labels = DISPLAY_NAME_OVERRIDES["works"]
+_works_labels.update({
+    _param.replace("primary_location.", "citation_location."): {
+        "display_name": "citation " + _ov["display_name"].replace("primary ", "", 1)}
+    for _param, _ov in list(_works_labels.items())
+    if _param.startswith("primary_location.") and "display_name" in _ov
+})
+
 
 # Global, entity-agnostic overrides keyed by ``param`` only. For properties whose
 # canonical label is the SAME across every entity that carries them, this avoids
