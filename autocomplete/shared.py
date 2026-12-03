@@ -104,6 +104,15 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                     | Q("match_phrase_prefix", display_name_alternatives__autocomplete=q)
                     | Q("match_phrase_prefix", display_name_alternatives__folded=q)
                 )
+                if len(q.split()) > 1:
+                    # A whole name typed as one of the author's alternatives counts as a
+                    # name match: "claudia goldin" is Claudia Dale Goldin (345 works), not
+                    # Claudia Golding (1). Not for one word, where an alternative is often
+                    # junk. Letting every alternative match count put the wrong author
+                    # first while a name was still being typed (oxjob #1088).
+                    primary_query = primary_query | exact_match_query(
+                        ["display_name_alternatives.keyword"], q
+                    )
             elif index_name.startswith("institution"):
                 primary_query = Q(
                     "match_phrase_prefix", display_name__autocomplete=q
@@ -184,7 +193,8 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
             #   1. exact display_name match (case-insensitive; for keywords, also an
             #      exact match on one of its display_name_alternatives),
             #   2. match on a primary identifier field (display_name / acronym /
-            #      abbreviated title / a keyword's display_name_alternatives),
+            #      abbreviated title / a keyword's display_name_alternatives / an
+            #      author's alternative name equal to a q of two or more words),
             #   3. match only on another alternate field (name variants, topic
             #      description/keywords),
             # and WITHIN each tier by popularity (works_count, or cited_by_count for
