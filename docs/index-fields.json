@@ -1347,6 +1347,7 @@
 "ids.issn_l": "keyword",
 "ids.issn_l.lower": "keyword",
 "ids.mag": "keyword",
+"ids.nlm": "keyword",
 "ids.openalex": "keyword",
 "ids.openalex.lower": "keyword",
 "ids.wikidata": "text",
