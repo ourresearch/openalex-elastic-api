@@ -297,6 +297,171 @@ def strip_singleton_wildcard_quotes(search_terms):
     return SINGLETON_QUOTE_RE.sub(_unwrap, search_terms)
 
 
+def _has_wildcard_char(text):
+    return "*" in text or "?" in text
+
+
+def _is_proximity_wildcard(t):
+    """A quoted proximity phrase with a wildcard: `"smart phone*"~3` (oxjob #355)."""
+    m = PROXIMITY_PHRASE_RE.match(t)
+    return bool(m) and _has_wildcard_char(m.group(1))
+
+
+def _is_adjacent_wildcard_phrase(t):
+    """A quoted phrase of 2+ words, no `~N`, with a wildcard: `"smart* phone"` (#355).
+    One quoted word (`"studies*"`) is unwrapped upstream and runs bare (#364)."""
+    m = ADJACENT_PHRASE_RE.match(t)
+    return bool(m) and _has_wildcard_char(m.group(1)) and len(m.group(1).split()) >= 2
+
+
+def _is_binary_proximity(t):
+    """Two quoted operands near each other: `"a"~3~"b"` (#355)."""
+    return bool(BINARY_PROXIMITY_RE.match(t))
+
+
+def _is_list_proximity(t):
+    """Three or more quoted operands in one window: `"a"~3~"b"~"c"` (#514)."""
+    return bool(LIST_PROXIMITY_RE.match(t))
+
+
+def _is_split_wildcard_token(t):
+    """One bare wildcard token the analyzer splits: `e-cigarette*`, `APP/PS1*` (#1260).
+    A parenthesis is Boolean structure (`(meta-analy*)`, `(a*)OR(b*)`), and a backslash
+    escapes a wildcard character into text: neither is one bare token."""
+    if not t or re.search(r'[\s"()\\]', t) or not _has_wildcard_char(t):
+        return False
+    return len(analyzer_subtokens(t)) > 1
+
+
+# The shapes SearchOpenAlex._build_as_typed sends to an `intervals` query. A new
+# intervals route adds its check here too, or a Boolean holding it falls back to
+# query_string (oxjob #2860).
+INTERVALS_SHAPES = (
+    _is_proximity_wildcard,
+    _is_adjacent_wildcard_phrase,
+    _is_binary_proximity,
+    _is_list_proximity,
+    _is_split_wildcard_token,
+)
+
+
+def needs_intervals(text):
+    """True when `text`, as the WHOLE search, takes one of the `intervals` routes
+    (INTERVALS_SHAPES). query_string reads none of them right: it drops the wildcard,
+    or runs a prefix on a term the index never holds."""
+    t = (text or "").strip()
+    return any(is_shape(t) for is_shape in INTERVALS_SHAPES)
+
+
+def _holds_span(run):
+    """True when a run of text, or one of its words, needs intervals."""
+    return needs_intervals(run) or any(needs_intervals(w) for w in run.split())
+
+
+def span_boolean_tree(text):
+    """A Boolean search whose operands include one that only an `intervals` query reads
+    right (needs_intervals), read into a tree; None for any other search (oxjob #2860).
+
+    query_string runs a Boolean as one string, so inside `(meta-analy* OR x)`,
+    `covid-19 AND long-term*` or `("developing countr*"~0 OR x)` it ran `meta-analy*`
+    as a prefix on a term the index never holds and dropped the wildcard from the
+    phrase: 0 works instead of 806,972, with HTTP 200. The intervals routes only fired
+    when such an operand was the whole search. So such a Boolean is read with the URL
+    parser's grammar, the one the API's echo (`meta.x_query.oql`) and the OQL door
+    use (NOT > AND > OR, a space between operands is AND), and each operand is built
+    on its own, the way the OQL executor builds each leaf.
+
+    Tree nodes: ("leaf", text, negated) and ("and" | "or", [children], negated). A bare
+    run of words holding a split wildcard token (`covid-19 long-term*`) becomes an AND
+    of its words, so the token runs alone. Raises APIQueryParamsError when the text
+    can't be read for sure: never a silent wrong answer.
+    """
+    if not text or not isinstance(text, str):
+        return None
+    if not (_has_wildcard_char(text) or "~" in text) or needs_intervals(text):
+        return None
+    from query_translation.oqo import BranchFilter
+    from query_translation.url_parser import _parse_search_boolean, _tokenize_search_boolean
+
+    # Only the structural repairs the query_string cleaner makes (clean_query_string_text):
+    # a quote or parenthesis with no partner, a dangling operator. Each operand gets the
+    # rest of the cleaning when it is built (tilde_as_text here would split `"a"~3~"b"`).
+    cleaned = _trim_dangling(pair_parens(pair_quotes(text.strip())))
+    tokens = _tokenize_search_boolean(cleaned)
+    runs = [t for kind, t in tokens if kind == "PHRASE"]
+    if not any(_holds_span(r) for r in runs):
+        return None
+
+    unreadable = APIQueryParamsError(
+        "This search has a wildcard on a hyphenated word or inside a quoted phrase, and "
+        f"AND/OR/NOT or parentheses in a place the engine can't read for sure: {text}. "
+        "Check that each AND and OR has a term on both sides and NOT a term after it, or "
+        "send the parts as separate filters."
+    )
+
+    def branch(join, children, negated):
+        children = [c for c in children if c is not None]
+        if not children:
+            raise unreadable
+        if len(children) == 1:
+            kind, body, inner = children[0]
+            return (kind, body, inner != negated)
+        return (join, children, negated)
+
+    def node(n):
+        if isinstance(n, BranchFilter):
+            if n.join not in ("and", "or"):
+                raise unreadable
+            return branch(n.join, [node(c) for c in n.filters], n.is_negated)
+        value = (n.value or "").strip()
+        # A lone operator, parenthesis or `~` read as an operand: nothing an operand can be.
+        if value in ("AND", "OR", "NOT", "(", ")") or (not re.search(r"\w", value) and (not value or "~" in value)):
+            raise unreadable
+        if value.startswith('"'):
+            return ("leaf", value, n.is_negated)
+        # Punctuation alone (`&`, `-`) is no word: the analyzer drops it, so it goes.
+        words = [w for w in value.split() if re.search(r"\w", w)]
+        if not words:
+            return None
+        if len(words) > 1 and (n.is_negated or any(needs_intervals(w) for w in words)):
+            # A split wildcard token runs alone; and `NOT dog cat` is cat without dog,
+            # as the engine reads it (core/search_negation.py).
+            return ("and", [("leaf", w, n.is_negated and i == 0) for i, w in enumerate(words)], False)
+        return ("leaf", " ".join(words), n.is_negated)
+
+    try:
+        tree = node(_parse_search_boolean("", cleaned))
+    except (IndexError, ValueError, AttributeError, RecursionError):
+        raise unreadable
+    if tree is None:
+        raise unreadable
+    return tree
+
+
+def span_boolean_has_span(tree):
+    """True when a span_boolean_tree node holds an operand that needs intervals."""
+    if tree[0] == "leaf":
+        return needs_intervals(tree[1])
+    return any(span_boolean_has_span(child) for child in tree[1])
+
+
+def span_boolean_text(tree):
+    """A node without a span operand written back as query_string text."""
+    kind, body, negated = tree
+    if kind == "leaf":
+        text = f"({body})"
+    else:
+        text = "(" + f" {kind.upper()} ".join(span_boolean_text(c) for c in body) + ")"
+    return f"NOT {text}" if negated else text
+
+
+def span_boolean_leaves(tree):
+    """Every operand text of a span_boolean_tree, left to right."""
+    if tree[0] == "leaf":
+        return [tree[1]]
+    return [text for child in tree[1] for text in span_boolean_leaves(child)]
+
+
 def validate_wildcard_requires_exact(param, search_terms, index):
     """#364: reject an (unquoted) wildcard on a stemmed `.search` field.
 
@@ -430,10 +595,18 @@ def validate_wildcards(search_terms):
     quotes are a no-op -- strip_singleton_wildcard_quotes unwraps it, zd#9063), a
     multi-word adjacency phrase (`"smart* phone"`), and a proximity phrase
     (`"smart phone*"~3`) -- the multi-word forms compile to ES `intervals` queries
-    (#355) rather than being dropped. Only a multi-word quoted wildcard that is NOT
-    the whole search (an OR-arm) is rejected.
+    (#355) rather than being dropped, whole or as one operand of a Boolean (#2860).
     """
     if not search_terms or not isinstance(search_terms, str):
+        return
+
+    # A Boolean holding an intervals operand runs each operand on its own (oxjob #2860),
+    # so each is checked as if it were the whole search; that admits `"smart* phone"`
+    # as one arm of an OR.
+    tree = span_boolean_tree(search_terms)
+    if tree is not None:
+        for operand in span_boolean_leaves(tree):
+            validate_wildcards(operand)
         return
 
     # A `*`/`?` inside a MULTI-word quoted phrase is supported via intervals: an
@@ -494,13 +667,14 @@ def validate_wildcards(search_terms):
         if len(phrase.split()) == 1:
             _validate_wildcard_token(phrase)
             continue
-        # A multi-word quoted wildcard that is NOT the whole search (e.g. one OR-arm
-        # `"smart* phone" OR x`) can't route to intervals and query_string would drop
-        # the wildcard, so it stays rejected.
+        # A multi-word quoted wildcard that span_boolean_tree didn't read as one
+        # operand (a boost or other suffix on the quotes) can't route to intervals,
+        # and query_string would drop the wildcard, so it stays rejected.
         raise APIQueryParamsError(
             f'Wildcards (* or ?) do not work inside this quoted phrase: "{phrase}". '
             'For a multi-word phrase use an adjacency phrase ("smart* phone") or '
-            'proximity ("smart phone*"~3) as the whole search.'
+            'proximity ("smart phone*"~3), as the whole search or as one operand '
+            'of AND, OR or NOT.'
         )
 
     # Outside quotes, check each whitespace-delimited token.
@@ -1190,6 +1364,18 @@ class SearchOpenAlex:
         if not self.search_terms:
             return self.match_all()
 
+        # A Boolean with an operand only `intervals` reads right: each operand is built on
+        # its own, with every spelling and title variant, as the OQL executor builds each
+        # leaf (oxjob #2860). Read from the typed text so a half-space word keeps its joiner.
+        tree = None if self.is_semantic_query else span_boolean_tree(
+            self.typed_with_joiners or self.search_terms
+        )
+        if tree is not None:
+            raw_query = self._span_boolean_query(tree)
+            if skip_citation_boost:
+                return raw_query
+            return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
+
         half_space = self.half_space_search()
         if half_space is not None:
             return half_space.build_query(skip_citation_boost=skip_citation_boost)
@@ -1236,6 +1422,33 @@ class SearchOpenAlex:
             return raw_query
         return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
 
+    def _span_boolean_query(self, node):
+        """The ES query for one node of a span_boolean_tree (oxjob #2860): a leaf is this
+        search with the operand alone as its terms; AND is must, OR is should, and NOT
+        keeps every work the positive side doesn't match, as _build_as_typed negates."""
+        kind, body, negated = node
+        if kind == "leaf":
+            query = self._with_terms(body).build_query(skip_citation_boost=True)
+        else:
+            # The arms without a span operand run as one query_string, as they did before,
+            # so a 100-term Boolean with one `meta-analy*` stays two queries, not 100. A
+            # negated arm stays apart: Lucene reads `a OR NOT b` as `a AND NOT b`.
+            plain, rest = [], []
+            for child in body:
+                (rest if child[2] or span_boolean_has_span(child) else plain).append(child)
+            if len(plain) > 1:
+                plain = [("leaf", f" {kind.upper()} ".join(span_boolean_text(c) for c in plain), False)]
+            children = [self._span_boolean_query(child) for child in rest + plain]
+            if kind == "and":
+                query = Q("bool", must=children)
+            else:
+                query = Q("bool", should=children, minimum_should_match=1)
+        return self._complement(query) if negated else query
+
+    def _complement(self, query):
+        """Every work `query` doesn't match."""
+        return Q("bool", must=[self.match_all()], must_not=[query])
+
     def _build_as_typed(self, skip_citation_boost):
         # Whole-query negation `NOT <one operand>` (oxjob #857): build the
         # positive query exactly as usual and take its complement. Done here,
@@ -1250,7 +1463,7 @@ class SearchOpenAlex:
         )
         if negated_operand is not None:
             positive = self._with_terms(negated_operand).build_query(skip_citation_boost=True)
-            raw_query = Q("bool", must=[self.match_all()], must_not=[positive])
+            raw_query = self._complement(positive)
             if skip_citation_boost:
                 return raw_query
             return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
@@ -1348,8 +1561,7 @@ class SearchOpenAlex:
         Plain proximity (`"smart phone"~3`) and plain wildcards stay on their existing
         paths; only the combination needs the `intervals` query (oxjob #355).
         """
-        m = PROXIMITY_PHRASE_RE.match(self.search_terms.strip())
-        return bool(m) and ("*" in m.group(1) or "?" in m.group(1))
+        return _is_proximity_wildcard(self.search_terms.strip())
 
     def has_adjacent_wildcard_phrase(self):
         """True for a single MULTI-token quoted phrase (no `~N`) containing a wildcard.
@@ -1361,11 +1573,7 @@ class SearchOpenAlex:
         token (`"studies*"`) is NOT this path — #364 runs it unquoted on the no-stem
         field — so require >=2 tokens.
         """
-        m = ADJACENT_PHRASE_RE.match(self.search_terms.strip())
-        if not m:
-            return False
-        phrase = m.group(1)
-        return ("*" in phrase or "?" in phrase) and len(phrase.split()) >= 2
+        return _is_adjacent_wildcard_phrase(self.search_terms.strip())
 
     def has_split_wildcard_token(self):
         """True for ONE bare wildcard token that the analyzer splits (oxjob #1260).
@@ -1377,12 +1585,7 @@ class SearchOpenAlex:
         quoted phrase shapes have their own intervals routes above; an unquoted
         multi-word search with a wildcard keeps its current path).
         """
-        t = self.search_terms.strip()
-        if not t or '"' in t or re.search(r"\s", t):
-            return False
-        if "*" not in t and "?" not in t:
-            return False
-        return len(analyzer_subtokens(t)) > 1
+        return _is_split_wildcard_token(self.search_terms.strip())
 
     def split_wildcard_token_query(self):
         """Build an `intervals` adjacency query for one analyzer-split wildcard token.
@@ -1402,7 +1605,7 @@ class SearchOpenAlex:
         `match_phrase`+slop lacks entirely (slop loosens gaps within ONE phrase; it
         can't keep two phrases intact and search for them near each other).
         """
-        return bool(BINARY_PROXIMITY_RE.match(self.search_terms.strip()))
+        return _is_binary_proximity(self.search_terms.strip())
 
     @staticmethod
     def _interval_rule(word):
@@ -1534,7 +1737,7 @@ class SearchOpenAlex:
         so the OXURL `~` execution path is untouched; this only fires for 3+ operands,
         which only the OQL list surface can produce.
         """
-        return bool(LIST_PROXIMITY_RE.match(self.search_terms.strip()))
+        return _is_list_proximity(self.search_terms.strip())
 
     def list_proximity_query(self):
         """Build an `intervals` query for K-ary list proximity (oxjob #514).

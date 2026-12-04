@@ -12,6 +12,8 @@ from core.search import (
     validate_wildcard_requires_exact,
     validate_wildcards,
     analyzer_subtokens,
+    span_boolean_leaves,
+    span_boolean_tree,
 )
 from core.sort import get_sort_fields
 from core.utils import map_filter_params, map_sort_params
@@ -556,12 +558,10 @@ class TestValidateWildcards:
             validate_wildcards(terms)
         assert needle in str(exc.value.args[0])
 
-    def test_multiword_wildcard_phrase_not_whole_search_rejected(self):
-        # A multi-word quoted wildcard that is only an OR-arm (not the whole search)
-        # can't route to intervals, so it stays rejected.
-        with pytest.raises(APIQueryParamsError) as exc:
-            validate_wildcards('"smart* phone" OR surgery')
-        assert "quoted phrase" in str(exc.value.args[0])
+    def test_multiword_wildcard_phrase_as_one_or_arm_passes(self):
+        # oxjob #2860: a multi-word quoted wildcard that is one OR-arm runs as its own
+        # intervals operand now, so it is checked as if it were the whole search.
+        validate_wildcards('"smart* phone" OR surgery')
 
     @pytest.mark.parametrize("terms", ['"smart* phone"', '"smart phone*"', '"smart wom?n"'])
     def test_adjacency_wildcard_phrase_passes(self, terms):
@@ -947,6 +947,171 @@ class TestSplitWildcardToken:
             validate_wildcards('"x-ray* t-cell*"')
         assert "at least 4 leading characters" in str(exc.value.args[0])
         validate_wildcards('"x-rays* t-cell*"')  # `rays` (4) + `cell` (4) is fine
+
+
+class TestBooleanSpanOperands:
+    """oxjob #2860: inside a Boolean, an operand only an `intervals` query reads right (a
+    wildcard on a hyphenated word, a wildcard in a quoted proximity or adjacency phrase,
+    binary proximity) ran on query_string with the rest, which dropped the wildcard or
+    ran a prefix no indexed term has: `(meta-analy* OR zzzqqq)` = 0 vs 806,972 live.
+    Such a Boolean is now read into a tree and each operand built on its own."""
+
+    TA = dict(primary_field="display_name.no_stem", secondary_field="abstract.no_stem", combine_fields=True)
+
+    @pytest.mark.parametrize(
+        "terms,tree",
+        [
+            ("(vap* OR e-cig*)", ("or", [("leaf", "vap*", False), ("leaf", "e-cig*", False)], False)),
+            ("(meta-analy* OR zzzqqq)", ("or", [("leaf", "meta-analy*", False), ("leaf", "zzzqqq", False)], False)),
+            ("(e-cigarette* OR zzzqqq)", ("or", [("leaf", "e-cigarette*", False), ("leaf", "zzzqqq", False)], False)),
+            ("covid-19 AND long-term*", ("and", [("leaf", "covid-19", False), ("leaf", "long-term*", False)], False)),
+            ('("systematic review" OR meta-analy*)',
+             ("or", [("leaf", '"systematic review"', False), ("leaf", "meta-analy*", False)], False)),
+            ("(meta-analy* AND randomi*)", ("and", [("leaf", "meta-analy*", False), ("leaf", "randomi*", False)], False)),
+            ('("developing countr*"~0 OR zzzqqq)',
+             ("or", [("leaf", '"developing countr*"~0', False), ("leaf", "zzzqqq", False)], False)),
+            ('("smart phone*"~3 OR zzzqqq)', ("or", [("leaf", '"smart phone*"~3', False), ("leaf", "zzzqqq", False)], False)),
+            ('("systematic review*"~0 OR meta-analy* OR metaanaly*)',
+             ("or", [("leaf", '"systematic review*"~0', False), ("leaf", "meta-analy*", False),
+                     ("leaf", "metaanaly*", False)], False)),
+            # a bare run with a split token: its words AND, so the token runs alone
+            ("e-cigarette* use", ("and", [("leaf", "e-cigarette*", False), ("leaf", "use", False)], False)),
+            ("covid NOT meta-analy*", ("and", [("leaf", "covid", False), ("leaf", "meta-analy*", True)], False)),
+            ('("smart"~3~"phone*" OR zzzqqq)', ("or", [("leaf", '"smart"~3~"phone*"', False), ("leaf", "zzzqqq", False)], False)),
+            ('("smart* phone" OR zzzqqq)', ("or", [("leaf", '"smart* phone"', False), ("leaf", "zzzqqq", False)], False)),
+            ("NOT (meta-analy* OR x)", ("or", [("leaf", "meta-analy*", False), ("leaf", "x", False)], True)),
+            ("a AND (b OR e-cig*) NOT c",
+             ("and", [("leaf", "a", False), ("or", [("leaf", "b", False), ("leaf", "e-cig*", False)], False),
+                      ("leaf", "c", True)], False)),
+            # an unpaired parenthesis and a dangling operator are repaired as query_string's cleaner does
+            ("(meta-analy* OR", ("leaf", "meta-analy*", False)),
+            ("(meta-analy*)", ("leaf", "meta-analy*", False)),
+            # NOT binds the next word only, as the engine reads `NOT dog cat` (core/search_negation.py)
+            ("NOT covid-19 long-term*", ("and", [("leaf", "covid-19", True), ("leaf", "long-term*", False)], False)),
+            # punctuation alone is no word
+            ("meta-analy* & review", ("and", [("leaf", "meta-analy*", False), ("leaf", "review", False)], False)),
+            ("NOT (NOT meta-analy*)", ("leaf", "meta-analy*", False)),
+        ],
+    )
+    def test_tree(self, terms, tree):
+        assert span_boolean_tree(terms) == tree
+
+    @pytest.mark.parametrize(
+        "terms",
+        [
+            # the metric's controls: no operand needs intervals, so nothing changes
+            '("developing countries"~2 OR zzzqqq)', "(metaanaly* OR zzzqqq)", "vap*", "e-cig*",
+            # one shape as the whole search keeps its own intervals route
+            "meta-analy*", '"smart phone*"~3', '"smart* phone"', '"smart"~3~"phone"',
+            # plain Booleans and searches
+            "kelp OR urchin AND otter", '"climate change" AND (policy OR law)', "covid-19", "",
+        ],
+    )
+    def test_not_a_span_boolean(self, terms):
+        assert span_boolean_tree(terms) is None
+
+    @pytest.mark.parametrize("terms", ["x-ray* AND OR y", '("a b"~3~"c"~"d*" OR x)', "() AND meta-analy*"])
+    def test_unreadable_span_boolean_is_a_400_not_a_silent_answer(self, terms):
+        with pytest.raises(APIQueryParamsError) as exc:
+            span_boolean_tree(terms)
+        assert "can't read" in str(exc.value.args[0])
+        with pytest.raises(APIQueryParamsError):
+            validate_wildcards(terms)
+
+    def test_or_of_split_token_builds_intervals_operand(self):
+        q = SearchOpenAlex(search_terms="(meta-analy* OR zzzqqq)", **self.TA).build_query(
+            skip_citation_boost=True).to_dict()
+        should = q["bool"]["should"]
+        assert q["bool"]["minimum_should_match"] == 1 and len(should) == 2
+        title = should[0]["bool"]["should"][0]["intervals"]["display_name.no_stem"]["all_of"]
+        assert title["ordered"] is True and title["max_gaps"] == 0
+        assert title["intervals"] == [{"match": {"query": "meta"}}, {"prefix": {"prefix": "analy"}}]
+        # the plain operand still runs as a plain search of its own
+        assert "meta-analy" not in str(should[1])
+
+    def test_proximity_wildcard_operand_keeps_its_wildcard(self):
+        q = SearchOpenAlex(search_terms='("developing countr*"~0 OR zzzqqq)', **self.TA).build_query(
+            skip_citation_boost=True).to_dict()
+        rule = q["bool"]["should"][0]["bool"]["should"][0]["intervals"]["display_name.no_stem"]["all_of"]
+        assert rule["ordered"] is False and rule["max_gaps"] == 0
+        assert rule["intervals"] == [{"match": {"query": "developing"}}, {"prefix": {"prefix": "countr"}}]
+
+    def test_and_and_not_operands(self):
+        q = SearchOpenAlex(search_terms="covid NOT meta-analy*", **self.TA).build_query(
+            skip_citation_boost=True).to_dict()
+        must = q["bool"]["must"]
+        assert len(must) == 2
+        negated = next(m["bool"] for m in must if "must_not" in m.get("bool", {}))
+        assert negated["must"] == [{"match_all": {}}]
+        assert "intervals" in str(negated["must_not"])
+
+    def test_each_operand_gets_the_alternate_titles_variant(self):
+        # As the OQL executor builds each leaf: every operand is found in any title.
+        q = SearchOpenAlex(
+            search_terms="(meta-analy* OR zzzqqq)", alternate_titles=True, **self.TA
+        ).build_query(skip_citation_boost=True).to_dict()
+        for operand in q["bool"]["should"]:
+            assert "alternate_titles.no_stem" in str(operand["dis_max"])
+
+    def test_citation_boost_wraps_the_whole_boolean_once(self):
+        q = SearchOpenAlex(search_terms="(meta-analy* OR zzzqqq)", **self.TA).build_query().to_dict()
+        assert str(q).count("function_score") == 1
+
+    def test_plain_arms_collapse_into_one_query_string(self):
+        # A long Boolean with one span operand stays two queries, not one per term.
+        # letters only: a letters-and-digits word adds its own formula spelling (oxjob #365)
+        words = [f"term{a}{b}" for a in "abcde" for b in "abcdefghij"]
+        terms = "(" + " OR ".join(words) + " OR e-cig*)"
+        q = SearchOpenAlex(search_terms=terms, **self.TA).build_query(skip_citation_boost=True).to_dict()
+        should = q["bool"]["should"]
+        assert len(should) == 2
+        assert str(should).count("query_string") == 1
+        assert "termej" in str(should[1])
+
+    def test_negated_arm_stays_apart(self):
+        # Lucene reads `a OR NOT b` as `a AND NOT b`, so a negated arm never joins the plain ones.
+        q = SearchOpenAlex(search_terms="(a OR b OR NOT c OR e-cig*)", **self.TA).build_query(
+            skip_citation_boost=True).to_dict()
+        should = q["bool"]["should"]
+        assert len(should) == 3
+        assert any("must_not" in str(arm) for arm in should)
+
+    def test_half_space_word_in_span_boolean_builds(self):
+        # The typed text keeps its joiner; each operand spells its own half-space word.
+        q = SearchOpenAlex(search_terms="(\u0645\u06cc\u200c\u0634\u0648\u062f OR meta-analy*)", **self.TA)
+        assert "intervals" in str(q.build_query(skip_citation_boost=True).to_dict())
+
+    @pytest.mark.parametrize(
+        "terms",
+        ["(vap* OR e-cig*)", '("developing countr*"~0 OR zzzqqq)', "a AND (b OR e-cig*) NOT c",
+         '("smart* phone" OR zzzqqq)', "covid-19 AND long-term*"],
+    )
+    def test_operands_never_reenter(self, terms):
+        for operand in span_boolean_leaves(span_boolean_tree(terms)):
+            assert span_boolean_tree(operand) is None
+
+    def test_parenthesized_tokens_are_structure_not_one_token(self):
+        assert not SearchOpenAlex(search_terms="(a*)OR(b*)", primary_field="display_name.no_stem").has_split_wildcard_token()
+        assert not SearchOpenAlex(search_terms="e-cig\\*", primary_field="display_name.no_stem").has_split_wildcard_token()
+
+    def test_plain_boolean_query_unchanged(self):
+        # No intervals operand: the one query_string, as before.
+        q = SearchOpenAlex(search_terms="(metaanaly* OR zzzqqq)", **self.TA).build_query(
+            skip_citation_boost=True).to_dict()
+        assert "query_string" in q
+
+    @pytest.mark.parametrize(
+        "terms",
+        ['("smart* phone" OR surgery)', '("smart"~3~"phone*" OR x)', "(vap* OR e-cig*)", "covid-19 AND long-term*"],
+    )
+    def test_operands_pass_validation(self, terms):
+        validate_wildcards(terms)
+
+    def test_each_operand_keeps_its_own_wildcard_rules(self):
+        # The split-token short-prefix rule still applies to an operand in a Boolean.
+        with pytest.raises(APIQueryParamsError) as exc:
+            validate_wildcards("(covid-19* OR x)")
+        assert 'splits "covid-19*"' in str(exc.value.args[0])
 
 
 class TestBinaryProximity:
