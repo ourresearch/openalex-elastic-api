@@ -14,6 +14,36 @@ from core.fields import (
     JoinField,
     annotate_entity_types,
 )
+from elasticsearch_dsl import Q
+
+from awards.schemas import ALTERNATE_AWARD_IDS
+
+
+class AwardNumberField(TermField):
+    """funder_award_id (oxjob #2326, IAMHRF ask 3): a value matches the number an award shows, as before, or one of its old
+    numbers (ALTERNATE_AWARD_IDS: an NIH project's year numbers, so 5R01DE022069-03 finds R01DE022069, and the numbers of records
+    merged into a funder's own record, so 251112 finds Norway's rcn-foriss-251112). Both are read on their
+    `.lower` copies (awards-v4's `lower` normalizer), so case is ignored on both, as it was on the shown number. Negation and OR
+    lists come through these two methods (core.filter). null / !null, group-by and sort stay on the shown number alone."""
+
+    def _matches(self, values):
+        return Q("bool", should=[Q("terms", **{f: list(values)}) for f in (self.es_field().replace("__", "."), ALTERNATE_AWARD_IDS + ".lower")],
+                 minimum_should_match=1)
+
+    def build_query(self):
+        if self.value in ("null", "!null"):
+            return super().build_query()
+        if self.value.startswith("!"):
+            return ~self._matches([self.value[1:]])
+        return self._matches([self.value])
+
+    def build_terms_query(self, values):
+        numbers = [v for v in values if v != "null"]
+        if len(numbers) == len(values):
+            return self._matches(numbers)
+        missing = super().build_terms_query(["null"])            # "has no number", exactly as before
+        return Q("bool", should=[self._matches(numbers), missing], minimum_should_match=1) if numbers else missing
+
 
 fields = [
     # Sync filters (oxjob #1917): the docs promise from_created_date / from_updated_date on every entity type;
@@ -106,7 +136,7 @@ fields = [
         param="id",
         custom_es_field="id"
     ),
-    TermField(
+    AwardNumberField(  # the number shown or an old one (oxjob #2326, IAMHRF ask 3)
         param="funder_award_id"
     ),
     TermField(

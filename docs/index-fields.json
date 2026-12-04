@@ -167,6 +167,8 @@
 },
 "awards": {
 "accepted_date": "date",
+"alternate_funder_award_ids": "keyword",
+"alternate_funder_award_ids.lower": "keyword",
 "amount": "double",
 "amount_usd": "double",
 "amount_usd_basis": "keyword",

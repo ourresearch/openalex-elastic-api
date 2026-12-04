@@ -156,11 +156,21 @@ class AmountByYearSchema(Schema):
         ordered = True
 
 
+# An NIH project's old year-specific numbers (oxjob #2326, IAMHRF ask 3): walden Nightly Grants' alternate_funder_award_ids. The
+# name is this constant only (the schema declares it through the class namespace, and the funder_award_id filter reads it), so a
+# rename is this one line plus a re-render of docs/properties-snapshot.json and docs/index-fields.json.
+ALTERNATE_AWARD_IDS = "alternate_funder_award_ids"
+
+
 class AwardsSchema(Schema):
     id = fields.Str()
     display_name = fields.Str(default=None)
     description = fields.Str(default=None)
     funder_award_id = fields.Str(default=None)
+    # every other number the award is known by: an NIH project's year numbers (5R01DE022069-03 on R01DE022069), and the numbers
+    # of duplicate records merged into a funder's own record (251112 on rcn-foriss-251112); [] for every other award.
+    # The funder_award_id filter matches these too.
+    alternate_funder_award_ids = fields.List(fields.Str(), dump_default=list)   # = ALTERNATE_AWARD_IDS (a test holds them equal)
     funder = fields.Nested(FunderSchema)
     
     # Funded outputs
