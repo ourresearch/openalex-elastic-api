@@ -42,6 +42,12 @@ class FakeRedis:
             self.expires[key] = self.now + ex
         return True
 
+    def lpush(self, key, val):
+        self.kv.setdefault(key, []).insert(0, val)
+
+    def ltrim(self, key, start, end):
+        self.kv[key] = self.kv.get(key, [])[start:end + 1]
+
     def hincrby(self, key, field, n):
         h = self.hashes.setdefault(key, {})
         h[field] = h.get(field, 0) + n
@@ -94,6 +100,7 @@ def cache(monkeypatch):
     monkeypatch.setattr(rc, "_redis", lambda: r)
     monkeypatch.setattr(rc, "FLUSH_S", 0)
     monkeypatch.setattr(settings, "ES_RESPONSE_CACHE_VERIFY", 0)
+    monkeypatch.setattr(rc, "_open_until", 0.0)
     rc._stats.clear()
 
     def configure(mode, body=BODY, broken=False):
@@ -156,11 +163,12 @@ def test_unseeded_random_sample_is_never_cached(cache):
     assert sort_with_sample(Search(index="works-v39"), "7")._params.get("request_cache") is None
 
 
-def test_key_ignores_preference_and_timeout_but_not_page_or_index():
+def test_key_ignores_timeout_but_not_preference_page_or_index():
     def key(s):
         return rc.key_for(s, s.to_dict())
     base = search()
-    assert key(base) == key(base.params(preference="other", timeout="9s"))
+    assert key(base) == key(base.params(timeout="9s"))
+    assert key(base) != key(base.params(preference="_shards:0"))
     assert key(base[0:25]) != key(base[25:50])
     assert key(base) != key(base.index("works-v40"))
     assert key(base) != key(base.extra(track_total_hits=True))
@@ -173,13 +181,17 @@ def test_redis_down_falls_back_to_es(cache):
     assert calls == [1]
 
 
-def test_oversized_bodies_are_skipped(cache, monkeypatch):
+def test_oversized_bodies_are_marked_and_not_serialized_again(cache, monkeypatch):
     configure, r, calls = cache
     configure("on")
     monkeypatch.setattr(settings, "ES_RESPONSE_CACHE_MAX_BYTES", 10)
     for _ in range(3):
         rc.execute(search())
     assert len(calls) == 3 and r.stats()["skip_big"] == 2
+    assert list(r.kv.values()) == [rc.SKIP]
+    configure("shadow")
+    rc.execute(search())                    # shadow reads the SKIP's length (2) as "not stored"
+    assert r.stats().get("hits", 0) == 0
 
 
 def test_counters_carry_es_time_and_age_per_app(cache):
@@ -240,3 +252,39 @@ def test_sampled_hits_ask_es_serve_its_answer_and_count_a_match(cache, monkeypat
     assert [h.meta.id for h in served] == ["W2", "W1"]
     st = r.stats()
     assert (len(calls), st["verify_same"], st["verify_diff"], st.get("hits", 0)) == (4, 1, 1, 0)
+    assert st["verify_diff_ids"] == st["verify_diff_source"] == st["verify_diff_scores"] == 1
+    assert "verify_diff_total" not in st
+    assert len(r.kv[rc.DIFFS_KEY]) == 1 and "kelp" not in r.kv[rc.DIFFS_KEY][0]   # no query text kept
+
+
+def test_a_redis_failure_opens_the_breaker_and_later_searches_skip_redis(cache):
+    configure, r, calls = cache
+    configure("on", broken=True)
+    rc.execute(search())                    # Redis fails: ES answers, breaker opens
+    r.broken = False
+    rc.execute(search())                    # breaker open: straight to ES, Redis untouched
+    assert len(calls) == 2 and r.kv == {}
+    rc._open_until = 0.0                    # breaker closes
+    rc.execute(search())
+    st = r.stats()
+    assert (st["searches"], st["errors"], st["bypassed"], st["markers"], st["took_es_ms"]) == (3, 1, 1, 1, 111)
+
+
+def test_a_corrupt_entry_is_replaced_by_es_answer(cache):
+    configure, r, calls = cache
+    configure("on")
+    rc.execute(search())
+    key = next(iter(r.kv))
+    r.kv[key] = b"not zlib"
+    assert rc.execute(search()).took == 37  # ES answers
+    assert rc.execute(search()).took == 0   # the stored replacement is served
+    assert r.stats()["errors"] == 1
+
+
+def test_cache_errors_after_es_never_fail_the_request(cache, monkeypatch):
+    configure, r, calls = cache
+    configure("on")
+    rc.execute(search())
+    monkeypatch.setattr(rc, "_store", lambda *a: 1 / 0)
+    assert rc.execute(search()).took == 37
+    assert r.stats().get("errors", 0) == 0 and rc._breaker_open()   # counted in-process, flushed later
