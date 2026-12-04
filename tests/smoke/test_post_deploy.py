@@ -159,3 +159,14 @@ class TestSmokeOtherEntities:
         response = api_get(f"{API_BASE}/sources", params={"per_page": 1})
         assert response.status_code == 200
         assert "results" in response.json()
+
+
+@pytest.mark.parametrize("ror", ["021nxhr62", "https://ror.org/01cwqze88", "0472cxd90"])  # NSF, NIH, ERC
+def test_awards_funder_ror_filter(ror):
+    """The awards funder.ror filter finds a big funder's grants by its ROR, short or full (oxjob #2373)."""
+    r = api_get(f"{API_BASE}/awards", params={"filter": f"funder.ror:{ror}", "per_page": 1})
+    assert r.status_code == 200, r.text[:300]
+    d = r.json()
+    assert d["meta"]["count"] > 0, f"funder.ror:{ror} found no awards"
+    assert d["results"][0]["funder"]["ror"].endswith(ror.rsplit("/", 1)[-1])
+

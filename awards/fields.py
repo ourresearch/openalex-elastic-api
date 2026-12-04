@@ -8,6 +8,7 @@ from core.fields import (
     OpenAlexURLTermField,
     RangeField,
     SearchField,
+    RorTermField,
     TermField,
     TextTermField,
     JoinField,
@@ -85,10 +86,11 @@ fields = [
         custom_es_field="funder_scheme.keyword",
         docstring="The specific funding scheme or program"
     ),
-    TermField(
+    RorTermField(
         param="funder.ror",
-        custom_es_field="funder.ror",
-        docstring="The ROR ID of the funding organization"
+        custom_es_field="funder.ror_id",  # the nightly stores the funder's ROR as `ror_id`; `funder.ror` matched nothing (oxjob #2373)
+        docstring="The ROR ID of the funding organization",
+        sortable=False,
     ),
     DoiTermField(
         param="funder.doi",
@@ -229,7 +231,7 @@ fields = [
         custom_es_field="institution_awarded_full.id",
         docstring="The OpenAlex ID of the institution that received the award",
     ),
-    TermField(
+    RorTermField(
         param="institution_awarded.ror",
         custom_es_field="institution_awarded_full.ror",
         docstring="The ROR ID of the institution that received the award",

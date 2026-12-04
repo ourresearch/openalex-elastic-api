@@ -2126,6 +2126,20 @@ class TextTermField(TermField):
         return Q("bool", should=clauses, minimum_should_match=1)
 
 
+class RorTermField(TextTermField):
+    """A ROR filter on a field that stores full ROR URLs: a bare ROR id (`021nxhr62`) or `ror.org/...` reads as
+    https://ror.org/<id>, as the works filters' RORs do. The query is TextTermField's phrase, so it matches whether the
+    index maps the field as keyword or, by dynamic mapping, as text (awards' funder.ror_id; oxjob #2373)."""
+
+    def build_query(self):
+        neg, bare = ("!", self.value[1:]) if self.value.startswith("!") else ("", self.value)
+        m = re.fullmatch(r"(?:(?:https?://)?(?:www\.)?ror\.org/)?(0[0-9a-z]{6}[0-9]{2})/?", bare.strip().lower())
+        if m:
+            bare = "https://ror.org/" + m.group(1)
+        self.value = neg + bare
+        return super().build_query()
+
+
 class OpenAlexURLTermField(TermField):
     """A string filter on a keyword that stores full OpenAlex URLs: a bare short id (`G123`) reads as
     its URL, as on an OpenAlexIDField (oxjob #2140; it matched nothing). Keeps TermField's type and

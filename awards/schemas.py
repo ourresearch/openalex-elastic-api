@@ -79,7 +79,7 @@ class InvestigatorSchema(Schema):
 class FunderSchema(Schema):
     id = fields.Str()
     display_name = fields.Str()
-    ror = fields.Str()
+    ror = fields.Str(attribute="ror_id")  # the index stores it as `ror_id` (oxjob #2373)
     doi = DoiUrl()
 
     class Meta:
