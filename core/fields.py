@@ -1461,7 +1461,8 @@ class TermField(Field):
         elif "subfield" in self.param:
             value = self._strip_openalex_prefix(value, "subfields/")
         elif self.param == "keywords.id":
-            value = self._strip_openalex_prefix(value, "keywords/")
+            # Every keyword id is a lower-case slug, as /keywords/<slug> reads it (oxjob #2903).
+            value = self._strip_openalex_prefix(value.lower(), "keywords/")
         elif (
             self.param
             and self.param.endswith("license_id")
@@ -1527,12 +1528,8 @@ class TermField(Field):
         elif "country_code" in self.param or "countries" in self.param:
             return self._strip_openalex_prefix(self.value, "countries/")
         elif self.param == "keywords.id":
-            if self.value.startswith("https://openalex.org/keywords/"):
-                return self.value
-            elif self.value.startswith("keywords/"):
-                return f"https://openalex.org/{self.value}"
-            else:
-                return f"https://openalex.org/keywords/{self.value}"
+            # A lower-case slug, as in _normalize_term_value (oxjob #2903).
+            return f"https://openalex.org/keywords/{self._strip_openalex_prefix(self.value.lower(), 'keywords/')}"
         elif (
             self.param
             and self.param.endswith("license_id")

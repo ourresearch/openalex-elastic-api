@@ -19,7 +19,7 @@ KW = {
 
 @pytest.fixture(autouse=True)
 def stub_lookup(monkeypatch):
-    monkeypatch.setattr(ks, "lookup", lambda spans: {s: list(KW.get(s.lower(), [])) for s in spans})
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {s: list(KW.get(s.lower(), [])) for s in spans})
     ks.keyword_record.cache_clear()
     yield
     ks.keyword_record.cache_clear()

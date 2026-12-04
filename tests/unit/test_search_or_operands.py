@@ -36,7 +36,7 @@ def no_keyword_lookup(monkeypatch):
     matches keywords, found by an ES lookup; with no keywords the query is the text query,
     whatever ES a previous test left connected."""
     import core.keyword_search as ks
-    monkeypatch.setattr(ks, "lookup", lambda spans: {s: [] for s in spans})
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {s: [] for s in spans})
     ks.keyword_record.cache_clear()
     yield
     ks.keyword_record.cache_clear()

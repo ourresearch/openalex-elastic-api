@@ -455,6 +455,39 @@ def span_boolean_text(tree):
     return f"NOT {text}" if negated else text
 
 
+def complement_query(query):
+    """Every work `query` doesn't match."""
+    return Q("bool", must=[Q("match_all")], must_not=[query])
+
+
+def span_boolean_query(node, build_leaf, under_not=False):
+    """The ES query for one node of a span_boolean_tree (oxjob #2860): build_leaf(text,
+    under_not) is the query for an operand, or for a group of plain operands written as one
+    query_string text (under_not: the operand counts against a work); AND is must, OR is
+    should, and NOT keeps every work the positive side doesn't match, as _build_as_typed
+    negates. The works keyword search builds the same tree with its keyword rule on each
+    leaf (core/keyword_search.py, oxjob #2903)."""
+    kind, body, negated = node
+    under_not = under_not != negated
+    if kind == "leaf":
+        query = build_leaf(body, under_not)
+    else:
+        # The arms without a span operand run as one query_string, as they did before,
+        # so a 100-term Boolean with one `meta-analy*` stays two queries, not 100. A
+        # negated arm stays apart: Lucene reads `a OR NOT b` as `a AND NOT b`.
+        plain, rest = [], []
+        for child in body:
+            (rest if child[2] or span_boolean_has_span(child) else plain).append(child)
+        if len(plain) > 1:
+            plain = [("leaf", f" {kind.upper()} ".join(span_boolean_text(c) for c in plain), False)]
+        children = [span_boolean_query(child, build_leaf, under_not) for child in rest + plain]
+        if kind == "and":
+            query = Q("bool", must=children)
+        else:
+            query = Q("bool", should=children, minimum_should_match=1)
+    return complement_query(query) if negated else query
+
+
 def span_boolean_leaves(tree):
     """Every operand text of a span_boolean_tree, left to right."""
     if tree[0] == "leaf":
@@ -1371,7 +1404,8 @@ class SearchOpenAlex:
             self.typed_with_joiners or self.search_terms
         )
         if tree is not None:
-            raw_query = self._span_boolean_query(tree)
+            raw_query = span_boolean_query(
+                tree, lambda text, under_not: self._with_terms(text).build_query(skip_citation_boost=True))
             if skip_citation_boost:
                 return raw_query
             return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
@@ -1422,33 +1456,6 @@ class SearchOpenAlex:
             return raw_query
         return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
 
-    def _span_boolean_query(self, node):
-        """The ES query for one node of a span_boolean_tree (oxjob #2860): a leaf is this
-        search with the operand alone as its terms; AND is must, OR is should, and NOT
-        keeps every work the positive side doesn't match, as _build_as_typed negates."""
-        kind, body, negated = node
-        if kind == "leaf":
-            query = self._with_terms(body).build_query(skip_citation_boost=True)
-        else:
-            # The arms without a span operand run as one query_string, as they did before,
-            # so a 100-term Boolean with one `meta-analy*` stays two queries, not 100. A
-            # negated arm stays apart: Lucene reads `a OR NOT b` as `a AND NOT b`.
-            plain, rest = [], []
-            for child in body:
-                (rest if child[2] or span_boolean_has_span(child) else plain).append(child)
-            if len(plain) > 1:
-                plain = [("leaf", f" {kind.upper()} ".join(span_boolean_text(c) for c in plain), False)]
-            children = [self._span_boolean_query(child) for child in rest + plain]
-            if kind == "and":
-                query = Q("bool", must=children)
-            else:
-                query = Q("bool", should=children, minimum_should_match=1)
-        return self._complement(query) if negated else query
-
-    def _complement(self, query):
-        """Every work `query` doesn't match."""
-        return Q("bool", must=[self.match_all()], must_not=[query])
-
     def _build_as_typed(self, skip_citation_boost):
         # Whole-query negation `NOT <one operand>` (oxjob #857): build the
         # positive query exactly as usual and take its complement. Done here,
@@ -1463,7 +1470,7 @@ class SearchOpenAlex:
         )
         if negated_operand is not None:
             positive = self._with_terms(negated_operand).build_query(skip_citation_boost=True)
-            raw_query = self._complement(positive)
+            raw_query = complement_query(positive)
             if skip_citation_boost:
                 return raw_query
             return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
@@ -2297,17 +2304,18 @@ def works_keyword_search_query(search_terms, search_type="default", with_fulltex
     True is the top-level `search=` / `default.search`."""
     from core.keyword_search import keyword_search_query
 
-    if with_fulltext:
-        base = (
-            full_search_query_exact(search_terms, skip_citation_boost=True)
-            if search_type == "exact"
-            else full_search_query("works", search_terms, skip_citation_boost=True)
-        )
-    else:
-        base = scoped_search_query(search_terms, "title_and_abstract", search_type, skip_citation_boost=True)
+    def build_base(terms):
+        if with_fulltext:
+            return (
+                full_search_query_exact(terms, skip_citation_boost=True)
+                if search_type == "exact"
+                else full_search_query("works", terms, skip_citation_boost=True)
+            )
+        return scoped_search_query(terms, "title_and_abstract", search_type, skip_citation_boost=True)
+
     return keyword_search_query(
-        search_terms, base, search_type=search_type, with_fulltext=with_fulltext,
-        skip_citation_boost=skip_citation_boost,
+        search_terms, build_base(search_terms), search_type=search_type, with_fulltext=with_fulltext,
+        skip_citation_boost=skip_citation_boost, build_base=build_base,
     )
 
 

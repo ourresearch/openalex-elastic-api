@@ -141,7 +141,7 @@ def test_scoped_search_runs_the_grouping(scope):
 
 
 def test_broad_search_runs_the_grouping(monkeypatch):
-    monkeypatch.setattr(ks, "lookup", lambda spans: {})
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {})
     ks.keyword_record.cache_clear()
     d = works_keyword_search_query("kelp OR urchin AND otter", with_fulltext=True,
                                    skip_citation_boost=True).to_dict()
@@ -151,7 +151,7 @@ def test_broad_search_runs_the_grouping(monkeypatch):
 
 def test_keyword_alternatives_still_apply_to_a_grouped_search(monkeypatch):
     kw = {"remote work": ["https://openalex.org/keywords/remote-work"]}
-    monkeypatch.setattr(ks, "lookup", lambda spans: {s: list(kw.get(s.lower(), [])) for s in spans})
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {s: list(kw.get(s.lower(), [])) for s in spans})
     ks.keyword_record.cache_clear()
     d = scoped_search_query('"remote work" AND burnout OR stress', "title_abstract_keywords", "default",
                             skip_citation_boost=True).to_dict()

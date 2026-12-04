@@ -34,7 +34,7 @@ GROUP = f'({JOINED} OR {WORD} OR "{SPACED}")'
 @pytest.fixture(autouse=True)
 def no_keyword_lookup(monkeypatch):
     import core.keyword_search as ks
-    monkeypatch.setattr(ks, "lookup", lambda spans: {s: [] for s in spans})
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {s: [] for s in spans})
     ks.keyword_record.cache_clear()
     yield
     ks.keyword_record.cache_clear()
@@ -126,7 +126,7 @@ def test_every_door_carries_the_spellings(build):
 def test_keyword_hit_beside_a_half_space_word(monkeypatch):
     # A keyword the search names still joins the query; the half-space word keeps its spellings.
     import core.keyword_search as ks
-    monkeypatch.setattr(ks, "lookup", lambda spans: {
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {
         s: ([{"id": "https://openalex.org/keywords/machine-learning", "display_name": "Machine learning"}]
             if s == "machine learning" else []) for s in spans})
     ks.keyword_record.cache_clear()

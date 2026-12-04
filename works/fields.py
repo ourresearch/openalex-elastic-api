@@ -786,7 +786,8 @@ fields = [
     ),
     SearchField(
         param="keyword.search",
-        custom_es_field="keywords.display_name",
+        # Case-blind, as the docs say every search is (oxjob #2903).
+        custom_es_field="keywords.display_name.lower",
         docstring="Free text search within the work's keywords only",
         documentation_link="https://developers.openalex.org/guides/searching",
     ),

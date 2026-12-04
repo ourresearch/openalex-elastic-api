@@ -18,7 +18,7 @@ from core.search import SearchOpenAlex, full_search_query, full_search_query_exa
 @pytest.fixture(autouse=True)
 def no_keyword_lookup(monkeypatch):
     import core.keyword_search as ks
-    monkeypatch.setattr(ks, "lookup", lambda spans: {s: [] for s in spans})
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {s: [] for s in spans})
     ks.keyword_record.cache_clear()
     yield
     ks.keyword_record.cache_clear()

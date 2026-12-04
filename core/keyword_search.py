@@ -17,6 +17,7 @@ Query-time only: works already carry `keywords.id`; synonyms live on keywords-v1
 import functools
 import json
 import re
+import time
 import unicodedata
 
 from elasticsearch_dsl import Q
@@ -28,6 +29,8 @@ KEYWORD_BONUS = 10.0
 MAX_SPAN_WORDS = 6
 MAX_LOOKUP_TOKENS = 40  # longer plain queries (pasted abstracts) skip the lookup
 LOOKUP_TIMEOUT_S = 2
+LOOKUP_SIZE = 10000  # the keywords index's max_result_window
+LOOKUP_PAUSE_S = 30  # after a failed lookup, searches skip keywords this long (per process)
 
 STOP = set(
     "a an and are as at be by for from has have in into is it its of on or that the their this to was were with "
@@ -44,10 +47,37 @@ STOP |= STOP_EN
 QS_CHARS = re.compile(r'["()*?~:]|\b(AND|OR|NOT)\b|^\s*-|\s-\w|\+')
 QS_LEAF = re.compile(r'"([^"]+)"(~\d+)?|([^\s()"]+)')
 
+# Case-blind lookup (oxjob #2903): the keywords index's `.lower` subfields hold each name
+# lower-cased, so a phrase reaches "Lepidoptera", "Escherichia coli" or "World War II"
+# typed in any case. The query side also drops accents and reads a hyphen, a dash and a
+# space between words as the same.
+DASH_RE = re.compile("[‐‑‒–—―−]")
+APOSTROPHES = str.maketrans({"‘": "'", "’": "'", "ʼ": "'"})
+# Latin letters NFD doesn't split into a base letter and an accent.
+UNSPLIT_LETTERS = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d",
+                                 "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "AE", "œ": "oe",
+                                 "Œ": "OE", "ı": "i"})
+FOLD_HYPHEN_MAX_WORDS = 4  # a 2-4 word span is also looked up with a hyphen in each gap
+FOLD_MIN_LETTERS = 4  # a one-word name shorter than this is reached only as typed
+FOLD_INNER_CAPITAL_MAX_LETTERS = 5  # SAMe, mRNA, iPad: a short name with an inner capital is reached only as typed
+NAME_WORD_RE = re.compile(r"[^\W_]+")
+_lookup_paused_until = 0.0
+
+
+class LookupFailed(Exception):
+    """The keywords index didn't answer: the search runs without keywords, uncached."""
+
 
 def norm(s):
     s = unicodedata.normalize("NFKC", s).lower()
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s\-]", " ", s)).strip()
+
+
+def strip_accents(s):
+    if s.isascii():
+        return s
+    decomposed = unicodedata.normalize("NFD", s.translate(UNSPLIT_LETTERS))
+    return unicodedata.normalize("NFC", "".join(c for c in decomposed if unicodedata.category(c) != "Mn"))
 
 
 def variants(span):
@@ -72,25 +102,104 @@ def variants(span):
     return {v for v in vs if v}
 
 
-def lookup(spans):
-    """{span: [keyword ids]} for every span whose spelling exactly matches a keyword
-    name or synonym. One terms query on keywords-v1. On any error: no keywords."""
-    allv = {}
+def folded_variants(span):
+    """The lower-case spellings a span is looked up under on the names' `.lower`
+    subfields: each of variants() lower-cased, with and without accents, curly
+    apostrophes straight, any dash a hyphen; a hyphen also as a space and as an en dash
+    ("C–H activation"); and a 2-4 word span with a hyphen in each gap and in all of them
+    ("e learning" -> "e-learning", "state of the art" -> "state-of-the-art").
+    shortcut: accents are dropped on the typed side only, so a name stored only with
+    its accents ("Łódź", 1,552 keywords) is reached typed with them; folding them on
+    the index side needs a new normalizer, so a new keywords index."""
+    out = set()
+    for v in variants(span):
+        out.add(v.lower())
+        f = unicodedata.normalize("NFKC", v).translate(APOSTROPHES)
+        f = re.sub(r"\s+", " ", DASH_RE.sub("-", f)).strip().lower()
+        for g in {f, strip_accents(f)}:
+            out.add(g)
+            if "'" in g:
+                out.add(g.replace("'", "’"))
+            if "-" in g:
+                out.add(re.sub(r"(?:\s*-\s*)+", " ", g).strip())
+                out.add(g.replace("-", "–"))
+            words = g.split(" ")
+            if 2 <= len(words) <= FOLD_HYPHEN_MAX_WORDS:
+                for i in range(1, len(words)):
+                    out.add(" ".join(words[:i - 1] + [words[i - 1] + "-" + words[i]] + words[i + 1:]))
+                out.add("-".join(words))
+    return {v for v in out if v}
+
+
+def may_fold(span, standalone=()):
+    """False for a span no case-blind spelling may take to a keyword: one that starts or
+    ends on a stop word ("a System", "Internet of"), one word under FOLD_MIN_LETTERS, or
+    one word that doesn't stand alone. A word inside a longer run of words is too often a
+    surname in a list of authors, or a plural of another language's word: it
+    reaches a capitalised keyword only typed so. It stands alone as the whole search or a
+    whole Boolean operand ("lepidoptera", `Lepidoptera AND "host plant*"`)."""
+    words = NAME_WORD_RE.findall(span.lower())
+    if not words or words[0] in STOP or words[-1] in STOP:
+        return False
+    if len(span.split()) == 1 and span not in standalone:
+        return False
+    return not (len(words) == 1 and len(words[0]) < FOLD_MIN_LETTERS)
+
+
+def fold_reaches(name, synonym=False):
+    """May a case-blind spelling reach the keyword named `name`? Only when no keyword
+    has the span's exact spelling (lookup() checks that), and the name, read as words
+    (hyphens and punctuation break words, so `same-` or `jobs` can't slip past):
+    - doesn't start or end on a stop word ("A system"), and
+    - if one word, is the keyword's display name, not a synonym ("reconstruction" must not
+      reach "Reconstruction era" by its synonym "Reconstruction"), has at least
+      FOLD_MIN_LETTERS letters ("Job") and, up to FOLD_INNER_CAPITAL_MAX_LETTERS letters, no
+      capital after its first ("SAMe", "mRNA").
+    Capitals typed as stored still reach such names, as before (variants() also tries a
+    word in capitals, so "des" reaches "DES" as it always did)."""
+    words = NAME_WORD_RE.findall(name)
+    if not words or words[0].lower() in STOP or words[-1].lower() in STOP:
+        return False
+    if len(words) == 1:
+        w = words[0]
+        if synonym or len(w) < FOLD_MIN_LETTERS:
+            return False
+        if len(w) <= FOLD_INNER_CAPITAL_MAX_LETTERS and any(c.isupper() for c in w[1:]):
+            return False
+    return True
+
+
+def lookup(spans, standalone=()):
+    """{span: [keyword ids]}: the keywords one of a span's spellings (variants()) names
+    exactly, by display name or synonym; for a span no keyword names exactly, those a
+    case-blind spelling (folded_variants()) names, where fold_reaches() allows it. One
+    terms query on the keywords index. Raises LookupFailed when the index doesn't answer
+    in full, and for LOOKUP_PAUSE_S after that without asking it."""
+    global _lookup_paused_until
+    allv, allf = {}, {}
     for s in spans:
         for v in variants(s):
             allv.setdefault(v, set()).add(s)
+        if may_fold(s, standalone):
+            for f in folded_variants(s):
+                allf.setdefault(f, set()).add(s)
     out = {s: [] for s in spans}
     if not allv:
         return out
-    terms = sorted(allv)
+    if time.time() < _lookup_paused_until:
+        raise LookupFailed("keywords lookup paused after a failure")
+    terms, folded = sorted(allv), sorted(allf)
     body = {
-        "size": 5000,
+        "size": LOOKUP_SIZE,
+        "track_total_hits": LOOKUP_SIZE + 1,
         "_source": ["id", "display_name", "display_name_alternatives"],
         "query": {
             "bool": {
                 "should": [
                     {"terms": {"display_name.keyword": terms}},
                     {"terms": {"display_name_alternatives.keyword": terms}},
+                    {"terms": {"display_name.lower": folded}},
+                    {"terms": {"display_name_alternatives.lower": folded}},
                 ]
             }
         },
@@ -98,20 +207,47 @@ def lookup(spans):
     try:
         es = connections.get_connection("walden")
         js = es.search(index=getattr(settings, "KEYWORDS_INDEX", "keywords-v1"), body=body, request_timeout=LOOKUP_TIMEOUT_S)
-    except Exception:
-        return out
+        # A partial answer could hide an exact hit and let a case-blind one stand in.
+        if js.get("timed_out") or (js.get("_shards") or {}).get("failed"):
+            raise RuntimeError("partial answer from the keywords index")
+        total = js["hits"].get("total") or {}
+        if total.get("value", 0) > len(js["hits"]["hits"]):
+            raise RuntimeError(f"keywords lookup matched {total.get('value')} names, over {LOOKUP_SIZE}")
+    except Exception as e:
+        _lookup_paused_until = time.time() + LOOKUP_PAUSE_S
+        raise LookupFailed(str(e)) from e
+    fold = {s: [] for s in spans}
     for h in js["hits"]["hits"]:
         src = h["_source"]
         kid = src["id"]
-        for v in [src.get("display_name") or ""] + list(src.get("display_name_alternatives") or []):
-            for s in allv.get(v, set()) | allv.get(norm(v), set()):
+        names = [(src.get("display_name") or "", False)]
+        names += [(n, True) for n in src.get("display_name_alternatives") or []]
+        for name, synonym in names:
+            for s in allv.get(name, ()):
                 if kid not in out[s]:
                     out[s].append(kid)
+            for s in allf.get(name.lower(), ()):
+                if kid not in fold[s] and fold_reaches(name, synonym):
+                    fold[s].append(kid)
+    for s in spans:
+        if not out[s]:
+            out[s] = fold[s]
     return out
 
 
 def is_query_string(q):
     return bool(QS_CHARS.search(q))
+
+
+def builder_reads_as_plain(q, exact=False):
+    """True when the works search builder runs `q` as plain words (a match query), though
+    is_query_string(q) sees syntax in it: a + or - before a word, or a parenthesis, with no
+    AND/OR/NOT, quotes or wildcard (`lepidoptera -butterfly`; the minus is no operator).
+    The same tests SearchOpenAlex routes on."""
+    from core.search import SearchOpenAlex
+
+    s = SearchOpenAlex(search_terms=q, primary_field="display_name.no_stem" if exact else "display_name")
+    return not (s.is_boolean_search() or s.has_phrase() or s.has_wildcard())
 
 
 def plain_tokens(q):
@@ -139,6 +275,21 @@ def segment(tokens, found):
     return sorted(segs), used
 
 
+OPERATOR_BEFORE = re.compile(r"(?:^|[\s(])(AND|OR|NOT|&&|\|\||!)$")
+OPERATOR_AFTER = re.compile(r"(AND|OR|&&|\|\|)(?:[\s(]|$)")
+
+
+def operand_stands_alone(q, a, b):
+    """Is the leaf at q[a:b] a whole Boolean operand: the query's edge, a parenthesis or an
+    AND/OR/NOT on each side, not another word (`lepidoptera AND x`, `(a OR lepidoptera)`)?
+    shortcut: reads operators off the text, as query_string does, not off the
+    url_parser tokenizer span_boolean_tree uses."""
+    before, after = q[:a].rstrip(), q[b:].lstrip()
+    left = not before or before.endswith("(") or OPERATOR_BEFORE.search(before, max(0, len(before) - 5))
+    right = not after or after.startswith(")") or OPERATOR_AFTER.match(after)
+    return bool(left and right)
+
+
 def query_string_leaves(q):
     """(start, end, text) for each plain term or quoted phrase in a Boolean query.
     Proximity phrases, wildcards, field-qualified terms and stopwords are left alone.
@@ -153,9 +304,17 @@ def query_string_leaves(q):
         if m.group(1) is not None:
             if m.group(2):
                 continue
-            leaves.append((m.start(), m.end(), m.group(1)))
+            start = m.start()
+            if start and q[start - 1] in "+-" and (start == 1 or q[start - 2] in " (\t\n"):
+                start -= 1  # a signed phrase, `+"host plant"`: the sign goes with it
+            leaves.append((start, m.end(), m.group(1)))
         else:
             w = m.group(3)
+            # A leading + or - is text the analyzer drops (escape_undocumented_lucene), so
+            # `+lepidoptera` is the term `lepidoptera`; with_keywords writes it without the
+            # sign, inside its group, so `a OR +b` stays an OR (oxjob #2903).
+            if w[:1] in "+-":
+                w = w[1:]
             if w in ("AND", "OR", "NOT") or any(c in w for c in "*?:~^+") or w.startswith("-"):
                 continue
             if w.lower() in STOP:
@@ -165,15 +324,20 @@ def query_string_leaves(q):
 
 
 @functools.lru_cache(maxsize=20000)
-def keyword_record(q):
-    """The keyword phrases in a query, as a JSON string (cached per process).
+def keyword_record(q, plain=False):
+    """The keyword phrases in a query, as a JSON string (cached per process; a failed
+    lookup raises LookupFailed and is not cached).
 
     plain: {"mode": "plain", "segments": [[span, [ids]], ...], "leftover": [words]}
     Boolean: {"mode": "qs", "leaves": [[start, end, text, [ids]], ...]}
+    plain=True reads a query with Boolean characters as plain words: the builder ran it
+    as plain text (`lepidoptera -butterfly`; the minus is no operator).
     """
-    if is_query_string(q):
+    if is_query_string(q) and not plain:
         leaves = query_string_leaves(q)
-        lk = lookup(sorted({t for _, _, t in leaves})) if leaves else {}
+        # shortcut: a word that stands alone anywhere in the query folds everywhere in it
+        alone = {t for a, b, t in leaves if " " not in t and operand_stands_alone(q, a, b)}
+        lk = lookup(sorted({t for _, _, t in leaves}), alone) if leaves else {}
         return json.dumps({"mode": "qs", "leaves": [[a, b, t, lk[t]] for a, b, t in leaves if lk.get(t)]})
     toks = plain_tokens(q)
     if not toks or len(toks) > MAX_LOOKUP_TOKENS:
@@ -183,7 +347,7 @@ def keyword_record(q):
         for i in range(len(toks))
         for j in range(i + 1, min(len(toks), i + MAX_SPAN_WORDS) + 1)
     }
-    lk = lookup(sorted(set(spans.values())))
+    lk = lookup(sorted(set(spans.values())), set(toks) if len(toks) == 1 else ())
     found = {ij: lk.get(s) or [] for ij, s in spans.items()}
     segs, used = segment(toks, found)
     return json.dumps({
@@ -217,18 +381,21 @@ def _find_query_string(node):
 
 def _how_the_builder_wrote(q, qsn):
     """The function that turned the typed text `q` into the query_string `qsn`'s text: as
-    typed, or with its stop-word phrases on the fields' exact twins (oxjob #2302); None when
-    the builder changed it some other way."""
-    from core.search import stop_word_phrases_on_exact_fields
+    typed, with a leading + or - escaped into text (escape_undocumented_lucene, oxjob
+    #2903), and/or with its stop-word phrases on the fields' exact twins (oxjob #2302);
+    None when the builder changed it some other way."""
+    from core.search import escape_undocumented_lucene, stop_word_phrases_on_exact_fields
 
-    if qsn.get("query") == q:
-        return lambda text: text
     fields = qsn.get("fields") or [qsn.get("default_field")]
-    if not all(fields):
-        return None
-    for suffix in (".no_stem", "_exact"):
-        if stop_word_phrases_on_exact_fields(q, fields, suffix) == qsn["query"]:
-            return lambda text: stop_word_phrases_on_exact_fields(text, fields, suffix)
+    for escape in (lambda text: text, escape_undocumented_lucene):
+        if escape(q) == qsn.get("query"):
+            return escape
+        if not all(fields):
+            continue
+        for suffix in (".no_stem", "_exact"):
+            if stop_word_phrases_on_exact_fields(escape(q), fields, suffix) == qsn.get("query"):
+                return lambda text, escape=escape, suffix=suffix: stop_word_phrases_on_exact_fields(
+                    escape(text), fields, suffix)
     return None
 
 
@@ -248,7 +415,8 @@ def with_keywords(q, rec, base, text_fields):
         out, pos = [], 0
         for a, b, _, ids in sorted(leaves):
             out.append(q[pos:a])
-            out.append("(" + q[a:b] + " OR " + " OR ".join(f'keywords.id:"{k}"' for k in ids) + ")")
+            term = q[a + 1:b] if q[a] in "+-" else q[a:b]  # the sign is text the analyzer drops
+            out.append("(" + term + " OR " + " OR ".join(f'keywords.id:"{k}"' for k in ids) + ")")
             pos = b
         out.append(q[pos:])
         body = json.loads(json.dumps(base))
@@ -271,7 +439,10 @@ def with_keywords(q, rec, base, text_fields):
 
 
 def keyword_bonus(query, rec, weight=KEYWORD_BONUS):
-    groups = keyword_groups(rec)
+    return keyword_bonus_for_groups(query, keyword_groups(rec), weight)
+
+
+def keyword_bonus_for_groups(query, groups, weight=KEYWORD_BONUS):
     if not groups:
         return query
     return {
@@ -297,21 +468,56 @@ def text_fields_for(search_type, with_fulltext):
     return fields
 
 
-def keyword_search_query(search_terms, base_query, search_type="default", with_fulltext=False,
-                         skip_citation_boost=False):
-    """Wrap a works text query (built with skip_citation_boost=True) in the keyword
-    rule + keyword bonus, then the works citation boost."""
-    from core.search import SearchOpenAlex, normalize_search_input
+def _keyword_rule(search_terms, base, text_fields, exact):
+    """(the keyword rule around `base`, its record) for one search text."""
+    from core.search import normalize_search_input
     from core.search_precedence import explicit_boolean_precedence
 
     # The same parentheses clean_query_string_text writes in (oxjob #1050), so the
     # keyword leaves are found on the text the query_string runs.
     q = explicit_boolean_precedence(normalize_search_input(search_terms))
+    if not q:
+        return base, {"mode": "plain", "segments": [], "leftover": []}
+    plain = is_query_string(q) and builder_reads_as_plain(q, exact)
+    rec = json.loads(keyword_record(q, plain=plain))
+    return with_keywords(q, rec, base, text_fields), rec
+
+
+def keyword_search_query(search_terms, base_query, search_type="default", with_fulltext=False,
+                         skip_citation_boost=False, build_base=None):
+    """Wrap a works text query (built with skip_citation_boost=True) in the keyword
+    rule + keyword bonus, then the works citation boost.
+
+    build_base(text): the text query for other terms, as base_query was built. A Boolean
+    the builder splits around a wildcard or proximity operand (span_boolean_tree, oxjob
+    #2860) runs no single query_string, so it is rebuilt the builder's way, each operand
+    or group of plain operands with its own keyword rule (oxjob #2903)."""
+    from core.search import (
+        SearchOpenAlex, needs_intervals, normalize_search_input, span_boolean_query, span_boolean_tree,
+    )
+
     base = base_query.to_dict() if hasattr(base_query, "to_dict") else base_query
-    rec = json.loads(keyword_record(q)) if q else {"mode": "plain", "segments": [], "leftover": []}
-    body = with_keywords(q, rec, base, text_fields_for(search_type, with_fulltext))
-    body = keyword_bonus(body, rec)
-    query = Q(body)
+    fields = text_fields_for(search_type, with_fulltext)
+    groups = []
+    try:
+        tree = span_boolean_tree(normalize_search_input(search_terms)) if build_base else None
+        if tree is None:
+            body, rec = _keyword_rule(search_terms, base, fields, search_type == "exact")
+            groups = keyword_groups(rec)
+        else:
+            def leaf(text, under_not):
+                leaf_base = build_base(text)
+                if needs_intervals(text):
+                    return leaf_base
+                leaf_body, rec = _keyword_rule(text, leaf_base.to_dict(), fields, search_type == "exact")
+                if not under_not:  # a keyword the search excludes earns no bonus
+                    groups.extend(keyword_groups(rec))
+                return Q(leaf_body)
+
+            body = span_boolean_query(tree, leaf).to_dict()
+    except LookupFailed:
+        body, groups = base, []
+    query = Q(keyword_bonus_for_groups(body, groups))
     if skip_citation_boost:
         return query
     from core.search import works_citation_scaling

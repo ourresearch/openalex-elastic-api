@@ -28,7 +28,7 @@ VITAMIN_D = "Subclinical Vitamin D Deficiency in Postmenopausal Women with Low V
 @pytest.fixture(autouse=True)
 def no_keyword_lookup(monkeypatch):
     import core.keyword_search as ks
-    monkeypatch.setattr(ks, "lookup", lambda spans: {s: [] for s in spans})
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {s: [] for s in spans})
     ks.keyword_record.cache_clear()
     yield
     ks.keyword_record.cache_clear()
@@ -174,7 +174,7 @@ def test_a_leaf_with_no_letter_or_digit_is_not_looked_up(q, texts):
 def test_a_comma_between_quoted_phrases_adds_no_keyword_clause(monkeypatch):
     import core.keyword_search as ks
     # the keywords index: 'comma' has `,` as a synonym
-    monkeypatch.setattr(ks, "lookup", lambda spans: {s: (["https://openalex.org/keywords/comma"] if s == "," else [])
+    monkeypatch.setattr(ks, "lookup", lambda spans, *_: {s: (["https://openalex.org/keywords/comma"] if s == "," else [])
                                                      for s in spans})
     ks.keyword_record.cache_clear()
     body = json.dumps(_param('"climate change", "public health"'))
