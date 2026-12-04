@@ -90,7 +90,6 @@ fields = [
         param="funder.ror",
         custom_es_field="funder.ror_id",  # the nightly stores the funder's ROR as `ror_id`; `funder.ror` matched nothing (oxjob #2373)
         docstring="The ROR ID of the funding organization",
-        sortable=False,
     ),
     DoiTermField(
         param="funder.doi",
