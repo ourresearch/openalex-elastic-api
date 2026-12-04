@@ -30,6 +30,7 @@ class IDsSchema(Schema):
     crossref = fields.Str()
     mag = fields.Str()
     wikidata = fields.Str()
+    nlm = fields.List(fields.Str())  # oxjob #2853: NLM journal ids, a renamed journal can hold more than one
     fatcat = fields.Str()
     datacite = fields.List(fields.Str())
 

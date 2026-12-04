@@ -332,6 +332,7 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'is_oa': {"display_name": 'fully OA'},
         'issn': {"display_name": 'ISSN'},
         'issn_l': {"display_name": 'ISSN-L'},
+        'ids.nlm': {"display_name": 'NLM ID'},  # oxjob #2853
         'summary_stats.2yr_mean_citedness': {"display_name": '2yr mean citedness'},
         'summary_stats.h_index': {"display_name": 'h-index'},
         'summary_stats.i10_index': {"display_name": 'i10-index'},
