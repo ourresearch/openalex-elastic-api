@@ -143,6 +143,19 @@ class ResearchScopeSchema(Schema):
         ordered = True
 
 
+class AmountByYearSchema(Schema):
+    """One funded year of an award (oxjob #2326 decision 6), as works' counts_by_year: the funder's fiscal year, that year's
+    amount in `currency` (null where the funder published none) and that year's own award number. Nightly Grants serves
+    nulls; the defaults keep every key in a document that predates the field."""
+    year = fields.Int(default=None)
+    amount = fields.Float(default=None)
+    currency = fields.Str(default=None)
+    funder_award_id = fields.Str(default=None)
+
+    class Meta:
+        ordered = True
+
+
 class AwardsSchema(Schema):
     id = fields.Str()
     display_name = fields.Str(default=None)
@@ -164,6 +177,9 @@ class AwardsSchema(Schema):
     # Funding-flows release (oxjob #1570): USD amount at the start-date rate, where the money lands, research flag.
     amount_usd = fields.Float(default=None)
     amount_usd_basis = fields.Str(default=None)
+    # Amounts by year (oxjob #2326 decision 6): an NIH project's funded years, adding up to `amount` when it shows one; [] for every
+    # other award, and until Nightly Grants re-sends the award.
+    amounts_by_year = fields.List(fields.Nested(AmountByYearSchema), dump_default=list)
     recipients = fields.List(fields.Nested(RecipientOrganisationSchema), dump_default=list)
     recipient_countries = fields.List(fields.Nested(RecipientCountrySchema), dump_default=list)
     recipient_regions = fields.List(fields.Nested(RecipientRegionSchema), dump_default=list)

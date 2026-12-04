@@ -152,6 +152,7 @@ CATEGORY_OVERRIDES: Dict[str, Dict[str, str]] = {
         "institution_awarded.country_code": "geo",
         "display_name": "other",
         "amount": "other",
+        "amounts_by_year": "other",          # money, like amount (the name pattern would say "dates"); oxjob #2326 decision 6
         "funder.id": "funder",
         "funding_type": "other",
         "start_date": "dates",
