@@ -560,7 +560,10 @@ CAP_COLUMN = "column"
 # (suspected hijacked)". Works gain it in the location source object, with filters primary_location.source.is_suspected_hijacked
 # and locations.source.is_suspected_hijacked. false = not flagged, never checked clean; a doc without the field counts
 # as false (walden writes it on works only when true). Three properties added = MINOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "24.13.0"
+# 24.14.0 (oxjob #2326 decision 6, Rohan Mantena 2026-12-04 11:08 PT, cos-1203 session (Rohan: 'jst do the NIH summarise and NIH by year'; 11:2x 'why cant 1-3 go in now')): awards gain `amounts_by_year`, returned only (no filter, sort or
+# group_by): an NIH project's funded years [{year, amount, currency, funder_award_id}], adding up to `amount` when it
+# shows one; [] for every other award. `amount` stays a number. One property added = MINOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "24.14.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │
