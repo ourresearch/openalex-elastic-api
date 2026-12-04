@@ -186,6 +186,12 @@ fields = [
     TermField(param="country_code"),
     TermField(param="display_name", custom_es_field="display_name.keyword"),
     TermField(param="ids.mag", custom_es_field="ids.mag"),
+    TermField(
+        param="ids.nlm",
+        custom_es_field="ids.nlm",  # oxjob #2853
+        docstring="The journal's NLM ID, the id PubMed and NLM's catalog give it (The Lancet: 2985213R). A journal that changed its title can carry more than one",
+        documentation_link="https://help.openalex.org/data/sources/attributes/#ids",
+    ),
     BooleanField(param="is_preprint_repository"),
     TermField(param="issn"),
     TermField(param="issn_l", custom_es_field="issn_l"),
