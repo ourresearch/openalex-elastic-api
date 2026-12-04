@@ -3,17 +3,24 @@
 Two identical ES requests (same cluster, index and body) return the same answer until the index next
 refreshes (hourly), so a repeat within a few minutes can come from Redis instead of 72 shards. The key is
 the ES request itself, not the URL: api_key, mailto, parameter order and spelling all collapse to one
-entry; a collection filter is already its member IDs in the body, so the key changes when the members do;
-an alias swap (works-v39 -> v40) changes the index name. Everything above the ES call (credit checks,
-pricing, meta.cost_usd, serialization) still runs on every request; a hit only skips the ES round trip.
+entry; a collection filter is already its member IDs in the body, so the key changes when the members do.
+Everything above the ES call (credit checks, pricing, meta.cost_usd, serialization) still runs on every
+request; a hit only skips the ES round trip.
+
+Freshness: an entry lives at most ES_RESPONSE_CACHE_SECONDS (10 min) from the moment ES answered. The works
+index refreshes hourly, so outside write windows a hit is exactly what ES would say. An alias swap (works ->
+works-v44) is NOT in the key (the API searches the alias), so the old index's answers can be served for up to
+10 minutes after a swap. To drop every entry at once: UNLINK the esrc:v1:* keys (oxjob #2864 PLAN has the line).
 
 Mode, env ES_RESPONSE_CACHE (set it on BOTH Heroku apps; searches go to openalex-search-api):
-  off     default: untouched.
-  shadow  look up and fill, but always ask ES: counts what `on` would have served.
-  on      serve hits.
-Store: ES_RESPONSE_CACHE_URL (default: the shared REDISCLOUD_URL), its own client with short timeouts so a
-Redis stall can't hold a request. Give it its own Redis: the replay (oxjob #1682) puts its traffic at ~80-150
-GB/day compressed, far over Redis Cloud's 400 GB/month on the shared 2.5 GB plan; Heroku Key-Value Store has no
+  off         default: untouched.
+  shadow      look up and fill, but always ask ES: counts what `on` would have served.
+  on          serve hits.
+  switchback  `on` and `shadow` in alternating UTC hours, flipped each day, so every hour of the day gets
+              both arms: the on-vs-off test of ES load at matched traffic (oxjob #2864).
+Store: ES_RESPONSE_CACHE_URL, required (no URL = off), its own client with short timeouts so a Redis stall
+can't hold a request. It needs its own Redis: the replay (oxjob #1682) puts its traffic at ~80-150 GB/day
+compressed, far over Redis Cloud's 400 GB/month on the shared 2.5 GB plan; Heroku Key-Value Store has no
 network cap (premium-5: 1 GB, 1,000 connections; we need ~540 = 135 dynos x 4 workers). Set its
 maxmemory policy to allkeys-lru (the default, noeviction, would make SETs fail when full).
 
@@ -23,13 +30,18 @@ Never stored: timed-out or partial responses (the 5 s soft timeout returns parti
 searches that opt out with request_cache=False (unseeded random samples, core/sort.py), oversized bodies.
 A served hit reports took = 0 (meta.db_response_time_ms), so the proxy's ES-time sampling stays true.
 
-Counters per UTC hour, hash esrc:stats:YYYYmmddHH (HGETALL), buffered per worker and flushed every
-FLUSH_S: lookups, hits (shadow: would-be hits), markers, stored, stored_bytes, took_saved_ms, skip_partial,
-skip_big, errors. Redis failures never fail a request: the search just goes to ES.
+Counters per UTC hour and app, hash esrc:stats:YYYYmmddHH:<heroku app> (HGETALL), buffered per worker,
+flushed every FLUSH_S and when the worker exits: lookups, hits (shadow: would-be hits), markers, stored,
+stored_bytes, took_saved_ms (ES took of the answers served, or that `on` would have served), took_es_ms (ES
+took of every looked-up search that went to ES), age_s (summed age of those answers), skip_partial, skip_big,
+errors. Share of ES time served: shadow took_saved / took_es; on took_saved / (took_es + took_saved).
+Redis failures never fail a request: the search just goes to ES.
 """
+import atexit
 import datetime
 import hashlib
 import json
+import os
 import threading
 import time
 import zlib
@@ -42,6 +54,8 @@ STATS_PREFIX = "esrc:stats:"
 STATS_TTL_S = 14 * 24 * 3600
 FLUSH_S = 10
 MARKER = b"1"
+
+APP = os.environ.get("HEROKU_APP_NAME", "local")
 
 _client = None
 _stats = Counter()
@@ -68,18 +82,32 @@ def key_for(s, body):
     return PREFIX + hashlib.sha256(raw.encode()).hexdigest()[:40]
 
 
-def _count(stats):
-    """Add to this worker's counters; flush them to Redis at most every FLUSH_S."""
+def mode_now(t=None):
+    """The mode for a request at time `t`: switchback turns into `on` or `shadow` by the hour."""
+    mode = settings.ES_RESPONSE_CACHE
+    if mode != "switchback":
+        return mode
+    return "on" if is_on_hour(t) else "shadow"
+
+
+def is_on_hour(t=None):
+    """Switchback's `on` hours: alternate UTC hours, the other way round on alternate days (h + day parity)."""
+    h = int((time.time() if t is None else t) // 3600)
+    return (h + h // 24) % 2 == 0
+
+
+def _count(stats, force=False):
+    """Add to this worker's counters; flush them to Redis at most every FLUSH_S (or now, with force)."""
     global _last_flush
     with _stats_lock:
         _stats.update(stats)
-        if time.monotonic() - _last_flush < FLUSH_S:
+        if not _stats or (not force and time.monotonic() - _last_flush < FLUSH_S):
             return
         pending = dict(_stats)
         _stats.clear()
         _last_flush = time.monotonic()
     try:
-        key = STATS_PREFIX + datetime.datetime.utcnow().strftime("%Y%m%d%H")
+        key = f"{STATS_PREFIX}{datetime.datetime.utcnow():%Y%m%d%H}:{APP}"
         pipe = _redis().pipeline(transaction=False)
         for f, n in pending.items():
             pipe.hincrby(key, f, int(n))
@@ -87,6 +115,10 @@ def _count(stats):
         pipe.execute()
     except Exception:
         pass  # these counts are lost; requests are unaffected
+
+
+# gunicorn recycles workers every ~500 requests (--max-requests): flush what they hold as they go.
+atexit.register(lambda: _count({}, force=True))
 
 
 def _partial(body):
@@ -97,7 +129,7 @@ def _partial(body):
 
 def execute(s):
     """Run Search `s` (raising as s.execute() would), from Redis when an identical search was stored."""
-    mode = settings.ES_RESPONSE_CACHE
+    mode = mode_now()
     if mode == "off" or s._params.get("request_cache") is False:
         return s.execute()
     ttl = settings.ES_RESPONSE_CACHE_SECONDS
@@ -106,17 +138,19 @@ def execute(s):
         pipe = _redis().pipeline(transaction=False)
         # shadow only needs to know absent (0) / marker (1) / body (>1), not to download the body
         pipe.strlen(key) if mode == "shadow" else pipe.get(key)
+        pipe.ttl(key)  # a stored body's age = ttl - this
         pipe.set(key, MARKER, ex=ttl, nx=True)  # no-op unless absent
-        found, _ = pipe.execute()
+        found, left, _ = pipe.execute()
     except Exception:
         _count({"errors": 1})
         return s.execute()
 
     stats = {"lookups": 1}
+    age = max(0, ttl - left) if isinstance(left, int) and left >= 0 else 0
     if mode == "on" and found and found != MARKER:
         try:
             body = json.loads(zlib.decompress(found))
-            stats.update(hits=1, took_saved_ms=body.get("took") or 0)
+            stats.update(hits=1, took_saved_ms=body.get("took") or 0, age_s=age)
             body["took"] = 0
             _count(stats)
             return s._response_class(s, body)
@@ -125,6 +159,7 @@ def execute(s):
             found = None
 
     response = s.execute()
+    stats["took_es_ms"] = getattr(response, "took", 0) or 0
     if not found:
         stats["markers"] = 1
     elif found in (MARKER, 1):  # second ask: store the body
@@ -141,6 +176,6 @@ def execute(s):
             except Exception:
                 stats["errors"] = 1
     else:  # shadow, a body is stored: `on` would have served it
-        stats.update(hits=1, took_saved_ms=getattr(response, "took", 0) or 0)
+        stats.update(hits=1, took_saved_ms=stats["took_es_ms"], age_s=age)
     _count(stats)
     return response

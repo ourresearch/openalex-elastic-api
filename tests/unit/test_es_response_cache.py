@@ -1,4 +1,5 @@
-"""core/es_response_cache.py (oxjob #1682): admission on the second ask, shadow vs on, what is never stored."""
+"""core/es_response_cache.py (oxjob #1682, #2864): admission on the second ask, shadow vs on vs switchback, what is
+never stored, and the counters the on-vs-off test reads."""
 import pytest
 from elasticsearch_dsl import Q, Search
 
@@ -8,10 +9,11 @@ from core.sort import sort_with_sample
 
 
 class FakeRedis:
-    """Just the commands the cache uses: GET, STRLEN, SET (ex, nx), HINCRBY, EXPIRE, and pipelines of them."""
+    """Just the commands the cache uses: GET, STRLEN, TTL, SET (ex, nx), HINCRBY, EXPIRE, and pipelines of them.
+    `now` is the fake clock TTL counts against."""
 
     def __init__(self, broken=False):
-        self.kv, self.hashes, self.broken = {}, {}, broken
+        self.kv, self.hashes, self.expires, self.broken, self.now = {}, {}, {}, broken, 0
 
     def _check(self):
         if self.broken:
@@ -25,11 +27,19 @@ class FakeRedis:
         self._check()
         return len(self.kv.get(key, b""))
 
+    def ttl(self, key):
+        self._check()
+        if key not in self.kv:
+            return -2
+        return self.expires[key] - self.now if key in self.expires else -1
+
     def set(self, key, val, ex=None, nx=False):
         self._check()
         if nx and key in self.kv:
             return None
         self.kv[key] = val
+        if ex:
+            self.expires[key] = self.now + ex
         return True
 
     def hincrby(self, key, field, n):
@@ -169,3 +179,48 @@ def test_oversized_bodies_are_skipped(cache, monkeypatch):
     for _ in range(3):
         rc.execute(search())
     assert len(calls) == 3 and r.stats()["skip_big"] == 2
+
+
+def test_counters_carry_es_time_and_age_per_app(cache):
+    configure, r, calls = cache
+    configure("on")
+    rc.execute(search())                    # marker; ES took 37
+    r.now = 100
+    rc.execute(search())                    # stored at t=100; ES took 37
+    r.now = 340
+    rc.execute(search())                    # served, 240 s old
+    st = r.stats()
+    assert (st["took_es_ms"], st["took_saved_ms"], st["age_s"]) == (74, 37, 240)
+    assert all(k.startswith(rc.STATS_PREFIX) and k.endswith(":" + rc.APP) for k in r.hashes)
+
+
+def test_switchback_alternates_hours_and_days():
+    hour = 3600
+    t0 = 20000 * 24 * hour                  # a UTC midnight
+    day1 = [rc.is_on_hour(t0 + h * hour) for h in range(24)]
+    day2 = [rc.is_on_hour(t0 + (24 + h) * hour) for h in range(24)]
+    assert sum(day1) == 12 and all(a != b for a, b in zip(day1, day1[1:]))
+    assert all(a != b for a, b in zip(day1, day2))     # each hour of the day gets both arms
+
+
+def test_switchback_serves_in_on_hours_only(cache, monkeypatch):
+    configure, r, calls = cache
+    configure("switchback")
+    on = {"v": False}
+    monkeypatch.setattr(rc, "is_on_hour", lambda t=None: on["v"])
+    for _ in range(3):
+        rc.execute(search())                # shadow hour: marker, store, would-be hit
+    assert len(calls) == 3 and r.stats()["hits"] == 1
+    on["v"] = True
+    served = rc.execute(search())           # on hour: the body stored in shadow is served
+    assert len(calls) == 3 and served.took == 0
+
+
+def test_flush_at_exit_writes_what_the_worker_holds(cache, monkeypatch):
+    configure, r, calls = cache
+    configure("on")
+    monkeypatch.setattr(rc, "FLUSH_S", 3600)
+    rc.execute(search())
+    assert r.stats() == {}                  # buffered
+    rc._count({}, force=True)               # what atexit runs
+    assert r.stats()["lookups"] == 1

@@ -101,12 +101,14 @@ RERANK_WINDOW = 100
 RERANK_TIMEOUT_S = float(os.environ.get("RERANK_TIMEOUT_S", "0.6"))
 RERANK_CACHE_SECONDS = 24 * 3600
 
-# Repeated ES searches served from Redis (oxjob #1682, core/es_response_cache.py): off | shadow | on.
-# Set it on BOTH Heroku apps (openalex-elastic-api and openalex-search-api).
+# Repeated ES searches served from Redis (oxjob #1682, #2864; core/es_response_cache.py):
+# off | shadow | on | switchback (on and shadow in alternating hours: the on-vs-off test).
+# Set it on BOTH Heroku apps (openalex-elastic-api and openalex-search-api). It stays off without its own
+# ES_RESPONSE_CACHE_URL: never the shared REDISCLOUD_URL, whose plan caps network at 400 GB a month.
+ES_RESPONSE_CACHE_URL = os.environ.get("ES_RESPONSE_CACHE_URL")
 ES_RESPONSE_CACHE = os.environ.get("ES_RESPONSE_CACHE", "off").lower()
-if ES_RESPONSE_CACHE not in ("shadow", "on"):
+if ES_RESPONSE_CACHE not in ("shadow", "on", "switchback") or not ES_RESPONSE_CACHE_URL:
     ES_RESPONSE_CACHE = "off"
-ES_RESPONSE_CACHE_URL = os.environ.get("ES_RESPONSE_CACHE_URL") or os.environ.get("REDISCLOUD_URL")
 ES_RESPONSE_CACHE_SECONDS = int(os.environ.get("ES_RESPONSE_CACHE_SECONDS", "600"))
 ES_RESPONSE_CACHE_MAX_BYTES = int(os.environ.get("ES_RESPONSE_CACHE_MAX_BYTES", "2000000"))  # compressed
 JEV_URL = os.environ.get("JEV_URL", "https://api.typesafe.ai/v1/systemone")
