@@ -111,6 +111,7 @@ if ES_RESPONSE_CACHE not in ("shadow", "on", "switchback") or not ES_RESPONSE_CA
     ES_RESPONSE_CACHE = "off"
 ES_RESPONSE_CACHE_SECONDS = int(os.environ.get("ES_RESPONSE_CACHE_SECONDS", "600"))
 ES_RESPONSE_CACHE_MAX_BYTES = int(os.environ.get("ES_RESPONSE_CACHE_MAX_BYTES", "2000000"))  # compressed
+ES_RESPONSE_CACHE_VERIFY = float(os.environ.get("ES_RESPONSE_CACHE_VERIFY", "0.005"))  # share of hits checked
 JEV_URL = os.environ.get("JEV_URL", "https://api.typesafe.ai/v1/systemone")
 JEV_MODEL = os.environ.get("JEV_MODEL", "jev-1.13.0")
 TYPESAFE_API_KEY = os.environ.get("TYPESAFE_API_KEY")

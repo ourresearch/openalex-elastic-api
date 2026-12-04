@@ -93,6 +93,7 @@ def cache(monkeypatch):
     monkeypatch.setattr(Search, "execute", fake_execute)
     monkeypatch.setattr(rc, "_redis", lambda: r)
     monkeypatch.setattr(rc, "FLUSH_S", 0)
+    monkeypatch.setattr(settings, "ES_RESPONSE_CACHE_VERIFY", 0)
     rc._stats.clear()
 
     def configure(mode, body=BODY, broken=False):
@@ -224,3 +225,18 @@ def test_flush_at_exit_writes_what_the_worker_holds(cache, monkeypatch):
     assert r.stats() == {}                  # buffered
     rc._count({}, force=True)               # what atexit runs
     assert r.stats()["lookups"] == 1
+
+
+def test_sampled_hits_ask_es_serve_its_answer_and_count_a_match(cache, monkeypatch):
+    configure, r, calls = cache
+    configure("on")
+    rc.execute(search())
+    rc.execute(search())                    # stored
+    monkeypatch.setattr(settings, "ES_RESPONSE_CACHE_VERIFY", 1)
+    assert rc.execute(search()).took == 37  # verified: ES's own answer is served
+    changed = {**BODY, "hits": {**BODY["hits"], "hits": BODY["hits"]["hits"][::-1]}}
+    configure("on", body=changed)
+    served = rc.execute(search())           # ES now orders them differently than the stored answer
+    assert [h.meta.id for h in served] == ["W2", "W1"]
+    st = r.stats()
+    assert (len(calls), st["verify_same"], st["verify_diff"], st.get("hits", 0)) == (4, 1, 1, 0)

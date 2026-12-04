@@ -35,6 +35,8 @@ flushed every FLUSH_S and when the worker exits: lookups, hits (shadow: would-be
 stored_bytes, took_saved_ms (ES took of the answers served, or that `on` would have served), took_es_ms (ES
 took of every looked-up search that went to ES), age_s (summed age of those answers), skip_partial, skip_big,
 errors. Share of ES time served: shadow took_saved / took_es; on took_saved / (took_es + took_saved).
+Correctness, in `on`: a sample of hits (ES_RESPONSE_CACHE_VERIFY, default 0.5%) also asks ES, serves ES's answer
+and counts verify_same / verify_diff (same total, hit ids in order and aggregations) and verify_age_s.
 Redis failures never fail a request: the search just goes to ES.
 """
 import atexit
@@ -42,6 +44,7 @@ import datetime
 import hashlib
 import json
 import os
+import random
 import threading
 import time
 import zlib
@@ -121,6 +124,13 @@ def _count(stats, force=False):
 atexit.register(lambda: _count({}, force=True))
 
 
+def _view(body):
+    """What a caller sees of an ES answer: the total, the hit ids in order, the aggregations."""
+    hits = body.get("hits") or {}
+    return (json.dumps(hits.get("total"), sort_keys=True), [h.get("_id") for h in hits.get("hits") or []],
+            json.dumps(body.get("aggregations"), sort_keys=True))
+
+
 def _partial(body):
     shards = body.get("_shards") or {}
     return bool(body.get("timed_out") or shards.get("failed")
@@ -150,13 +160,24 @@ def execute(s):
     if mode == "on" and found and found != MARKER:
         try:
             body = json.loads(zlib.decompress(found))
-            stats.update(hits=1, took_saved_ms=body.get("took") or 0, age_s=age)
-            body["took"] = 0
-            _count(stats)
-            return s._response_class(s, body)
         except Exception:
             stats["errors"] = 1
             found = None
+        else:
+            if random.random() >= settings.ES_RESPONSE_CACHE_VERIFY:
+                stats.update(hits=1, took_saved_ms=body.get("took") or 0, age_s=age)
+                body["took"] = 0
+                _count(stats)
+                return s._response_class(s, body)
+            # a sampled hit: ask ES too, serve ES's answer, and count whether the stored one matched it
+            response = s.execute()
+            fresh = response.to_dict()
+            if not _partial(fresh):
+                same = _view(fresh) == _view(body)
+                stats.update({"verify_same" if same else "verify_diff": 1},
+                             verify_age_s=age, took_es_ms=getattr(response, "took", 0) or 0)
+            _count(stats)
+            return response
 
     response = s.execute()
     stats["took_es_ms"] = getattr(response, "took", 0) or 0
