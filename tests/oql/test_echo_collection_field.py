@@ -15,7 +15,8 @@ from query_translation.oqo_canonicalizer import canonicalize_oqo
 from query_translation.x_query import new_oql
 
 TYPES = {"col_uc": "institutions", "col_pub": "publishers", "col_eu": "countries",
-         "col_auth": "authors", "col_src": "sources", "col_w": "works"}
+         "col_auth": "authors", "col_src": "sources", "col_w": "works",
+         "col_aw": "awards", "col_inst": "institutions"}
 
 
 def _read(text):
@@ -63,3 +64,33 @@ def test_a_bare_works_collection_is_still_the_works():
     leaf = next(f for f in _read("get works in the collection [W](col_w)").filter_rows
                 if getattr(f, "operator", None) == "in collection")
     assert leaf.column_id == "ids.openalex"
+
+
+@pytest.mark.parametrize("entity,subject,col", [
+    ("countries", "country", "col_eu"),
+    ("awards", "award", "col_aw"),
+    ("sources", "source", "col_src"),
+    ("institutions", "institution", "col_inst"),
+    ("authors", "author", "col_auth"),
+])
+@pytest.mark.parametrize("negated", [False, True])
+def test_a_non_works_collection_echo_reads_back_as_the_things_themselves(entity, subject, col, negated):
+    """`/countries?filter=collection:col_x` echoes `get countries where country is in the
+    collection (col_x)`; read back, `country` was the works column (authorships.countries)
+    and the query 400ed, and `award` was an unknown field (oxjob #2678, ticket 28586)."""
+    verb = "is not in" if negated else "is in"
+    for text in (f"get {entity} where {subject} {verb} the collection ({col})",
+                 f"get {entity} where {subject} {verb} the collection [Mine]({col})",
+                 f"get {entity} where {subject} {verb} collection ({col})"):
+        oqo = _read(text)
+        leaf = next(f for f in oqo.filter_rows if getattr(f, "operator", None) == "in collection")
+        assert (leaf.column_id, leaf.value, bool(leaf.is_negated)) == ("collection", col, negated), text
+        echo = new_oql(oqo)
+        assert _read(echo).to_dict() == oqo.to_dict(), echo
+
+
+def test_a_cross_type_collection_on_another_entity_keeps_its_column():
+    # `country` on institutions is the institutions' own country, not the institutions
+    leaf = next(f for f in _read("get institutions where country is in the collection (col_eu)").filter_rows
+                if getattr(f, "operator", None) == "in collection")
+    assert leaf.column_id == "country_code"

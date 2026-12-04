@@ -6076,8 +6076,15 @@ def _collection_subject_len(toks, i: int, entity: Optional[str]) -> int:
     got = toks[i:i + n]
     if len(got) < n or any(t.kind != "WORD" or t.val.lower() != w for t, w in zip(got, words)):
         return 0
-    rest = [t.val.lower() for t in toks[i + n:i + n + 4] if t.kind == "WORD"]
-    if rest[:3] == ["is", "in", "collection"] or rest[:4] == ["is", "not", "in", "collection"]:
+    rest = [t.val.lower() for t in toks[i + n:i + n + 5] if t.kind == "WORD"]
+    # `is [not] in [the] collection`: the echo (`oql`, `x_new_oql`) writes `the`, and
+    # without this `get countries where country is in the collection (col_x)` read
+    # `country` as the works column and 400ed (oxjob #2678)
+    if rest[:2] == ["is", "not"]:
+        rest = ["is"] + rest[2:]
+    if rest[:3] == ["is", "in", "the"]:
+        rest = ["is", "in"] + rest[3:]
+    if rest[:3] == ["is", "in", "collection"]:
         return n
     return 0
 
