@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "0002216203045115b7c6075cc875284d59c409934167cdfea2da8e6e6ec52402",
-    "property_count": 1057,
-    "version": "24.12.0"
+    "fingerprint": "ed71f90ffdfa0ceb44ce9f6cbc287793c8d0cc154a6d2d6ffe8f7abbb2187491",
+    "property_count": 1060,
+    "version": "24.13.0"
   },
   "properties": {
     "author-types": {
@@ -14537,6 +14537,30 @@
         "supported_by": [],
         "type": "boolean"
       },
+      "is_suspected_hijacked": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "other",
+        "display_name": "suspected hijacked",
+        "entity_type": null,
+        "name": "is_suspected_hijacked",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "gui"
+        ],
+        "type": "boolean"
+      },
       "issn": {
         "actions": [
           "column",
@@ -20543,6 +20567,30 @@
         "supported_by": [],
         "type": "boolean"
       },
+      "locations.source.is_suspected_hijacked": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "any location suspected hijacked",
+        "entity_type": null,
+        "name": "locations.source.is_suspected_hijacked",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "gui",
+          "oxurl"
+        ],
+        "type": "boolean"
+      },
       "locations.source.issn": {
         "actions": [
           "filter",
@@ -21369,6 +21417,29 @@
         "display_name": "source preprint repository",
         "entity_type": null,
         "name": "primary_location.source.is_preprint_repository",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "gui"
+        ],
+        "type": "boolean"
+      },
+      "primary_location.source.is_suspected_hijacked": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "source",
+        "display_name": "suspected hijacked",
+        "entity_type": null,
+        "name": "primary_location.source.is_suspected_hijacked",
         "operators": [
           "eq",
           "null"

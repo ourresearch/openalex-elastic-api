@@ -555,7 +555,12 @@ CAP_COLUMN = "column"
 # `publication_date_precision`, a column and filter (group_by; OQL "publication date precision"; a GUI filter): how
 # much of publication_date the work's record states, day, month or year, null when we can't tell. publication_date
 # itself is unchanged. One property added = MINOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "24.12.0"
+# 24.13.0 (oxjob #2600, shape approved 4 Dec 2026, rulings D37 and sold-vs-stolen): sources gain `is_suspected_hijacked`
+# (OQL "suspected hijacked"; a GUI filter): the source is the copy of a stolen journal title, minted as "<Journal>
+# (suspected hijacked)". Works gain it in the location source object, with filters primary_location.source.is_suspected_hijacked
+# and locations.source.is_suspected_hijacked. false = not flagged, never checked clean; a doc without the field counts
+# as false (walden writes it on works only when true). Three properties added = MINOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "24.13.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

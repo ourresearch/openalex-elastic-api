@@ -6,6 +6,7 @@ from marshmallow.utils import get_value
 
 from core.schemas import (
     CountsByYearSchema,
+    FalseWhenMissing,
     GroupBySchema,
     GroupBysSchema,
     MetaSchema,
@@ -204,6 +205,7 @@ class SourceSchema(Schema):
     is_in_doaj = fields.Bool()
     is_indexed_in_scopus = fields.Bool()
     is_core = fields.Bool()
+    is_suspected_hijacked = FalseWhenMissing()  # oxjob #2600: walden stores it only when true
     listed_in = fields.List(fields.Str())
     host_organization = fields.Str()
     host_organization_name = fields.Str()
@@ -247,6 +249,7 @@ class SourcesSchema(Schema):
     is_oa = fields.Bool()
     is_in_doaj = fields.Bool()
     is_core = fields.Bool()
+    is_suspected_hijacked = FalseWhenMissing()  # oxjob #2600: walden stores it only when true
     listed_in = fields.List(fields.Str())
     host_organization = fields.Nested(HostOrganizationSchma)
     type = fields.Str()

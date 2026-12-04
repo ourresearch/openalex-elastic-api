@@ -43,6 +43,20 @@
       "isId": false,
       "hasExport": false
     },
+    "locations.source.is_suspected_hijacked": {
+      "key": "locations.source.is_suspected_hijacked",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "any location suspected hijacked",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
     "locations.source.is_in_doaj": {
       "key": "locations.source.is_in_doaj",
       "entityToFilter": "works",
@@ -586,6 +600,21 @@
       "entityToFilter": "works",
       "entityToSelect": null,
       "displayName": "CWTS core",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": null,
+      "isId": false,
+      "hasExport": false
+    },
+    "primary_location.source.is_suspected_hijacked": {
+      "key": "primary_location.source.is_suspected_hijacked",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "suspected hijacked",
       "displayNameVerbatim": false,
       "type": "boolean",
       "actions": [
@@ -3265,6 +3294,21 @@
       "entityToFilter": "sources",
       "entityToSelect": null,
       "displayName": "CWTS core",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "is_suspected_hijacked": {
+      "key": "is_suspected_hijacked",
+      "entityToFilter": "sources",
+      "entityToSelect": null,
+      "displayName": "suspected hijacked",
       "displayNameVerbatim": false,
       "type": "boolean",
       "actions": [

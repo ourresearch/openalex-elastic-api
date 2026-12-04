@@ -39,6 +39,7 @@ BOOL_PHRASES = {
     'primary_location.is_accepted': ("it's accepted in its primary location", "it's not accepted in its primary location"),
     'primary_location.source.has_issn': ("it's in a primary source with an ISSN", "it's not in a primary source with an ISSN"),
     'primary_location.source.is_core': ("it's in a CWTS core source", "it's not in a CWTS core source"),
+    'primary_location.source.is_suspected_hijacked': ("it's in a suspected hijacked source", "it's not in a suspected hijacked source"),
     'primary_location.source.is_in_doaj': ("it's indexed by DOAJ", "it's not indexed by DOAJ"),
     'primary_location.source.is_oa': ("it's in an OA source", "it's not in an OA source"),
     'best_oa_location.source.is_in_doaj': ("it's indexed by DOAJ in its best OA source", "it's not indexed by DOAJ in its best OA source"),
@@ -48,6 +49,7 @@ BOOL_PHRASES = {
     'locations.is_published': ("it's published in any location", "it's not published in any location"),
     'locations.is_accepted': ("it's accepted in any location", "it's not accepted in any location"),
     'locations.source.is_core': ("it's in a CWTS core source in any location", "it's not in a CWTS core source in any location"),
+    'locations.source.is_suspected_hijacked': ("it's in a suspected hijacked source in any location", "it's not in a suspected hijacked source in any location"),
     'locations.source.is_in_doaj': ("it's indexed by DOAJ in any location", "it's not indexed by DOAJ in any location"),
     'has_oa_submitted_version': ('it has an OA submitted version', "it doesn't have an OA submitted version"),
 }

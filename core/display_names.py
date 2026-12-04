@@ -326,6 +326,7 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'host_organization': {"display_name": 'publisher'},
         'ids.openalex': {"display_name": 'OpenAlex ID', "aliases": ['id']},
         'is_core': {"display_name": 'CWTS core'},
+        'is_suspected_hijacked': {"display_name": 'suspected hijacked'},  # oxjob #2600
         'listed_in': {"display_name": 'listed in'},
         'is_in_doaj': {"display_name": 'DOAJ'},
         'is_oa': {"display_name": 'fully OA'},
@@ -452,6 +453,7 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'primary_location.version': {"display_name": 'primary version'},
         'primary_location.source.id': {"display_name": 'source'},
         'primary_location.source.is_core': {"display_name": 'CWTS core'},
+        'primary_location.source.is_suspected_hijacked': {"display_name": 'suspected hijacked'},  # oxjob #2600
         'primary_location.source.listed_in': {"display_name": 'source listed in'},
         'primary_location.source.is_in_doaj': {"display_name": 'DOAJ'},
         'primary_location.source.is_oa': {"display_name": 'OA source'},
@@ -577,6 +579,7 @@ _THREAD_B_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'locations.source.is_oa': {"display_name": 'source is OA (any location)'},
         'best_oa_location.source.is_oa': {"display_name": 'best OA source is OA'},
         'locations.source.is_core': {"display_name": 'any location CWTS core'},
+        'locations.source.is_suspected_hijacked': {"display_name": 'any location suspected hijacked'},  # oxjob #2600
         'locations.source.listed_in': {"display_name": 'any location source listed in'},
         'best_oa_location.source.listed_in': {"display_name": 'best OA source listed in'},
         'best_oa_location.version': {"display_name": 'best OA version'},

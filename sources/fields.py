@@ -48,6 +48,13 @@ fields = [
     BooleanField(
         param="is_core",
     ),
+    # oxjob #2600: absent counts as false (a doc indexed before the field existed is not flagged)
+    BooleanField(
+        param="is_suspected_hijacked",
+        absent_means_false=True,
+        docstring="The source is the copy of a stolen journal title, recorded as its own source '<Journal> (suspected hijacked)'. false means not flagged, never checked and clean",
+        documentation_link="https://help.openalex.org/data/sources/attributes/#is_suspected_hijacked",
+    ),
     TermField(
         param="listed_in",
         # Mapped as a bare `keyword` with no `.lower` subfield (list ids are

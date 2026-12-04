@@ -39,7 +39,7 @@ OXURL_DOCUMENTED_WORKS_COLUMNS = frozenset({
     'is_corresponding', 'is_oa', 'is_paratext', 'is_traditional', 'locations.is_accepted',
     'locations.is_oa', 'locations.is_published', 'locations.license',
     'locations.source.host_institution_lineage', 'locations.source.host_organization',
-    'locations.source.host_organization_lineage', 'locations.source.is_core',
+    'locations.source.host_organization_lineage', 'locations.source.is_core', 'locations.source.is_suspected_hijacked',
     'locations.source.listed_in', 'primary_location.source.listed_in',
     'locations.source.is_in_doaj', 'locations.source.issn',
     'locations.source.publisher_lineage', 'locations.source.type',

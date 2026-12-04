@@ -3,6 +3,7 @@ from marshmallow import INCLUDE, Schema, fields, post_dump
 from core.schemas import (
     APCByYearSchema,
     CountsByYearSchema,
+    FalseWhenMissing,
     GroupBySchema,
     GroupBysSchema,
     MetaSchema,
@@ -70,6 +71,7 @@ class SourcesSchema(Schema):
     is_preprint_repository = fields.Bool()
     is_indexed_in_scopus = fields.Bool()
     is_core = fields.Bool()
+    is_suspected_hijacked = FalseWhenMissing()  # oxjob #2600
     listed_in = fields.List(fields.Str())
     oa_flip_year = fields.Int()
     first_publication_year = fields.Int()

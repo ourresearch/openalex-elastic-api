@@ -358,6 +358,14 @@ fields = [
         param="locations.source.is_core",
         custom_es_field="locations_full.source.is_core",
     ),
+    # oxjob #2600: walden writes the field only when true (works hash unchanged elsewhere), so absent = false
+    BooleanField(
+        param="locations.source.is_suspected_hijacked",
+        custom_es_field="locations_full.source.is_suspected_hijacked",
+        absent_means_false=True,
+        docstring="Any location's source is the copy of a stolen journal title ('<Journal> (suspected hijacked)'). false means not flagged, never checked and clean",
+        documentation_link="https://help.openalex.org/data/sources/attributes/#is_suspected_hijacked",
+    ),
     TermField(
         param="locations.source.listed_in",
         # Mapped as a bare `keyword` with no `.lower` subfield (list ids are
@@ -420,6 +428,13 @@ fields = [
     ),
     BooleanField(
         param="primary_location.source.is_core",
+    ),
+    BooleanField(
+        param="primary_location.source.is_suspected_hijacked",
+        absent_means_false=True,
+        false_needs="primary_location.source.id",
+        docstring="The primary location's source is the copy of a stolen journal title ('<Journal> (suspected hijacked)'). false means not flagged, never checked and clean",
+        documentation_link="https://help.openalex.org/data/sources/attributes/#is_suspected_hijacked",
     ),
     TermField(
         param="primary_location.source.listed_in",

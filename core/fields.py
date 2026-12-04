@@ -474,7 +474,7 @@ class BooleanField(Field):
     field_type = "boolean"
     operators = ["eq", "null"]
 
-    def __init__(self, *args, true_when_in=None, absent_means_false=False, **kwargs):
+    def __init__(self, *args, true_when_in=None, absent_means_false=False, false_needs=None, **kwargs):
         super().__init__(*args, **kwargs)
         # A yes/no the index doesn't store, read from another field (oxjob #2064): (es_field, values).
         # `true` = the field holds one of the values, `false` = it doesn't, so the two always split the
@@ -484,6 +484,9 @@ class BooleanField(Field):
         # re-stamps): `false` = NOT true, so a doc without the field counts as false, and true/false
         # split every work, in the filter and in group_by.
         self.absent_means_false = absent_means_false
+        # With absent_means_false: an es field that must exist for `false` to match (oxjob #2600: works'
+        # primary_location.source.is_suspected_hijacked:false needs a primary source, as is_core:false does).
+        self.false_needs = false_needs
 
     def query_for(self, value):
         """The query `filter=<param>:<value>` runs, for "true" or "false". group_by
@@ -504,7 +507,9 @@ class BooleanField(Field):
         if self.absent_means_false:
             self.validate_true_false()
             q = Q("term", **{self.es_field(): "true"})
-            return q if self.value.lower().strip() == "true" else ~q
+            if self.value.lower().strip() == "true":
+                return q
+            return Q("bool", filter=[Q("exists", field=self.false_needs)], must_not=[q]) if self.false_needs else ~q
 
         if self.param in EXTERNAL_ID_FIELDS:
             self.validate_true_false()
