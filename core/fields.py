@@ -1328,6 +1328,9 @@ class TermField(Field):
             terms_query = Q("terms", **kwargs)
             if self.alias == "ids.doi":  # works: any location's DOI, not just the work's own (oxjob #1573)
                 terms_query |= Q("terms", locations_full__doi__lower=formatted_values)
+                id_map_q = self._doi_id_map_query(formatted_values)
+                if id_map_q is not None:
+                    terms_query |= id_map_q
 
         # Combine the literal-value terms clause with the null/missing clause.
         if terms_query is not None and null_query is not None:
@@ -1913,7 +1916,22 @@ class TermField(Field):
             if self.alias == "ids.doi":  # works also match any location's DOI (the full URL form, oxjob #1573)
                 one |= Q("term", locations_full__doi__lower=full_doi)
             q = one if q is None else q | one
+        if self.alias == "ids.doi":
+            id_map_q = self._doi_id_map_query([full for _, full in forms])
+            if id_map_q is not None:
+                q |= id_map_q
         return q
+
+    @staticmethod
+    def _doi_id_map_query(doi_values):
+        """Works: the works the single-work lookup's id map gives these DOIs, so `filter=doi:` finds what `/works/doi:`
+        finds. The map also holds a registry's alias DOIs (another language or format of one publication, e.g. the EU
+        Publications Office's per-language DOIs), which sit on no location (oxjob #2957). None when the lookup is off,
+        fails, or knows none of them; the index's own DOI clauses stand either way."""
+        from works import lakebase
+
+        work_ids = lakebase.get_work_ids_by_ext_ids([v for v in doi_values if v.startswith("https://doi.org/")])
+        return Q("terms", id=[f"https://openalex.org/W{i}" for i in work_ids]) if work_ids else None
 
     def es_field(self) -> str:
         if self.custom_es_field:

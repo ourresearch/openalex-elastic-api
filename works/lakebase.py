@@ -22,6 +22,7 @@ import time
 
 import psycopg2
 from elasticsearch_dsl.utils import AttrDict
+from flask import g, has_request_context
 from psycopg2 import pool as pg_pool
 
 N_DOC_SHARDS = 8  # lakebase.lakebase_works_docs_{work_id % 8}
@@ -160,6 +161,56 @@ def get_work_doc_by_ext_id(ext_id):
         (ext_id,),
     )
     return get_work_doc(row[0]) if row else None
+
+
+# oxjob #2957: the works doi filter also matches the works this id map gives the queried DOIs. The map holds every DOI a
+# work claims (its own, its registry records') plus a registry's alias DOIs: the other languages and formats of one
+# publication (the EU Publications Office registers one DOI per language version and format), which sit on no location,
+# so the index can't find them by DOI. One query per filter (all its values at once), memoized for the request. On
+# any error the filter runs without it (ES alone, as before) and the lookup stays off a while.
+# Off switch without a deploy: config var LAKEBASE_DOI_FILTER=0.
+DOI_FILTER_LOOKUP = True
+DOI_FILTER_RETRY_S = 300
+DOI_FILTER_TIMEOUT_MS = 500
+DOI_FILTER_MAX_KEYS = 1000  # a 100-value OR list with its DOI forms is ~200 keys
+_doi_filter_off_until = 0.0
+
+
+def doi_filter_lookup_on():
+    override = os.getenv("LAKEBASE_DOI_FILTER")
+    on = override == "1" if override in ("0", "1") else DOI_FILTER_LOOKUP
+    return on and lakebase_enabled() and time.time() >= _doi_filter_off_until
+
+
+def get_work_ids_by_ext_ids(ext_ids):
+    """[ext_id] (DOIs in the https://doi.org/ form the map stores) -> sorted distinct work ids (int) the map gives them;
+    [] when the lookup is off, on any error, and for no keys."""
+    global _doi_filter_off_until
+    keys = sorted(set(ext_ids))
+    if not keys or not doi_filter_lookup_on():
+        return []
+    keys = tuple(keys[:DOI_FILTER_MAX_KEYS])
+    memo = g.setdefault("lakebase_ext_id_works", {}) if has_request_context() else None
+    if memo is not None and keys in memo:
+        return memo[keys]
+    try:
+        pool = _get_pool()
+        conn = pool.getconn()
+        try:
+            with conn.cursor() as cur:
+                # SET LOCAL ends with the transaction, which putconn rolls back, so the pooled connection keeps its default
+                cur.execute(f"SET LOCAL statement_timeout = {int(DOI_FILTER_TIMEOUT_MS)}")
+                cur.execute("SELECT DISTINCT work_id FROM lakebase.lakebase_works_ids WHERE ext_id = ANY(%s)", (list(keys),))
+                work_ids = sorted(r[0] for r in cur.fetchall())
+        finally:
+            pool.putconn(conn)
+    except Exception:
+        logging.getLogger(__name__).exception("lakebase doi filter lookup failed; ES alone for %ss", DOI_FILTER_RETRY_S)
+        _doi_filter_off_until = time.time() + DOI_FILTER_RETRY_S
+        return []
+    if memo is not None:
+        memo[keys] = work_ids
+    return work_ids
 
 
 class LakebaseHit(AttrDict):
