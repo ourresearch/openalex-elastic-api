@@ -20,6 +20,8 @@ values:
   display_name: Translation
 - id: relationships/summary
   display_name: Summary
+- id: relationships/formalization
+  display_name: Formalization
 - id: relationships/retraction
   display_name: Retraction
 - id: relationships/withdrawal

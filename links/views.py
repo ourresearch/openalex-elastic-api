@@ -43,8 +43,9 @@ UNSUPPORTED_PARAMS = ("group_by", "group-by", "sort", "search", "select", "sampl
 EXAMPLES = (
     "Name a work: /links?filter=origin:W2741809807 lists the works it is part of, cites, reviews or pulls (as a "
     "retraction, withdrawal or removal notice); /links?filter=target:W2741809807 lists the works that cite it, "
-    "review it, translate it, summarize it, pull it or are part of it. "
-    f"Add link_type:citation (or review, translation, summary, {', '.join(PULL_NOTICES + PART_OF)}) to keep one kind."
+    "review it, translate it, summarize it, formalize it, pull it or are part of it. "
+    f"Add link_type:citation (or review, translation, summary, formalization, {', '.join(PULL_NOTICES + PART_OF)}) to "
+    "keep one kind."
 )
 
 

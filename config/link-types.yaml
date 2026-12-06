@@ -20,6 +20,8 @@ values:
   display_name: Translation
 - id: link-types/summary
   display_name: Summary
+- id: link-types/formalization
+  display_name: Formalization
 - id: link-types/retraction
   display_name: Retraction
 - id: link-types/withdrawal

@@ -11,9 +11,10 @@ from elasticsearch_dsl import AttrDict
 import ids.views
 from relationships.schemas import RelationshipsSchema
 
-# The ten records walden syncs (id, display_name, description); review joined 2026-11-21 (oxjob #2481), translation
+# The eleven records walden syncs (id, display_name, description); review joined 2026-11-21 (oxjob #2481), translation
 # (oxjob #2536) and summary (oxjob #2535) 2026-11-22, the three pull notices 2026-11-23 (oxjob #2264); subwork
-# replaced volume and part, and component was redefined, on 2026-12-07 (oxjob #2724).
+# replaced volume and part, and component was redefined, on 2026-12-07 (oxjob #2724); formalization joined 2026-12-08
+# (oxjob #2997).
 RECORDS = [
     ("citation", "Citation", "The work cites another work: that work is in its reference list."),
     ("subwork", "Subwork",
@@ -36,6 +37,11 @@ RECORDS = [
      "The work summarizes another work: it gives a condensed account of that work's content, separate from the work's "
      "own abstract, by its authors or anyone else (an abstracting service's abstract, a digest entry, a research "
      "highlight, a plain-language summary, an agent's summary)."),
+    ("formalization", "Formalization",
+     "The work is a formalization of another work: it states some of that work's content (its theorems, proofs, models "
+     "or specifications) in a formal language built for machine checking, such as a proof assistant, an automated "
+     "prover or a model checker, or it presents such a formalization as its main contribution. The link records that "
+     "relation. It does not say how much is covered, whether the checking succeeded, or whether either work is right."),
     ("retraction", "Retraction",
      "The work is a notice that another work should no longer be relied on. The work it retracts usually stays online, "
      "marked as retracted."),

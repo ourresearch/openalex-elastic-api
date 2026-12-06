@@ -1,6 +1,6 @@
 """link-types entity wiring (oxjob #2481): the new name of /relationships, the same vocabulary (citation, review, the
 part-of kinds subwork, component and data-series from oxjob #2724, translation from oxjob #2536, summary from oxjob
-#2535, the pull notices), ids https://openalex.org/link-types/<slug>. /relationships answers a 301 here from 7 Dec 2026;
+#2535, formalization from oxjob #2997, the pull notices), ids https://openalex.org/link-types/<slug>. /relationships answers a 301 here from 7 Dec 2026;
 a lookup takes the old id forms too.
 Uses the tests/conftest `client` fixture; ES is never reached (walden builds link-types-v1).
 
@@ -15,7 +15,7 @@ from relationships.schemas import RelationshipsSchema
 
 VALUES = [("citation", "Citation"), ("subwork", "Subwork"), ("component", "Component"),
           ("data-series", "Data series"), ("review", "Review"),
-          ("translation", "Translation"), ("summary", "Summary"),
+          ("translation", "Translation"), ("summary", "Summary"), ("formalization", "Formalization"),
           ("retraction", "Retraction"), ("withdrawal", "Withdrawal"), ("removal", "Removal")]
 
 
