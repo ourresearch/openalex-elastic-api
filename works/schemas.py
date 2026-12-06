@@ -379,12 +379,17 @@ def zero_when_missing(obj, name):
 
 class ParentWorkSchema(Schema):
     """A parent work, dehydrated, and how this work relates to it (oxjob #2065). `link_type` is the new
-    name of `relationship` (oxjob #2481): the same short key (`volume`); both are served until the cutover."""
+    name of `relationship` (oxjob #2481): the same short key; both are served until the cutover.
+    The night of 6-7 Dec 2026 re-indexes every work with a parent under `link_type` alone (oxjob #2724), a few
+    hours before the cutover's API change merges, so each key reads the other when its own is missing: a doc
+    from either side of the re-index serves both."""
 
     id = fields.String()
     display_name = fields.String()
-    relationship = fields.String()
-    link_type = fields.Function(lambda parent: get_value(parent, "relationship"))
+    relationship = fields.Function(
+        lambda parent: get_value(parent, "relationship", None) or get_value(parent, "link_type", None))
+    link_type = fields.Function(
+        lambda parent: get_value(parent, "link_type", None) or get_value(parent, "relationship", None))
 
     class Meta:
         ordered = True

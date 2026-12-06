@@ -268,6 +268,18 @@ def test_a_chapter_names_its_book_and_nothing_else_about_it():
     assert out["biblio"]["volume"] == "12"  # the printed volume number stays
 
 
+def test_a_doc_indexed_under_link_type_alone_serves_both_keys():
+    """The night of 6-7 Dec 2026 re-indexes parent links under `link_type` only (oxjob #2724), before the cutover's
+    API change; until then both keys are served, from whichever the doc stores."""
+    from works.lakebase import LakebaseHit
+
+    doc = {"id": W, "parent_works": [{"id": W2, "display_name": "A book", "link_type": "subwork"}]}
+    want = [{"id": W2, "display_name": "A book", "relationship": "subwork", "link_type": "subwork"}]
+    assert WorksSchema(only=ONLY).dump(_doc(**doc))["parent_works"] == want
+    out = WorksSchema(context={"single_record": True}, only=ONLY).dump(LakebaseHit(doc))
+    assert out["parent_works"] == want
+
+
 def test_a_book_counts_its_children_and_the_fields_sit_where_volume_did():
     out = WorksSchema(context={"display_relevance": False}).dump(_doc(id=W2, lineage=[W2], child_works_count=12))
     assert (out["parent_works"], out["lineage"], out["child_works_count"]) == ([], [W2], 12)
