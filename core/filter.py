@@ -43,12 +43,16 @@ def filter_records(fields_dict, filter_params, s, sample=None):
                 xpac_flag_value(value, key)
                 continue
             field = get_field(fields_dict, key)
+            if field.filter_refusal:  # before any value check, so it says why the filter can't run (oxjob #3042)
+                field._refuse_filter()
 
             # Quoted non-search values are single exact values (spaces are literal, not AND
             # operators), and an OR list may quote each operand (`"New York"|California`,
             # oxjob #2140). Search values keep their quotes: there they mean a phrase.
             is_quoted = False
             if "search" not in field.param:
+                # before the quotes are read, so ` "a b"` and `"a"| "b"` are quoted values (oxjob #3042)
+                value = strip_stray_spaces(field, value)
                 value, is_quoted = unquote_filter_value(value)
                 if not is_quoted and _is_multiword_source_type(field, value):
                     is_quoted = True
@@ -86,6 +90,7 @@ def filter_records(fields_dict, filter_params, s, sample=None):
             ):
                 if is_field_class(field, "RangeField"):
                     value = " ".join(value.split())
+                check_single_valued_and(field, value, fields_dict)
                 s = handle_and_query(field, s, value)
 
             # everything else is a normal and query
@@ -115,6 +120,49 @@ def join_spaced_range(value):
     if " " in value and _SPACED_RANGE_RE.fullmatch(value.strip()):
         return "".join(value.split())
     return value
+
+
+def strip_stray_spaces(field, value):
+    """`doi:A| B` = `doi:A|B`, `doi: A` = `doi:A`: a space beside a non-search value or an OR operand is not part of
+    it. It was read as an AND with an empty value, which matched nothing, so that operand silently dropped out of
+    an OR list and a lone value answered 0 (oxjob #3042). Spaces inside an operand still mean AND."""
+    operands = [operand.strip() for operand in value.split("|")]
+    if not any(operands):  # `doi: `, `doi: | `
+        raise APIQueryParamsError(
+            f"Invalid filter value for '{field.param}': value cannot be empty. "
+            f"Use a valid value like filter={field.param}:your_value"
+        )
+    return "|".join(operands)
+
+
+def and_operands(value):
+    """The values of an unquoted AND list: split on spaces, a doubled space being one separator, not an AND with an
+    empty value (which matched nothing; oxjob #3042). Only the ASCII space: a no-break space stays inside its value."""
+    return [v for v in value.split(" ") if v]
+
+
+# Filters on a value each record holds once (an entity has one display_name). An AND of two different values can
+# match no record, so it answers a 400 that shows the quoted form instead of a silent 0 (oxjob #3042).
+_SINGLE_VALUED_PARAMS = frozenset({"display_name"})
+
+
+def check_single_valued_and(field, value, fields_dict):
+    """`display_name:Albert Einstein` is Albert AND Einstein (a space means AND unless quoted, oxjob #1032), which
+    no record's one display_name can be: 31% of display_name filter requests sent it and got 0 (oxjob #3042).
+    Negated operands can match (`Albert !Einstein`), so only two or more different positive values refuse. An OR
+    list never gets here: `|` routes to handle_or_query, where an operand's spaces are literal."""
+    if field.param not in _SINGLE_VALUED_PARAMS or type(field) is not TermField:
+        return
+    operands = and_operands(value)
+    if len({v.casefold() for v in operands if not v.startswith("!")}) > 1:
+        words = " ".join(operands)
+        search = f"{field.param}.search"
+        hint = f"; to find names containing these words, use {search}:{words}" if search in fields_dict else ""
+        raise APIQueryParamsError(
+            f"A space in a filter value means AND, and each record has one {field.param}, so "
+            f"{field.param}:{words} matches nothing. To match the whole name, put it in double quotes: "
+            f'{field.param}:"{words}"{hint}.'
+        )
 
 
 # Source types whose name has a space (config/source-types.yaml): `ebook platform`, `book series`.
@@ -285,15 +333,16 @@ def handle_or_query(field, fields_dict, s, value, sample):
 
 def handle_and_query(field, s, value):
     and_queries = []
+    and_values = and_operands(value)
 
-    if len(value.split(" ")) > MAX_IDS_IN_FILTER:
+    if len(and_values) > MAX_IDS_IN_FILTER:
         raise APIQueryParamsError(
             f"Maximum number of values exceeded for {field.param}. Decrease values to {MAX_IDS_IN_FILTER} or "
             f"below, or consider downloading the full dataset at "
             f"https://developers.openalex.org/download/snapshot-format"
         )
 
-    for and_value in value.split(" "):
+    for and_value in and_values:
         field.value = and_value
         q = field.build_query()
         and_queries.append(q)

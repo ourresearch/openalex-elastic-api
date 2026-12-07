@@ -40,7 +40,7 @@ def filter_operands(value, is_quoted):
     if "|" in value:
         parts = value.split("|")
     elif " " in value and not is_quoted:
-        parts = value.split(" ")
+        parts = [p for p in value.split(" ") if p]  # a doubled space is one separator, as core.filter reads it
     else:
         parts = [value]
     return [p[1:] if p.startswith("!") else p for p in parts]

@@ -213,10 +213,26 @@ def is_issn(issn):
     return False
 
 
+# Dashes people paste in place of an ISSN's hyphen: hyphen, non-breaking hyphen, figure dash, en dash, em dash, minus.
+_ISSN_DASHES = re.compile("[‐‑‒–—−]")
+_ISSN_RE = re.compile(r"(\d{4})-?(\d{3}[\dX])")
+
+
+def canonical_issn(value):
+    """`01406736`, `0140–6736` (an en dash) or `1474-547x` -> `0140-6736` / `1474-547X`, the form records store;
+    None when the value isn't ISSN-shaped. Link resolvers and OpenURL send ISSNs without the hyphen, and every ISSN
+    filter answered 0 for that form (oxjob #3042)."""
+    m = _ISSN_RE.fullmatch(_ISSN_DASHES.sub("-", value.strip().upper()))
+    return f"{m.group(1)}-{m.group(2)}" if m else None
+
+
 def normalize_issn(issn):
     if not issn:
         return None
     issn = issn.strip().lower()
+    canonical = canonical_issn(re.sub(r"^issn(_l)?:", "", issn))  # also without the hyphen (oxjob #3042)
+    if canonical:
+        return canonical.lower()
     p = re.compile(r"[\dx]{4}-[\dx]{4}")
     matches = re.findall(p, issn)
     if len(matches) == 0:

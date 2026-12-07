@@ -1450,7 +1450,10 @@ class TermField(Field):
         neg = ""
         if value.startswith("!"):
             neg, value = "!", value[1:]
-        if self.param in ("topics.id", "topic_share.id") and value != "null":
+        if self._is_issn_param():
+            from ids.utils import canonical_issn
+            value = canonical_issn(value) or value
+        elif self.param in ("topics.id", "topic_share.id") and value != "null":
             value = self._topic_id_url(value)
         elif self.param == "sustainable_development_goals.id":
             value = self._normalize_sdg_value(value)
@@ -1504,6 +1507,11 @@ class TermField(Field):
             value = self._strip_openalex_prefix(value, "licenses/")
         return neg + value
 
+    def _is_issn_param(self):
+        """Sources' issn and issn_l, works' primary_location / locations / best_oa_location .source.issn: each value
+        is read in the stored form, so 01406736 and 0140–6736 find what 0140-6736 finds (oxjob #3042)."""
+        return self.param.rsplit(".", 1)[-1] in ("issn", "issn_l")
+
     def _get_formatted_value(self):
         """
         Get the formatted value for a single term, handling all the special cases.
@@ -1532,7 +1540,10 @@ class TermField(Field):
         # Apply the same transformations as in build_query. Each strips a LEADING
         # https://openalex.org/ + entity prefix (via _strip_openalex_prefix) so the
         # canonical id copied off an entity page round-trips as a filter value (#275).
-        if self.param == "sustainable_development_goals.id":
+        if self._is_issn_param():
+            from ids.utils import canonical_issn
+            return canonical_issn(self.value) or self.value
+        elif self.param == "sustainable_development_goals.id":
             return self._normalize_sdg_value(self.value)
         elif self.param in self.FULL_URL_VOCAB_SEGMENTS:
             return self._expand_vocab_id(self.value, self.FULL_URL_VOCAB_SEGMENTS[self.param])

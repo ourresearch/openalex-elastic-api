@@ -112,7 +112,7 @@ def test_digits_other_than_0_to_9_on_a_count_name_the_fix_without_the_calendar()
 
 @pytest.mark.parametrize("value,query", [
     ("2020", {"term": {"publication_year": "2020"}}),
-    (" 2020", {"term": {"publication_year": " 2020"}}),
+    (" 2020", {"term": {"publication_year": "2020"}}),  # a stray space is not part of the value (oxjob #3042)
     ("+2020", {"term": {"publication_year": "+2020"}}),
     ("2016-2019", {"range": {"publication_year": {"gte": 2016.0, "lte": 2019.0}}}),
     ("!2020", {"bool": {"must_not": [{"term": {"publication_year": 2020.0}}]}}),
