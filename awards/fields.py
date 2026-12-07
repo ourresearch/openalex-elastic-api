@@ -13,6 +13,7 @@ from core.fields import (
     TextTermField,
     JoinField,
     annotate_entity_types,
+    ZeroWhenMissingRangeField,
 )
 from elasticsearch_dsl import Q
 
@@ -308,7 +309,8 @@ fields = [
               docstring="How a sub-award relates to this award: sub_award or component"),
     BooleanField(param="has_parent_award", custom_es_field="parent_awards_full.id",
                  docstring="Whether the award is part of, or re-granted from, another award (true when it lists any parent_awards)"),
-    RangeField(param="sub_awards_count", custom_es_field="sub_awards_count",
+    # stored only on some awards (4.0M served 0 had none, so sub_awards_count:0 missed them; oxjob #3042)
+    ZeroWhenMissingRangeField(param="sub_awards_count", custom_es_field="sub_awards_count",
                docstring="The number of awards that are part of, or re-granted from, this award"),
     # Funding-flows release (walden Nightly Grants, oxjob #1570): USD amount, where the money lands, research flag.
     RangeField(param="amount_usd", custom_es_field="amount_usd",

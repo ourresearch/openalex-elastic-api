@@ -10,6 +10,7 @@ from core.fields import (
     TermField,
     annotate_entity_types,
     JoinField,
+    ZeroWhenMissingRangeField,
 )
 from core.alternate_names import ALTERNATE_NAMES
 
@@ -137,7 +138,8 @@ fields = [
     RangeField(param="summary_stats.h_index"),
     RangeField(param="summary_stats.i10_index"),
     RangeField(param="works_count"),
-    RangeField(param="awards_count", docstring="How many awards name the author as an investigator (oxjob #1847)"),
+    # stored only on authors an award names (23.7M authors served 0 had none, so awards_count:0 missed them; oxjob #3042)
+    ZeroWhenMissingRangeField(param="awards_count", docstring="How many awards name the author as an investigator (oxjob #1847)"),
     SearchField(param="text.search", index="authors"),
     SearchField(param="default.search", index="authors", alternate_of="text.search"),
     SearchField(
