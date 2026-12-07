@@ -1584,6 +1584,7 @@
 "abstract.thai": "text",
 "abstract.thai_exact": "text",
 "abstract_inverted_index": "keyword",
+"alias_dois": "keyword",
 "alternate_titles": "text",
 "alternate_titles.autocomplete": "search_as_you_type",
 "alternate_titles.keyword": "keyword",

@@ -232,8 +232,10 @@ def works_id_get(id):
             abort(404)
         full_doi = f"https://doi.org/{clean_doi}"
         doi_as_typed = clean_doi
-        # a Lakebase miss (lag, error) still finds a DOI held on a location, as filter=doi: does (#1573, oxjob #2157)
-        s = _held_id_search(s, Q("term", ids__doi=full_doi), held_q=Q("term", locations_full__doi__lower=full_doi))
+        # a Lakebase miss (lag, error) still finds a DOI held on a location, as filter=doi: does (#1573, oxjob #2157),
+        # or a registry's alias DOI of the work's publication, which Lakebase doesn't hold (oxjob #2957)
+        s = _held_id_search(s, Q("term", ids__doi=full_doi),
+                            held_q=Q("term", locations_full__doi__lower=full_doi) | Q("term", alias_dois=full_doi))
         lakebase_lookup = ("ext_id", full_doi)
     else:
         abort(404)

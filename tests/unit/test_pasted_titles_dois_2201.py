@@ -261,7 +261,8 @@ def test_the_doi_filter_also_matches_without_trailing_punctuation(value):
 
 
 def test_the_doi_filter_without_trailing_punctuation_is_unchanged():
-    assert _filter_body("doi", "10.1038/nature12373").count("nature12373") == 3  # short, full, a location's
+    # short, full, a location's, an alias (oxjob #2957)
+    assert _filter_body("doi", "10.1038/nature12373").count("nature12373") == 4
 
 
 def test_the_doi_or_list_also_matches_without_trailing_punctuation():

@@ -1357,6 +1357,7 @@ class TermField(Field):
             terms_query = Q("terms", **kwargs)
             if self.alias == "ids.doi":  # works: any location's DOI, not just the work's own (oxjob #1573)
                 terms_query |= Q("terms", locations_full__doi__lower=formatted_values)
+                terms_query |= Q("terms", alias_dois=formatted_values)  # and a registry's alias DOI (oxjob #2957)
 
         # Combine the literal-value terms clause with the null/missing clause.
         if terms_query is not None and null_query is not None:
@@ -1957,6 +1958,10 @@ class TermField(Field):
             one = Q("term", **{self.es_field(): full_doi}) | Q("term", **{self.es_field(): short_doi})
             if self.alias == "ids.doi":  # works also match any location's DOI (the full URL form, oxjob #1573)
                 one |= Q("term", locations_full__doi__lower=full_doi)
+                # and an alias DOI: another language version or format the registry gave the work's publication its
+                # own DOI for (the EU Publications Office), stored on the work in the internal field alias_dois as a
+                # full lowercase URL (walden sync_works, oxjob #2957)
+                one |= Q("term", alias_dois=full_doi)
             q = one if q is None else q | one
         return q
 
