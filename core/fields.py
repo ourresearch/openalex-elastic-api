@@ -471,6 +471,27 @@ def oa_version_query(param):
              must_not=[Q("term", **{param: False})])
 
 
+# `authorships.author.id:null` finds works with at least one authorship that has no author ID, as the docs say and as
+# every other value filter on an authorship sub-field reads ("some authorship has it"). authorships_full is a plain
+# object array in Elasticsearch, not nested, so "no author.id exists" meant NO authorship has an ID: it missed an
+# unassigned author beside assigned co-authors (24.3M core works) and took in works with no authorships at all (28.6M)
+# (oxjob #2936). sync_works writes the answer per work as an internal boolean, has_null_author_id (never served). A doc
+# indexed before that carries no answer; for it, "no authorship has an ID, and there is one" is right except for the
+# mixed works, and #2936 stamped every one of those. A stored false always wins. `:!null` is the negation: no
+# authorship lacks an ID (a work with no authorships included). Same speed as the old exists query (~520 ms core).
+# shortcut: once every doc carries the boolean (the next index rebuild), the term on it alone is enough.
+NULL_AUTHOR_ID_PARAMS = ("authorships.author.id", "author.id")
+
+
+def null_author_id_query():
+    """`authorships.author.id:null`: some authorship has no author ID."""
+    return Q("bool", should=[
+        Q("term", has_null_author_id=True),
+        Q("bool", must_not=[Q("exists", field="authorships_full.author.id"), Q("term", has_null_author_id=False)],
+          filter=[Q("range", authors_count={"gt": 0})]),
+    ], minimum_should_match=1)
+
+
 class BooleanField(Field):
     field_type = "boolean"
     operators = ["eq", "null"]
@@ -713,6 +734,9 @@ class OpenAlexIDField(Field):
                 self.validate(self.value)
                 q = self._id_query(field_name, self.value)
             return q
+        elif self.param in NULL_AUTHOR_ID_PARAMS and self.value in ("null", "!null"):
+            q = null_author_id_query()
+            return q if self.value == "null" else ~q
         elif self.value == "null" and self.param not in ["repository", "journal"]:
             field_name = self.es_field()
             field_name = field_name.replace("__", ".")

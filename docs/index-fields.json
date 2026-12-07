@@ -1878,6 +1878,7 @@
 "has_content.grobid_xml": "boolean",
 "has_content.pdf": "boolean",
 "has_fulltext": "boolean",
+"has_null_author_id": "boolean",
 "has_oa_accepted_or_published_version": "boolean",
 "has_oa_submitted_version": "boolean",
 "id": "keyword",
