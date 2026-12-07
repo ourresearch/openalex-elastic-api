@@ -156,6 +156,19 @@ class AmountByYearSchema(Schema):
         ordered = True
 
 
+class ProposalSchema(Schema):
+    """Where the proposal that won the award can be read (oxjob #2933): one entry of walden Nightly Grants' reviewed crosswalk.
+    url is the document; work_id its OpenAlex work when it has a DOI, else null; source is ogrants, datacite_proposal or curated;
+    asserted_by is reviewer or curator."""
+    url = fields.Str(default=None)
+    work_id = fields.Str(default=None)
+    source = fields.Str(default=None)
+    asserted_by = fields.Str(default=None)
+
+    class Meta:
+        ordered = True
+
+
 # An NIH project's old year-specific numbers (oxjob #2326, IAMHRF ask 3): walden Nightly Grants' alternate_funder_award_ids. The
 # name is this constant only (the schema declares it through the class namespace, and the funder_award_id filter reads it), so a
 # rename is this one line plus a re-render of docs/properties-snapshot.json and docs/index-fields.json.
@@ -206,6 +219,9 @@ class AwardsSchema(Schema):
     # URLs and identifiers
     landing_page_url = fields.Str(default=None)
     doi = DoiUrl(default=None)
+    # Where the funded proposal can be read (oxjob #2933): ~150 awards, from a reviewed crosswalk; [] for every other award, and
+    # until Nightly Grants re-sends the award. The has_proposal filter is true when the list is not empty.
+    proposals = fields.List(fields.Nested(ProposalSchema), dump_default=list)
 
     provenance = fields.Str(default=None)
     

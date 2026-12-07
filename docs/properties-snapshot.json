@@ -1,8 +1,8 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "7f61977388207232c3b57a07fe8d1a9aa8a07c5f09e3b21cd79bf0461cfb95f3",
-    "property_count": 1052,
+    "fingerprint": "aad8b559194dae0f2f3d53a41a17679b11a10fd7d309efcd82029173e97f6a29",
+    "property_count": 1054,
     "version": "25.1.0"
   },
   "properties": {
@@ -2315,6 +2315,27 @@
         "supported_by": [],
         "type": "boolean"
       },
+      "has_proposal": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "has proposal",
+        "entity_type": null,
+        "name": "has_proposal",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
       "has_recipient_country": {
         "actions": [
           "filter",
@@ -3016,6 +3037,22 @@
           "gui"
         ],
         "type": "string"
+      },
+      "proposals": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "proposals",
+        "entity_type": null,
+        "name": "proposals",
+        "operators": [],
+        "supported_by": [],
+        "type": null
       },
       "provenance": {
         "actions": [

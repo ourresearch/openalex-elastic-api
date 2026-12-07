@@ -349,6 +349,8 @@ fields = [
               docstring="How a sub-award relates to this award: sub_award or component"),
     BooleanField(param="has_parent_award", custom_es_field="parent_awards_full.id",
                  docstring="Whether the award is part of, or re-granted from, another award (true when it lists any parent_awards)"),
+    BooleanField(param="has_proposal", custom_es_field="proposals.url",   # oxjob #2933
+                 docstring="Whether the proposal that won the award can be read (true when it lists any proposals)"),
     # stored only on some awards (4.0M served 0 had none, so sub_awards_count:0 missed them; oxjob #3042)
     ZeroWhenMissingRangeField(param="sub_awards_count", custom_es_field="sub_awards_count",
                docstring="The number of awards that are part of, or re-granted from, this award"),
