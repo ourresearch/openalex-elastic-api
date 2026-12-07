@@ -38,7 +38,7 @@ from core.shared_view import (
     set_source,
 )
 from core.utils import get_data_version_connection, map_filter_params, map_sort_params
-from core.default_view import (HIDE_PIECES_FILTER, HIDE_PULLED_FILTER, include_parts_requested,
+from core.default_view import (HIDE_PIECES_FILTER, HIDE_PULLED_FILTER, include_parts_param,
                                include_pulled_param, lifts_hiding, names_ids, not_pulled_query, pulled_hidden,
                                visible_works_query)
 from core.validate import validate_sample_view, xpac_controls
@@ -1421,8 +1421,9 @@ def _oqo_columns(filter_rows):
 
 def _hides_pieces(oqo, connection, works_filters=True):
     """Whether this execution leaves out pieces of other works (core/default_view.py, oxjob #2065):
-    the core corpus does, unless the request says include_parts=true or a filter on a parent-child
-    column, at any depth, asks for them. Mirrors works/views.py. `works_filters=False`: the filters
+    the core corpus does, unless the request says include_parts=true, a filter on a parent-child
+    column, at any depth, asks for them, or the query looks works up by identifier (oxjob #2724; not
+    when include_parts is given as false). Mirrors works/views.py. `works_filters=False`: the filters
     are another entity's (a walk back to works from institutions, whose own `lineage` is not the
     works column), so none lifts it; include_parts=true still does.
 
@@ -1431,7 +1432,10 @@ def _hides_pieces(oqo, connection, works_filters=True):
     include_pulled the same way; a first-class OQO field for both can follow)."""
     if _effective_corpus(oqo, connection) != "core":
         return False
-    if include_parts_requested(request.args):
+    asked = include_parts_param(request.args)
+    if asked:
+        return False
+    if works_filters and asked is None and _names_works_by_id(oqo.filter_rows):
         return False
     return not (works_filters and lifts_hiding(_oqo_columns(oqo.filter_rows)))
 

@@ -429,11 +429,12 @@ _f("paratext", "is_paratext", "bool")
 # oxjob #2064: the work's type is traditional (core/work_type_classes.py)
 _f("traditional scholarly work", "is_traditional", "bool")
 # oxjob #2065: parent and child works. "parent work" is a work id (lists a book's chapters);
-# the relationship is a closed vocabulary of bare keys (volume, component, data-series, part),
+# the link type is a closed vocabulary of bare keys (subwork, component, data-series; oxjob #2724),
 # like "study design". Input aliases live in the registry (core/display_names.py).
 _f("parent work", "parent_works.id", "id")
 _f("relationship to parent work", "parent_works.relationship", "enum")
-# oxjob #2481: the new name of the relationship (the link-types vocabulary); both words parse until the cutover
+# oxjob #2481: the new name of the relationship (the link-types vocabulary); the old word reads the same
+# until 1 March 2027
 _f("link type to parent work", "parent_works.link_type", "enum")
 _f("has parent work", "has_parent_work", "bool")
 # No curated row for works `lineage` ("work lineage" in the registry): a curated row names its

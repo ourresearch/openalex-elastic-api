@@ -1,5 +1,5 @@
 """Filters for /link-types: the kinds of link between two works (citation, review, and the part-of kinds of
-parent_works). The new name of /relationships, the same vocabulary (oxjob #2481); both answer until the cutover."""
+parent_works: subwork, component, data-series). The new name of /relationships, which redirects here (oxjob #2481)."""
 from core.fields import (
     CollectionField,
     DateField,

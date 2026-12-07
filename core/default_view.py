@@ -1,33 +1,41 @@
-"""The works default view leaves out pieces of other works (oxjob #2065, step 2; Jason, 7 Nov 2026).
+"""The works default view leaves out pieces of other works (oxjob #2065; by link type from 7 Dec 2026, oxjob #2724).
 
-A work that has a parent and is not a traditional scholarly work (book front matter, an
-encyclopedia entry, a figure, a file, one record of a data series) is hidden by default:
+A work whose parent links are only components or data-series records (a figure, a table, a supplement, a data file,
+a page, front matter, one record of a data series) is hidden by default:
 
-    hidden = has_parent_work:true AND is_traditional:false
+    hidden = a parent link of type component or data-series, AND no parent link of type subwork
 
-Nothing else decides it: not the relationship, not whether the work has children, not citations.
-There is no public word, field or filter for "hidden": `corpus=all` minus
-`has_parent_work:true,is_traditional:false` reproduces it.
+A subwork (a chapter in an edited book, a paper in a proceedings volume, an article in an issue, a signed
+encyclopedia entry) is a work in its own right and shows, whatever else it links to. Nothing else decides it: not
+the work's type, not whether it has children, not citations. The link types are core/parent_link_types.py. There is
+no public word, field or filter for "hidden": `corpus=all` minus
+`parent_works.link_type:component|data-series,parent_works.link_type:!subwork` reproduces it. (Until 7 December 2026
+the rule was by type: has_parent_work:true AND is_traditional:false.)
 
-The query reads ONE internal boolean in the works index, HIDDEN_PIECE_FIELD, which walden's
-sync_works writes: true exactly when the work has a parent and its type is not traditional, absent
-or false otherwise (a doc without the field is not hidden). Reading the two public filters on
-every works query cost about 100 ms on a whole-corpus count (measured 13 Nov 2026 on a 26M-work
-stand-in field); one term costs nothing measurable. The boolean is a fold of the public rule,
-not a second rule: `hidden_by_public_filters_query` is that rule, a unit test states the
-equivalence, and scripts/check_default_view_fold.py compares the two counts on the live index
-(run it after a backfill and whenever TRADITIONAL_TYPES changes).
+The query reads ONE internal boolean in the works index, HIDDEN_PIECE_FIELD, which walden's sync_works writes: true
+exactly when the work has a component or data-series parent link and no subwork link, absent or false otherwise (a doc
+without the field is not hidden). Reading the public filters on every works query cost about 100 ms on a whole-corpus
+count (measured 13 Nov 2026 on a 26M-work stand-in field); one term costs nothing measurable. The boolean is a fold of
+the public rule, not a second rule: `hidden_by_public_filters_query` is that rule, a unit test states the equivalence,
+and scripts/check_default_view_fold.py compares the two counts on the live index (run it after a re-sync and whenever
+the rule changes).
 
-The switch is `include_parts=true` (Jason, 15 Nov 2026, decision 4a in plans/retractions.md: one
-parameter per kind of work the default leaves out, tied to a use case; `include_pulled` is the
-second, at the end of this module). It brings the pieces back and changes nothing else: the corpus stays whatever it was.
-Every door that applies the rule reads it: /works (list, search, group_by), /v2/works,
-/works/filters, /works/stats, /autocomplete and the OQO executor (query_translation/execution.py).
+The switch is `include_parts=true` (decision 4a in plans/retractions.md: one parameter per kind of work the default
+leaves out, tied to a use case; `include_pulled` is the second, at the end of this module). It brings back every part
+the default leaves out, components and data-series records alike; a name for one link type (`include_components`)
+would read as leaving the data-series records out, so it is not a parameter (oxjob #2724). It brings the pieces back
+and changes nothing else: the corpus stays whatever it was. Every door that applies the rule reads both spellings:
+/works (list, search, group_by), /v2/works, /works/filters, /works/stats, /autocomplete and the OQO executor
+(query_translation/execution.py).
+
+Two kinds of filter bring the pieces back too. A filter on a parent-child column (PIECE_FILTER_KEYS) asks about them.
+A filter that looks works up by identifier (`doi:X`, `ids.openalex:W1|W2`; names_works_by_id below) finds the works it
+names whatever the default view hides, as it does for pulled works, unless include_parts is given as false.
 
 Until #2264 moves the corpus to the expansion alone, the rule still rides with the core corpus as
 well: `corpus=core` (the /works default) leaves hidden pieces out; `corpus=all` and
-`corpus=expansion` don't apply it. A filter on a parent-child column brings the pieces back and
-leaves the corpus as it is. /works/W... is never filtered.
+`corpus=expansion` don't apply it. A filter that brings the pieces back leaves the corpus as it is.
+/works/W... is never filtered.
 """
 import re
 
@@ -39,6 +47,9 @@ from core.exceptions import APIQueryParamsError
 
 # The switch that brings the pieces back, in both spellings the other parameters take.
 PARTS_PARAMS = ("include_parts", "include-parts")
+
+PARTS_WHAT = ("include_parts=true brings back parts of other works (components such as figures, data files and book "
+              "front matter, and single records of a data series) that the default view leaves out.")
 
 
 def _flag_value(value, name, what):
@@ -52,16 +63,17 @@ def _flag_value(value, name, what):
 
 
 def parts_flag_value(value, name="include_parts"):
-    """True or False for an include_parts value, in any case; a JSON 400 for anything else."""
-    return _flag_value(value, name, "include_parts=true brings back pieces of other works (figures, book front "
-                                    "matter, single records of a data series) that the default view leaves out.")
+    """True or False for an include_parts value, in any case; a JSON 400 naming the spelling given for anything
+    else."""
+    return _flag_value(value, name, PARTS_WHAT)
 
 
-def include_parts_requested(args):
-    """True when request args ask for pieces of other works. Every value given is checked, so
-    include_parts=banana answers a 400 even beside include-parts=true."""
+def include_parts_param(args):
+    """The request's include_parts (either spelling) as True or False, or None when it gives none. Every value given
+    is checked, so include_parts=banana answers a 400 even beside include-parts=true."""
     flags = [parts_flag_value(args.get(name), name) for name in PARTS_PARAMS if args.get(name) is not None]
-    return any(flags)
+    return any(flags) if flags else None
+
 
 # Filters that ask about parents and children: any of them lifts the rule. Matched as WHOLE keys.
 # A substring test (as `'is_xpac:' in filter` is) would also fire on
@@ -89,15 +101,22 @@ def visible_works_query():
     return Q("bool", must_not=[Q("term", **{HIDDEN_PIECE_FIELD: True})])
 
 
-def hidden_by_public_filters_query():
-    """The hidden set as the public rule states it: has_parent_work:true AND is_traditional:false,
-    from those two filters' own queries. HIDDEN_PIECE_FIELD must be true on exactly these works
-    (tests/unit/test_default_view.py; scripts/check_default_view_fold.py checks the live index)."""
-    from works.fields import fields_dict  # here: works.fields imports core at load time
+# The hidden set in public filters (oxjob #2724): a component or data-series parent link, and no subwork link.
+HIDDEN_BY_PUBLIC_FILTERS = [{"parent_works.link_type": "component|data-series"}, {"parent_works.link_type": "!subwork"}]
 
-    has_parent = fields_dict["has_parent_work"].query_for("true")
-    not_traditional = fields_dict["is_traditional"].query_for("false")
-    return Q("bool", filter=[has_parent, not_traditional])
+
+def hidden_by_public_filters_query():
+    """The hidden set as the public rule states it, from the parent_works.link_type filter's own queries:
+    parent_works.link_type:component|data-series AND parent_works.link_type:!subwork. HIDDEN_PIECE_FIELD must be true
+    on exactly these works (tests/unit/test_default_view.py; scripts/check_default_view_fold.py checks the live
+    index)."""
+    from elasticsearch_dsl import Search
+
+    from core.filter import filter_records  # here: core.filter and works.fields import core at load time
+    from works.fields import fields_dict
+
+    clauses = filter_records(fields_dict, HIDDEN_BY_PUBLIC_FILTERS, Search()).to_dict()["query"]["bool"]["filter"]
+    return Q("bool", filter=[Q(clause) for clause in clauses])
 
 
 def _names_any(keys, key_set):
@@ -137,21 +156,34 @@ def _names_expansion(filter_params):
     return any(v in ("true", "!false") for v in values)
 
 
-def hides_pieces(corpus, include_xpac, filter_params, include_parts=False):
+def shows_pieces(include_parts, filter_params):
+    """Whether a works request's own words bring hidden pieces back, whatever its corpus: include_parts=true, a
+    filter on a parent-child column, or a filter that looks works up by identifier (names_works_by_id) unless
+    include_parts is given as false.
+
+        include_parts: include_parts_param(args): True, False, or None when not given
+        filter_params: the request's parsed filter list
+    """
+    if include_parts:
+        return True
+    if include_parts is None and names_works_by_id(filter_params):
+        return True
+    return lifts_hiding(filter_keys(filter_params))
+
+
+def hides_pieces(corpus, include_xpac, filter_params, include_parts=None):
     """Whether a works request leaves hidden pieces out.
 
         corpus: the `corpus=` value, or None when absent
         include_xpac: the legacy flag is true (it means corpus=all)
         filter_params: the request's parsed filter list
-        include_parts: the request says include_parts=true
+        include_parts: include_parts_param(args): True, False, or None when not given
     """
-    if include_parts:
+    if shows_pieces(include_parts, filter_params):
         return False
     if corpus is not None:
-        core = corpus.strip().lower() == "core"
-    else:
-        core = not include_xpac and not _names_expansion(filter_params)
-    return core and not lifts_hiding(filter_keys(filter_params))
+        return corpus.strip().lower() == "core"
+    return not include_xpac and not _names_expansion(filter_params)
 
 
 # ── Pulled works (oxjob #2264) ────────────────────────────────────────────────────────────────────
@@ -208,8 +240,9 @@ def names_pulled(keys):
 
 # A lookup by ID or DOI always answers (rule 2 above), and a filter on an identifier is a lookup: `doi:X`,
 # `ids.openalex:W1|W2`, `pmid:N`. Such a filter brings the pulled works it names back, with no redirect, as /works/W...
-# does. It fails closed: every |-separated value must look like that identifier (a whitelist of shapes, not a
-# blacklist of sentinels), so `doi:!X`, `doi:null`, a quoted or padded value, a range or a wildcard keeps the hiding.
+# does, and the hidden pieces it names too (shows_pieces above, oxjob #2724). It fails closed: every |-separated value
+# must look like that identifier (a whitelist of shapes, not a blacklist of sentinels), so `doi:!X`, `doi:null`, a
+# quoted or padded value, a range or a wildcard keeps the hiding.
 # Filter clauses are ANDed, so one such clause bounds the result to works it names. A prefix (`doi_starts_with`) is a
 # search, not a lookup.
 _ID_SHAPES = {

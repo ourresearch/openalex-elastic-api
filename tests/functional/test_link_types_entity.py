@@ -1,5 +1,7 @@
-"""link-types entity wiring (oxjob #2481): the new name of /relationships, the same vocabulary (citation, review and
-the four part-of kinds, translation from oxjob #2536, summary from oxjob #2535), ids https://openalex.org/link-types/<slug>. Both entities answer until the cutover.
+"""link-types entity wiring (oxjob #2481): the new name of /relationships, the same vocabulary (citation, review, the
+part-of kinds subwork, component and data-series from oxjob #2724, translation from oxjob #2536, summary from oxjob
+#2535, the pull notices), ids https://openalex.org/link-types/<slug>. /relationships answers a 301 here from 7 Dec 2026;
+a lookup takes the old id forms too.
 Uses the tests/conftest `client` fixture; ES is never reached (walden builds link-types-v1).
 
     PYTHONPATH=. venv/bin/python -m pytest tests/functional/test_link_types_entity.py -q
@@ -11,8 +13,8 @@ import ids.views
 from link_types.schemas import LinkTypesSchema
 from relationships.schemas import RelationshipsSchema
 
-VALUES = [("citation", "Citation"), ("volume", "Volume"), ("component", "Component"),
-          ("data-series", "Data series"), ("part", "Part"), ("review", "Review"),
+VALUES = [("citation", "Citation"), ("subwork", "Subwork"), ("component", "Component"),
+          ("data-series", "Data series"), ("review", "Review"),
           ("translation", "Translation"), ("summary", "Summary"),
           ("retraction", "Retraction"), ("withdrawal", "Withdrawal"), ("removal", "Removal")]
 
@@ -46,22 +48,36 @@ def test_single_record_lookup_uses_the_link_types_path_segment(client, monkeypat
     assert queries == [{"term": {"id.lower": "https://openalex.org/link-types/review"}}]
 
 
-def test_relationships_single_lookup_is_unchanged(client, monkeypatch):
+@pytest.mark.parametrize("path", ["/link-types/relationships/review", "/link-types/link-types/review",
+                                  "/link-types/https://openalex.org/relationships/review",
+                                  "/link-types/https://openalex.org/link-types/Review",
+                                  "/entities/link-types/relationships/review"])
+def test_a_lookup_takes_every_id_form_the_old_name_included(client, monkeypatch, path):
     _FakeSearch.calls = []
     monkeypatch.setattr(ids.views, "Search", _FakeSearch)
-    client.get("/relationships/review")
-    assert _FakeSearch.calls[-1] == ("work-relationships-v1",
-                                     [{"term": {"id.lower": "https://openalex.org/relationships/review"}}])
+    client.get(path)
+    assert _FakeSearch.calls[-1] == ("link-types-v1",
+                                     [{"term": {"id.lower": "https://openalex.org/link-types/review"}}])
 
 
-def test_config_routes_serve_the_same_nine_values_under_each_name(client):
+@pytest.mark.parametrize("path,location", [
+    ("/https://openalex.org/relationships/review", "/link-types/review"),
+    ("/https://openalex.org/link-types/review?select=id", "/link-types/review?select=id"),
+    ("/relationships/review", "/link-types/review"),
+])
+def test_a_full_link_type_id_either_name_redirects_to_its_record(client, path, location):
+    r = client.get(path)
+    assert r.status_code == 301
+    assert r.headers["Location"] == location
+
+
+def test_config_serves_the_values_and_the_old_route_redirects(client):
     lt = client.get("/link-types/config")
-    rel = client.get("/relationships/config")
-    assert lt.status_code == rel.status_code == 200
+    assert lt.status_code == 200
     assert [(v["id"], v["display_name"]) for v in lt.get_json()["values"]] == [
         (f"link-types/{key}", name) for key, name in VALUES]
-    assert [(v["id"], v["display_name"]) for v in rel.get_json()["values"]] == [
-        (f"relationships/{key}", name) for key, name in VALUES]
+    rel = client.get("/relationships/config")
+    assert (rel.status_code, rel.headers["Location"]) == (301, "/link-types/config")
 
 
 @pytest.mark.parametrize("path", ["/link-types/valid_fields", "/link-types/filters_docstrings"])

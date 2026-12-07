@@ -485,7 +485,7 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         # "work lineage", not "lineage": the institution and publisher lineage columns keep theirs.
         'parent_works.id': {"display_name": 'parent work', "aliases": ['parent works', 'parent_works', 'part of']},
         'parent_works.relationship': {"display_name": 'relationship to parent work', "aliases": ['parent work relationship', 'relationship']},
-        # oxjob #2481: the new name of parent_works.relationship (both parse until the cutover)
+        # oxjob #2481: the new name of parent_works.relationship (the old name reads the same until 1 March 2027)
         'parent_works.link_type': {"display_name": 'link type to parent work', "aliases": ['parent work link type', 'link type']},
         'has_parent_work': {"display_name": 'has parent work'},
         'lineage': {"display_name": 'work lineage'},

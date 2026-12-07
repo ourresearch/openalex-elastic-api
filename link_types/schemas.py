@@ -11,8 +11,8 @@ from relationships.schemas import LinkStandardTermSchema
 
 
 class LinkTypesSchema(Schema):
-    """One kind of link between two works (oxjob #2481): citation, review, or a part-of kind (volume, component,
-    data-series, part). The /relationships record under its new name: same fields, ids
+    """One kind of link between two works (oxjob #2481): citation, review, a pull notice, or a part-of kind (subwork,
+    component, data-series; oxjob #2724). The /relationships record under its new name: same fields, ids
     https://openalex.org/link-types/<slug>. `works_count` = works that carry a link of this kind."""
 
     id = fields.Str()

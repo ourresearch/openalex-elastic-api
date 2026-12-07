@@ -1,13 +1,14 @@
-"""Does the works index's internal boolean still equal the public rule? (oxjob #2065)
+"""Does the works index's internal boolean still equal the public rule? (oxjob #2065; the rule by link type, #2724)
 
 The default works view hides `is_non_traditional_child: true` (core/default_view.py), which walden's
 sync_works writes. It must be true on exactly the works the public rule names:
 
-    has_parent_work:true AND is_traditional:false
+    parent_works.link_type:component|data-series AND parent_works.link_type:!subwork
 
 This compares the two counts on the live index, and counts the works where they disagree each way.
-They drift when TRADITIONAL_TYPES (core/work_type_classes.py) changes without a re-sync, or when a
-sync writes one side without the other. Read-only: three counts on the works index.
+They drift when the rule changes on one side without the other (walden's openalex.common.is_hidden_work and
+core/default_view.py), or when a sync writes one side without the other. Read-only: four counts on the works
+index.
 
     source ~/.zshenv && PYTHONPATH=. venv/bin/python scripts/check_default_view_fold.py
 
@@ -35,7 +36,7 @@ def main():
     boolean_only = count({"bool": {"filter": [boolean], "must_not": [public]}})
     public_only = count({"bool": {"filter": [public], "must_not": [boolean]}})
     print(f"{HIDDEN_PIECE_FIELD}:true                               {n_boolean:>12,}")
-    print(f"has_parent_work:true AND is_traditional:false (public)  {n_public:>12,}")
+    print(f"component|data-series link AND no subwork link (public)  {n_public:>12,}")
     print(f"boolean true, public rule false (hidden, should show)   {boolean_only:>12,}")
     print(f"public rule true, boolean not true (should be hidden)   {public_only:>12,}")
     ok = n_boolean == n_public and boolean_only == 0 and public_only == 0

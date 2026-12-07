@@ -15,8 +15,9 @@ from link_types.fields import fields_dict
 from link_types.schemas import LinkTypesSchema, MessageSchema
 from settings import LINK_TYPES_INDEX
 
-# oxjob #2481: the kinds of link between two works (citation, review, volume, component, data-series, part), the new
-# name of /relationships. Both answer until the cutover; walden writes the same records to both indexes.
+# oxjob #2481: the kinds of link between two works (citation, review, the pull notices, and the part-of kinds
+# subwork, component and data-series: oxjob #2724), the new name of /relationships, which redirects here
+# (relationships/views.py).
 blueprint = Blueprint("link_types", __name__)
 
 
