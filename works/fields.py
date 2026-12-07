@@ -25,6 +25,13 @@ PULL_NOTICE_WORKS_DOCS = "https://help.openalex.org/data/works/attributes/#pull_
 VOLUME_RETIRED = ("volume was retired on 14 November 2026: a work's book is now one of its parent_works. "
                   "Use parent_works.id (the same work id), e.g. filter=parent_works.id:W123")
 
+# Filters on data no work stores: each answered 0 for every value, so they answer a 400 that says so (oxjob #3042).
+APC_PROVENANCE_REFUSAL = ("works don't record where an APC figure came from (the field is empty on every work). "
+                          "apc_list and apc_paid hold value, currency and value_usd.")
+INSTITUTION_ASSERTIONS_REFUSAL = ("works don't carry institution assertions (the field is empty on every work). For "
+                                  "a work's institutions use authorships.institutions.id, .ror, .country_code, "
+                                  ".type or .lineage.")
+
 # shared docstrings for when multiple fields share the same docstring (such as aliases)
 DOCSTRINGS = {
     "is_global_south": "The work has affiliated institutions located in the Global South. The Global South is a term used to identify regions within Latin America, Asia, Africa, and Oceania.",
@@ -191,6 +198,7 @@ fields = [
         param="has_embeddings",
         custom_es_field="vector_embedding",
         sortable=False,
+        filter_refusal="no work in this index carries an embedding (the field is empty on every work).",  # oxjob #3042
     ),
     BooleanField(
         param="has_fulltext",
@@ -579,7 +587,7 @@ fields = [
         docstring="Concepts are abstract ideas that the work is about",
         documentation_link="https://developers.openalex.org/api-reference/concepts",
     ),
-    OpenAlexIDField(param="datasets"),
+    OpenAlexIDField(param="datasets", filter_refusal="works don't list datasets (the field is empty on every work)."),  # oxjob #3042
     OpenAlexIDField(
         param="funders.id",
         docstring="The funders listed in the work's grants",
@@ -589,8 +597,8 @@ fields = [
         docstring="The OpenAlex ID for a work",
         documentation_link="https://developers.openalex.org/guides/get",
     ),
-    OpenAlexIDField(param="institution_assertions.id"),
-    OpenAlexIDField(param="institution_assertions.lineage"),
+    OpenAlexIDField(param="institution_assertions.id", filter_refusal=INSTITUTION_ASSERTIONS_REFUSAL),
+    OpenAlexIDField(param="institution_assertions.lineage", filter_refusal=INSTITUTION_ASSERTIONS_REFUSAL),
     OpenAlexIDField(
         param="institution.id",
         alias="authorships_full.institutions.id",
@@ -732,7 +740,9 @@ fields = [
         param="cited_by_percentile_year.max",
         docstring="The maximum percentile rank for this work's citation count, compared to other works published in the same year",
     ),
-    RangeField(param="concepts_count"),
+    RangeField(param="concepts_count",  # oxjob #3042: every value answered 0
+               filter_refusal="works don't store how many concepts they have. For works with a concept use "
+                              "concepts.id:!null; with none, concepts.id:null."),
     RangeField(
         param="countries_distinct_count",
         docstring="The number of distinct countries represented among the work's authors",
@@ -879,12 +889,13 @@ fields = [
         documentation_link="https://developers.openalex.org/guides/searching",
     ),
     TermField(param="apc_list.currency"),
-    TermField(param="apc_list.provenance"),
+    TermField(param="apc_list.provenance", filter_refusal=APC_PROVENANCE_REFUSAL),
     TermField(param="apc_paid.currency"),
     TermField(
         param="apc_paid.provenance",
         docstring="The source of our information about the work's APC. Works with OpenAPC data might have more accurate prices for APC paid.",
         documentation_link="https://developers.openalex.org/api-reference/works",
+        filter_refusal=APC_PROVENANCE_REFUSAL,
     ),
     OpenAlexURLTermField(  # I136199984 = its URL form (oxjob #2140)
         param="authorships.affiliations.institution_ids",
@@ -1008,7 +1019,9 @@ fields = [
         docstring="The work's arXiv ID, as https://arxiv.org/abs/<id> or the bare id (2305.18290, hep-th/9901001)",
         documentation_link="https://developers.openalex.org/api-reference/works",
     ),
-    TermField(param="fulltext_origin"),
+    TermField(param="fulltext_origin",  # oxjob #3042: every value answered 0
+              filter_refusal="works don't record where their full text came from (the field is empty on every "
+                             "work). For works with searchable full text use has_fulltext:true."),
     TermField(
         # oxjob #1709 (policy ruling D19, 30 Nov 2026): how much of publication_date the record states. ES holds day,
         # month or year on the house keyword + `.lower` mapping; a doc without it means we can't tell (null), which
@@ -1025,9 +1038,9 @@ fields = [
         param="indexed_in",
         docstring="The indexes that hold a record of the work (arxiv, crossref, datacite, doaj, pubmed). doaj is article level: DOAJ's article index holds a record of this work. Whether its journal is on DOAJ's journal list is a different filter, primary_location.source.is_in_doaj; a work in a DOAJ journal lacks doaj here when DOAJ holds no record of that article",
     ),
-    TermField(param="institution_assertions.country_code"),
-    TermField(param="institution_assertions.ror"),
-    TermField(param="institution_assertions.type"),
+    TermField(param="institution_assertions.country_code", filter_refusal=INSTITUTION_ASSERTIONS_REFUSAL),
+    TermField(param="institution_assertions.ror", filter_refusal=INSTITUTION_ASSERTIONS_REFUSAL),
+    TermField(param="institution_assertions.type", filter_refusal=INSTITUTION_ASSERTIONS_REFUSAL),
     TermField(
         param="institutions.country_code",
         alias="authorships_full.institutions.country_code",

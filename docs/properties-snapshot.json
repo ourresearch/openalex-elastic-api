@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "afe8eaf529937ef3da39c8bef306abc4ab2dc4200fa425e2d057d093a8ea659b",
-    "property_count": 1062,
-    "version": "24.15.0"
+    "fingerprint": "e9c164a83ee6c2f90b6fd7693b3f99dfa93e87760e260402d8b75f271152dcb3",
+    "property_count": 1051,
+    "version": "25.0.0"
   },
   "properties": {
     "author-types": {
@@ -17112,31 +17112,6 @@
         ],
         "type": "string"
       },
-      "apc_list.provenance": {
-        "actions": [
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "APC list provenance",
-        "entity_type": null,
-        "name": "apc_list.provenance",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [
-          "oxurl"
-        ],
-        "type": "string"
-      },
       "apc_list.value": {
         "actions": [
           "filter",
@@ -17219,31 +17194,6 @@
         "display_name": "APC paid currency",
         "entity_type": null,
         "name": "apc_paid.currency",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [
-          "oxurl"
-        ],
-        "type": "string"
-      },
-      "apc_paid.provenance": {
-        "actions": [
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "APC paid provenance",
-        "entity_type": null,
-        "name": "apc_paid.provenance",
         "operators": [
           "eq",
           "not",
@@ -18734,32 +18684,6 @@
         ],
         "type": "string"
       },
-      "concepts_count": {
-        "actions": [
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "concepts count",
-        "entity_type": null,
-        "name": "concepts_count",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or",
-          "range"
-        ],
-        "supported_by": [
-          "oxurl"
-        ],
-        "type": "number"
-      },
       "content_urls": {
         "actions": [
           "column"
@@ -18894,30 +18818,6 @@
           "oxurl"
         ],
         "type": "date"
-      },
-      "datasets": {
-        "actions": [
-          "column",
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "datasets",
-        "entity_type": null,
-        "name": "datasets",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "openalex_id"
       },
       "display_name": {
         "actions": [
@@ -19157,32 +19057,6 @@
         "supported_by": [],
         "type": "search"
       },
-      "fulltext_origin": {
-        "actions": [
-          "column",
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "fulltext origin",
-        "entity_type": null,
-        "name": "fulltext_origin",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [
-          "oxurl"
-        ],
-        "type": "string"
-      },
       "funders": {
         "actions": [
           "column"
@@ -19404,26 +19278,6 @@
         "supported_by": [
           "gui"
         ],
-        "type": "boolean"
-      },
-      "has_embeddings": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "has embeddings",
-        "entity_type": null,
-        "name": "has_embeddings",
-        "operators": [
-          "eq",
-          "null"
-        ],
-        "supported_by": [],
         "type": "boolean"
       },
       "has_fulltext": {
@@ -19885,121 +19739,6 @@
         "operators": [],
         "supported_by": [],
         "type": null
-      },
-      "institution_assertions.country_code": {
-        "actions": [
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "geo",
-        "display_name": "asserted institution country",
-        "entity_type": "countries",
-        "name": "institution_assertions.country_code",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "institution_assertions.id": {
-        "actions": [
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "asserted institution",
-        "entity_type": "institutions",
-        "name": "institution_assertions.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "openalex_id"
-      },
-      "institution_assertions.lineage": {
-        "actions": [
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "asserted institution lineage",
-        "entity_type": "institutions",
-        "name": "institution_assertions.lineage",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "openalex_id"
-      },
-      "institution_assertions.ror": {
-        "actions": [
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "asserted institution ROR",
-        "entity_type": null,
-        "name": "institution_assertions.ror",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "institution_assertions.type": {
-        "actions": [
-          "filter",
-          "group_by",
-          "sort"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "asserted institution type",
-        "entity_type": "institution-types",
-        "name": "institution_assertions.type",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
       },
       "institutions": {
         "actions": [

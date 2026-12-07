@@ -41,6 +41,12 @@ def test_the_refused_filters_are_the_ones_with_no_stored_value():
         ("works", "topics_count"),
         ("works", "type_crossref"),  # empty on every work since v2 (oxjob #1836)
         ("works", "volume.id"),  # retired: a work's book is one of its parent_works (oxjob #2065)
+        # empty on every work; each answered 0 for every value (oxjob #3042)
+        ("works", "concepts_count"), ("works", "fulltext_origin"), ("works", "apc_list.provenance"),
+        ("works", "apc_paid.provenance"), ("works", "datasets"), ("works", "has_embeddings"),
+        ("works", "institution_assertions.id"), ("works", "institution_assertions.lineage"),
+        ("works", "institution_assertions.country_code"), ("works", "institution_assertions.ror"),
+        ("works", "institution_assertions.type"),
         ("authors", "scopus"),
         ("institutions", "concept.id"), ("institutions", "concepts.id"), ("institutions", "x_concepts.id"),
         ("sources", "is_in_jstage"), ("sources", "is_in_jstage_since_year"),

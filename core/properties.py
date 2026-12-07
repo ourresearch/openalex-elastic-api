@@ -567,7 +567,12 @@ CAP_COLUMN = "column"
 # 24.15.0 (oxjob #2326, IAMHRF ask 3, Rohan Mantena 2026-12-04 11:2x PT, cos-1203 session (Rohan: 'why cant 1-3 go in now', items 1-3 = NIH per-year, summaries, old NIH numbers)): awards gain `alternate_funder_award_ids`, returned only (the
 # funder_award_id filter reads it): an NIH project's old year-specific numbers; [] for every other award. One property
 # added = MINOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "24.15.0"
+# 25.0.0 (oxjob #3042, 2026-12-07): 11 works filters on values no work stores leave the catalog and answer a JSON 400
+# (Field filter_refusal), as 19.0.0 did (oxjob #1901): concepts_count, fulltext_origin, apc_list.provenance,
+# apc_paid.provenance, datasets, has_embeddings and the five institution_assertions.* filters. No work stores them
+# (default and xpac corpora), so every positive value answered a silent 0; their null and negated forms matched every
+# work, and none was sent in a 7-day sample of API traffic. Removing a property is MAJOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "25.0.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │
