@@ -29,10 +29,11 @@ import hashlib
 import importlib
 import json
 import os
+import re
 from dataclasses import replace
 
 from core.display_names import resolve_display_name
-from core.fields import Property
+from core.fields import Property, SearchField
 from core.oxurl_documented import OXURL_DOCUMENTED_WORKS_COLUMNS
 from core.property_categories import resolve_category
 from core.validate import group_by_rejection
@@ -679,6 +680,8 @@ def _build_entity_properties(entity_type, module_name):
         fields_dict = {f.param: f for f in getattr(mod, "fields", [])}
     out = {}
     for param, field in fields_dict.items():
+        if isinstance(field, SearchField):
+            field.entity = entity_type   # its validate() refuses by entity (oxjob #2606)
         display_name, aliases = resolve_display_name(entity_type, param)
         category = resolve_category(entity_type, param)
         out[param] = replace(
@@ -850,6 +853,46 @@ _STEMLESS_SEARCH_COLUMNS = frozenset(
     for param, prop in props.items()
     if param.endswith(".search") and prop.alternate_of == param + ".exact"
 )
+
+
+# The entities whose search text is indexed without stemming: the lowercase or accent-
+# folding analyzers on every field their `.search` columns read (live mappings checked
+# 2026-12-06, oxjob #2606: sources-v4, institutions-v9, funders-v3, publishers-v6,
+# awards-v4, authors-v22, locations-v5). A wildcard there runs on the literal text, so it
+# is honest with no `.search.exact` sibling: OQL takes it and the echo keeps it. Every
+# other non-works entity indexes kstem text, where the stem can lose the typed prefix
+# (`studies*` never meets the indexed `study`), so both doors refuse a wildcard there.
+# A rebuild that adds stemming to one of these indexes must take it out of this set.
+UNSTEMMED_SEARCH_ENTITIES = frozenset({
+    "authors", "awards", "funders", "institutions", "locations", "publishers", "sources",
+})
+
+
+def search_is_unstemmed(entity_type, column_id) -> bool:
+    """True for a `.search` column of an entity whose search text has no stemming
+    (UNSTEMMED_SEARCH_ENTITIES), where a wildcard runs as typed."""
+    if not isinstance(column_id, str) or not column_id.endswith(".search"):
+        return False
+    key = resolve_entity_key(entity_type)
+    return key in UNSTEMMED_SEARCH_ENTITIES and column_id in ENTITY_PROPERTIES.get(key, {})
+
+
+# The one index named apart from its entity (settings.WORK_RELATIONSHIPS_INDEX).
+_INDEX_ENTITY_NAMES = {"work-relationships": "relationships"}
+
+
+def stemmed_search_entity(entity_or_index):
+    """The entity, given its name or its index's (`topics-v5`), when its search text is
+    stemmed with no exact (no-stem) variant, so a wildcard can't run honestly on it
+    (oxjob #2606); else None. Works has its own `.search.exact` routing (#364); a name
+    that isn't a registry entity is left alone."""
+    if not entity_or_index:
+        return None
+    name = re.sub(r"-v\d+$", "", entity_or_index.lower())
+    entity = resolve_entity_key(_INDEX_ENTITY_NAMES.get(name, name))
+    if entity == "works" or entity in UNSTEMMED_SEARCH_ENTITIES or entity not in ENTITY_PROPERTIES:
+        return None
+    return entity
 
 
 # ---------------------------------------------------------------------------

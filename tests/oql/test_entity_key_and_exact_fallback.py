@@ -81,11 +81,13 @@ def test_proximity_degrades_on_exactless_entity():
 
 
 def test_quoted_wildcard_rejected_on_exactless_entity():
+    # topics index stemmed names with no exact sibling (authors' names aren't
+    # stemmed, so a wildcard runs there: oxjob #2606)
     with pytest.raises(Exception) as exc:
-        L.parse('authors where name has ("ein*")')
+        L.parse('topics where name has ("neuro*")')
     # #800: the rejection names the COLUMN the user typed (not the entity),
     # and is the same terminal error whether the wildcard is quoted or not.
-    assert '"name" has no exact search variant on authors' in str(exc.value)
+    assert '"name" has no exact search variant on topics' in str(exc.value)
 
 
 def test_works_exact_path_unchanged():

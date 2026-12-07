@@ -832,15 +832,20 @@ def _is_entity_id(namespace: str, text: str) -> bool:
 # result-preserving), and left in place it would break a re-parse — `?`/`*` read
 # as bare wildcards (OQL_WILDCARD_NEEDS_EXACT), `|`/`()[]` etc. as structure.
 # Genuine wildcards live on the `.search.exact` column and are NOT routed here.
-_STEMMED_DROP_CHARS_RE = re.compile(r'[?*|()\[\],;"]')
+_STRUCTURE_CHARS = r'|()\[\],;"'
+_STEMMED_DROP_CHARS_RE = re.compile(f"[?*{_STRUCTURE_CHARS}]")
+# ...but a wildcard that ran on unstemmed text stays (oxjob #2606, see _render_term)
+_UNSTEMMED_DROP_CHARS_RE = re.compile(f"[{_STRUCTURE_CHARS}]")
 
 
-def _render_stemmed_search_value(value: str) -> str:
+def _render_stemmed_search_value(value: str, keep_wildcards: bool = False) -> str:
     """Render the inner form of a stemmed `.search` value for OQL (#1 single
     node): drop characters that wouldn't survive a stemmed re-parse (#3) and
     quote any embedded reserved word so it reads as a literal, not a connective
-    (#2). Returns the space-joined token form WITHOUT the outer parentheses."""
-    cleaned = _STEMMED_DROP_CHARS_RE.sub(" ", value or "")
+    (#2). Returns the space-joined token form WITHOUT the outer parentheses.
+    `keep_wildcards`: the text isn't stemmed, so `*` and `?` are wildcards (#2606)."""
+    drop = _UNSTEMMED_DROP_CHARS_RE if keep_wildcards else _STEMMED_DROP_CHARS_RE
+    cleaned = drop.sub(" ", value or "")
     toks = cleaned.split()
     return " ".join(f'"{t}"' if t.lower() in _SEARCH_RUN_RESERVED else t
                     for t in toks)
@@ -3764,7 +3769,9 @@ class _Parser:
         # "quote it" hint (the old order sent users in a quote-it -> remove-it
         # circle), and name the COLUMN, not the entity (the entity may well have
         # exact search on other columns — works does).
-        if has_wild:
+        # on unstemmed text (oxjob #2606) a wildcard runs as typed, quoted or not
+        wild_needs_exact = has_wild and not _search_unstemmed(self._entity, base + ".search")
+        if wild_needs_exact:
             _, no_exact = self._effective_search_col(base, exact=True)
             if no_exact:
                 word = self._cur_search_word or _search_word_of(base)
@@ -3773,7 +3780,7 @@ class _Parser:
                                f'"{word}" has no exact search variant'
                                f'{f" on {self._entity}" if self._entity else ""}',
                                "remove the wildcard", wt.pos)
-        if has_wild and not quoted and not stemless:
+        if wild_needs_exact and not quoted and not stemless:
             bad = next(w for w in all_tokens if "*" in w or "?" in w)
             raise oql_error("OQL_WILDCARD_NEEDS_EXACT",
                            f'wildcards run on exact (no-stem) text: {bad}',
@@ -3909,7 +3916,9 @@ class _Parser:
         if degraded:
             stemmed = True
         has_wildcard = "*" in text or "?" in text
-        if has_wildcard:
+        # on unstemmed text (oxjob #2606) a wildcard runs as typed, quoted or not
+        wild_needs_exact = has_wildcard and not _search_unstemmed(self._entity, base + ".search")
+        if wild_needs_exact:
             # #800: exact-availability FIRST, whatever the quoting — if this column
             # has no `.search.exact` sibling, neither quoting nor dropping `stemmed`
             # can help, so emit ONE terminal error instead of a fix-hint that leads
@@ -3942,7 +3951,7 @@ class _Parser:
         # quote-it fix-it. A quoted phrase is exact → the sanctioned wildcard path.
         # (This deliberately REVERSES #337's old OQL_WILDCARD_IN_QUOTES guidance:
         # quotes are now where wildcards belong.)
-        if has_wildcard and stemmed:
+        if wild_needs_exact and stemmed:
             if stemmed_phrase:
                 raise oql_error("OQL_WILDCARD_NEEDS_EXACT",
                                f'wildcards run on exact (no-stem) text, but "stemmed" '
@@ -3953,7 +3962,7 @@ class _Parser:
                            f'quote it: "{text}"', t.pos)
         # A quoted wildcard (`"studies*"`) is exact — validate each token's shape
         # so #337's leading / sub-3-char-prefix rejections still hold inside quotes.
-        if has_wildcard:   # exact by now: a stemmed wildcard was refused above
+        if has_wildcard:   # exact or unstemmed by now: a stemmed wildcard was refused above
             for word in text.split():
                 _validate_wildcards(word, t.pos)
             _validate_wildcard_budget(text.split(), t.pos)
@@ -6248,6 +6257,16 @@ def _is_search_leaf(f) -> bool:
 _EXACT_UNAVAILABLE_CACHE: Dict[Tuple[str, str], bool] = {}
 
 
+def _search_unstemmed(entity: Optional[str], column: str) -> bool:
+    """`entity` indexes the `.search` column's text with no stemming, so a wildcard runs
+    there as typed (core.properties.UNSTEMMED_SEARCH_ENTITIES, oxjob #2606)."""
+    try:
+        from core.properties import search_is_unstemmed
+    except ImportError:   # a half-loaded app; never hide other errors
+        return False
+    return search_is_unstemmed(entity, column)
+
+
 def _exact_unavailable(column: str) -> bool:
     ent = _RENDER_ENTITY.get()
     if not ent or not column.endswith(".search"):
@@ -6439,6 +6458,9 @@ def _render_term(value: str, column: str) -> str:
         return value
     if stemless and not ("*" in value or "?" in value):
         return _render_stemmed_search_value(value)   # a bare run, as typed
+    if ("*" in value or "?" in value) and _search_unstemmed(_RENDER_ENTITY.get(), column):
+        # the wildcard ran on unstemmed text, so the echo keeps it: `name has universit*`
+        return _render_stemmed_search_value(value, keep_wildcards=True)
     # (a wildcard renders as on any exact column below: one word bare; several words as
     # the operand list, since the bare-run reading drops a wildcard as punctuation, #1327)
     if not stemmed:

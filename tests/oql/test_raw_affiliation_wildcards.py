@@ -104,8 +104,8 @@ def test_unquoted_bare_wildcard_reads_as_quoted():
 @pytest.mark.parametrize("quoted, unquoted", [
     ('works where raw author name has ("smith*")',
      "works where raw author name has (smith*)"),
-    ('authors where display name has ("smith*")',
-     "authors where display name has (smith*)"),
+    ('topics where display name has ("neuro*")',
+     "topics where display name has (neuro*)"),
     ('works where raw author name has (within 3 ("smith*", "jones"))',
      "works where raw author name has (within 3 (smith*, jones))"),
 ])
@@ -126,8 +126,8 @@ def test_terminal_error_names_the_word_the_user_typed():
     assert '"raw author name" has no exact search variant on works' in msg, msg
     msg = _err("works where byline has (smith*)")
     assert '"byline" has no exact search variant on works' in msg, msg
-    msg = _err("authors where display name has (smith*)")
-    assert '"display name" has no exact search variant on authors' in msg, msg
+    msg = _err("topics where display name has (neuro*)")
+    assert '"display name" has no exact search variant on topics' in msg, msg
 
 
 # ---- T-c: engine query targets the raw-affiliation ES field ------------------

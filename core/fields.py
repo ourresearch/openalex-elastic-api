@@ -20,6 +20,7 @@ from core.search import (
     wildcard_chars_as_punctuation,
     pasted_door,
     strip_singleton_wildcard_quotes,
+    refuse_wildcard_on_stemmed_text,
     validate_wildcard_requires_exact,
     validate_wildcards,
 )
@@ -1099,6 +1100,7 @@ class SearchField(Field):
     field_type = "search"
     operators = ["search"]
     actions = ["search"]
+    entity = None   # the registry entity that owns it, set at catalog build (core.properties)
 
     def build_query(self):
         # Quotes around a single word are a no-op (the OCS contract: quotes only
@@ -1247,6 +1249,8 @@ class SearchField(Field):
         # Reject unsupported wildcard shapes with friendly messages (oxjob #337):
         # leading `*`/`?` (raw ES parse error) and sub-3-char prefixes (silent literal).
         validate_wildcards(query)
+        # Stemmed non-works text has no exact variant: refuse, as OQL does (oxjob #2606).
+        refuse_wildcard_on_stemmed_text(self.param, query, self.entity or self.index)
         # #364: a wildcard on a stemmed `.search` field is silently wrong (stemming
         # removes the literal prefix). Require the no-stem `.search.exact` field.
         validate_wildcard_requires_exact(self.param, query, self.index)

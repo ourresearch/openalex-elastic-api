@@ -517,6 +517,26 @@ def validate_wildcard_requires_exact(param, search_terms, index):
         )
 
 
+def refuse_wildcard_on_stemmed_text(param, search_terms, entity_or_index):
+    """Refuse a wildcard, quoted or not, where the entity's search text is stemmed with no
+    exact variant (core.properties.UNSTEMMED_SEARCH_ENTITIES has the why), as OQL's
+    OQL_WILDCARD_NEEDS_EXACT does. Text reaches here after wildcard_chars_as_punctuation,
+    so each `*` or `?` left is a wildcard."""
+    if not isinstance(search_terms, str) or not _has_wildcard_char(search_terms):
+        return
+    from core.properties import stemmed_search_entity  # core.properties imports core.fields
+
+    entity = stemmed_search_entity(entity_or_index)
+    if entity is None:
+        return
+    raise APIQueryParamsError(
+        f'Wildcards (* or ?) need exact (no-stem) search, and "{param}" has no exact '
+        f"search variant on {entity}: its text is stemmed, so the literal text before "
+        "the wildcard can be missing from the index and the search returns wrong "
+        "results. Remove the wildcard."
+    )
+
+
 def validate_top_level_search_wildcard(search_terms, index, is_exact):
     """#364: gate a wildcard on the top-level `?search=` / scoped-search path.
 
@@ -526,8 +546,9 @@ def validate_top_level_search_wildcard(search_terms, index, is_exact):
     is True when the caller already routes to the no-stem path (the `search.exact`
     / `search.title.exact` / `search.title_and_abstract.exact` params, which set
     search_type=exact), in which case the wildcard is fine. Works-only — other
-    indices have no no-stem search path.
+    indices have no no-stem search path; a stemmed one refuses the wildcard outright.
     """
+    refuse_wildcard_on_stemmed_text("search", search_terms, index)
     if is_exact or not index or not index.lower().startswith("works"):
         return
     if _has_unquoted_wildcard(search_terms):
@@ -1977,6 +1998,12 @@ class SearchOpenAlex:
 
         if self.secondary_field:
             fields.extend([self.secondary_field, self.secondary_field + ".folded"])
+
+        # A wildcard runs on the unstemmed names as typed (oxjob #2606); multi_match
+        # would analyze the `*` away.
+        if _has_wildcard_char(self.search_terms):
+            self.clean_search_terms()
+            return self._query_string(fields=fields)
 
         most_fields_query = Q(
             "multi_match",
