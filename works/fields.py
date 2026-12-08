@@ -1035,6 +1035,14 @@ fields = [
     TermField(param="ids.pmid", custom_es_field="ids.pmid"),
     TermField(param="ids.pmcid", custom_es_field="ids.pmcid"),
     TermField(
+        # oxjob #3090: a book's ISBNs, stored as ISBN-13 digits (bare keyword); any form a user types is read as those
+        param="ids.isbn",
+        custom_es_field="ids.isbn",
+        docstring="The book's ISBNs (ISBN-13). Accepts ISBN-10 or ISBN-13, with or without hyphens. Only books carry "
+                  "ISBNs; a chapter reaches its book through parent_works.",
+        documentation_link="https://developers.openalex.org/api-reference/works",
+    ),
+    TermField(
         param="indexed_in",
         docstring="The indexes that hold a record of the work (arxiv, crossref, datacite, doaj, pubmed). doaj is article level: DOAJ's article index holds a record of this work. Whether its journal is on DOAJ's journal list is a different filter, primary_location.source.is_in_doaj; a work in a DOAJ journal lacks doaj here when DOAJ holds no record of that article",
     ),
@@ -1128,6 +1136,7 @@ fields = [
     ),
     TermField(param="pmid", custom_es_field="ids.pmid", alternate_of="ids.pmid"),
     TermField(param="pmcid", custom_es_field="ids.pmcid", alternate_of="ids.pmcid"),
+    TermField(param="isbn", custom_es_field="ids.isbn", alternate_of="ids.isbn"),  # oxjob #3090
     TermField(param="arxiv", alias="ids.doi", sort_field="ids.arxiv", alternate_of="ids.arxiv"),
     TermField(
         param="primary_location.landing_page_url",

@@ -1480,6 +1480,21 @@
       "isId": false,
       "hasExport": false
     },
+    "ids.isbn": {
+      "key": "ids.isbn",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "ISBN",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
     "ids.pmid": {
       "key": "ids.pmid",
       "entityToFilter": "works",

@@ -1455,6 +1455,10 @@ class TermField(Field):
         if self._is_issn_param():
             from ids.utils import canonical_issn
             value = canonical_issn(value) or value
+        elif self.param in self.ISBN_PARAMS and value != "null":
+            # oxjob #3090: any ISBN form (hyphens, ISBN-10) reads as the stored 13 digits; an invalid one matches nothing
+            from ids.utils import canonical_isbn
+            value = canonical_isbn(value) or value
         elif self.param in ("topics.id", "topic_share.id") and value != "null":
             value = self._topic_id_url(value)
         elif self.param == "sustainable_development_goals.id":
@@ -1512,6 +1516,8 @@ class TermField(Field):
             value = self._strip_openalex_prefix(value, "licenses/")
         return neg + value
 
+    ISBN_PARAMS = ("ids.isbn", "isbn")  # works: a book's ISBN-13s (oxjob #3090)
+
     def _is_issn_param(self):
         """Sources' issn and issn_l, works' primary_location / locations / best_oa_location .source.issn: each value
         is read in the stored form, so 01406736 and 0140–6736 find what 0140-6736 finds (oxjob #3042)."""
@@ -1548,6 +1554,9 @@ class TermField(Field):
         if self._is_issn_param():
             from ids.utils import canonical_issn
             return canonical_issn(self.value) or self.value
+        elif self.param in self.ISBN_PARAMS:
+            from ids.utils import canonical_isbn  # oxjob #3090, as _normalize_term_value
+            return canonical_isbn(self.value) or self.value
         elif self.param == "sustainable_development_goals.id":
             return self._normalize_sdg_value(self.value)
         elif self.param in self.FULL_URL_VOCAB_SEGMENTS:

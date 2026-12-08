@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "e9c164a83ee6c2f90b6fd7693b3f99dfa93e87760e260402d8b75f271152dcb3",
-    "property_count": 1051,
-    "version": "25.0.0"
+    "fingerprint": "7f61977388207232c3b57a07fe8d1a9aa8a07c5f09e3b21cd79bf0461cfb95f3",
+    "property_count": 1052,
+    "version": "25.1.0"
   },
   "properties": {
     "author-types": {
@@ -19575,6 +19575,32 @@
         "display_name": "arXiv ID",
         "entity_type": null,
         "name": "ids.arxiv",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "gui"
+        ],
+        "type": "string"
+      },
+      "ids.isbn": {
+        "actions": [
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [
+          "isbn"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ISBN",
+        "entity_type": null,
+        "name": "ids.isbn",
         "operators": [
           "eq",
           "not",

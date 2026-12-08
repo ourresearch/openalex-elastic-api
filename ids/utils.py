@@ -226,6 +226,21 @@ def canonical_issn(value):
     return f"{m.group(1)}-{m.group(2)}" if m else None
 
 
+def canonical_isbn(value):
+    """An ISBN as books' ids.isbn stores it: 13 digits. `978-3-030-58278-4`, `ISBN 9783030582784`, the ISBN-10
+    `3-030-58278-8` or `303058278X`-style forms all give `978...`; None when the value isn't a valid ISBN (a wrong check
+    digit included), so it matches nothing (oxjob #3090)."""
+    s = re.sub(r"[^0-9X]", "", re.sub(r"^\s*isbn(-1[03])?:?", "", value.strip(), flags=re.I).upper())
+    if re.fullmatch(r"97[89]\d{10}", s):
+        return s if sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(s)) % 10 == 0 else None
+    if re.fullmatch(r"\d{9}[\dX]", s):
+        if sum((10 if c == "X" else int(c)) * (10 - i) for i, c in enumerate(s)) % 11:
+            return None
+        body = "978" + s[:9]
+        return body + str(-sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(body)) % 10)
+    return None
+
+
 def normalize_issn(issn):
     if not issn:
         return None

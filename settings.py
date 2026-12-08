@@ -128,9 +128,11 @@ DO_NOT_GROUP_BY = [
     "ids.pmid",
     "ids.pmcid",
     "ids.arxiv",
+    "ids.isbn",
     "mag",
     "pmid",
     "pmcid",
+    "isbn",
     "arxiv",
     "related_to",
 ]

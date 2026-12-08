@@ -572,7 +572,10 @@ CAP_COLUMN = "column"
 # apc_paid.provenance, datasets, has_embeddings and the five institution_assertions.* filters. No work stores them
 # (default and xpac corpora), so every positive value answered a silent 0; their null and negated forms matched every
 # work, and none was sent in a 7-day sample of API traffic. Removing a property is MAJOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "25.0.0"
+# 25.1.0 (oxjob #3090, 2026-12-08): works gain `ids.isbn`, a book's ISBNs as ISBN-13 (a list; only books carry it,
+# as sources carry ids.issn), with filters ids.isbn and isbn (OQL "ISBN"; a GUI filter and column). Any ISBN form is
+# read: ISBN-10 or ISBN-13, with or without hyphens. One property added = MINOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "25.1.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

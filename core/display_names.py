@@ -420,6 +420,7 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'ids.mag': {"display_name": 'MAG ID'},
         'ids.openalex': {"display_name": 'OpenAlex ID', "aliases": ['id']},
         'ids.pmcid': {"display_name": 'PMCID'},
+        'ids.isbn': {"display_name": 'ISBN'},  # oxjob #3090
         'ids.arxiv': {"display_name": 'arXiv ID'},
         'ids.pmid': {"display_name": 'PMID'},
         'indexed_in': {"display_name": 'indexed in'},

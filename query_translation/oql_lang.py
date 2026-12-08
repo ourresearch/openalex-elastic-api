@@ -372,6 +372,7 @@ _f("MAG ID", "ids.mag", "string")
 _f("PMID", "ids.pmid", "string")
 _f("PMCID", "ids.pmcid", "string")
 _f("arXiv ID", "ids.arxiv", "string")  # oxjob #2177
+_f("ISBN", "ids.isbn", "string")  # oxjob #3090: a book's ISBN-13s; any ISBN form is read as those
 
 # APC (article processing charge). Only the USD estimated-paid column is curated —
 # its registry display_name is already clean ("estimated APC paid", and it's the one

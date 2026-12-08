@@ -1888,6 +1888,7 @@
 "ids.arxiv.lower": "keyword",
 "ids.doi": "keyword",
 "ids.doi.lower": "keyword",
+"ids.isbn": "keyword",
 "ids.mag": "keyword",
 "ids.openalex": "keyword",
 "ids.openalex.lower": "keyword",

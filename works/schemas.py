@@ -333,6 +333,7 @@ class IDsSchema(Schema):
     pmid = fields.Str()
     pmcid = fields.Str()
     arxiv = fields.Str()  # https://arxiv.org/abs/<id>, one per work (oxjob #2177)
+    isbn = fields.List(fields.Str())  # a book's ISBN-13s; absent on every other work (oxjob #3090)
 
     class Meta:
         ordered = True
