@@ -170,3 +170,18 @@ def test_awards_funder_ror_filter(ror):
     assert d["meta"]["count"] > 0, f"funder.ror:{ror} found no awards"
     assert d["results"][0]["funder"]["ror"].endswith(ror.rsplit("/", 1)[-1])
 
+
+@pytest.mark.parametrize("direction", ["asc", "desc"])
+def test_awards_sort_by_funder_ror(direction):
+    """sort=funder.ror answered an HTML 500 (a text field); it sorts on the keyword copy (oxjob #2373)."""
+    r = api_get(f"{API_BASE}/awards", params={"sort": f"funder.ror:{direction}", "per_page": 5, "select": "id,funder"})
+    assert r.status_code == 200, r.text[:300]
+    rors = [a["funder"]["ror"] for a in r.json()["results"]]
+    assert all(rors) and rors == sorted(rors, reverse=direction == "desc")
+
+
+def test_awards_group_by_funder_ror():
+    r = api_get(f"{API_BASE}/awards", params={"group_by": "funder.ror"})
+    assert r.status_code == 200, r.text[:300]
+    assert r.json()["group_by"][0]["key"].startswith("https://ror.org/")
+

@@ -157,6 +157,9 @@ fields = [
     RorTermField(
         param="funder.ror",
         custom_es_field="funder.ror_id",  # the nightly stores the funder's ROR as `ror_id`; `funder.ror` matched nothing (oxjob #2373)
+        # awards-v4 maps funder.ror_id as text (dynamic mapping), so sort and group_by on it answered an HTML 500: both read
+        # its keyword copy (oxjob #2373)
+        sort_field="funder.ror_id.keyword",
         docstring="The ROR ID of the funding organization",
     ),
     DoiTermField(
