@@ -25,3 +25,9 @@ def test_echo_round_trips(q):
     echo = render_pipeline_line(o)
     assert "ISBN" in echo
     assert canonicalize_oqo(parse(echo)).to_dict() == o.to_dict()
+
+
+@pytest.mark.parametrize("value", ["978-0-306-40615-7", "0-306-40615-2"])
+def test_typed_forms_reach_the_filter(value):
+    # OQL keeps the value as typed; the ids.isbn filter reads any ISBN form (tests/unit/test_isbn_filter_forms.py)
+    assert _rows(f"get works where ISBN is {value}") == [{"column_id": "ids.isbn", "value": value}]

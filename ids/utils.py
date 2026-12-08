@@ -230,15 +230,22 @@ def canonical_isbn(value):
     """An ISBN as books' ids.isbn stores it: 13 digits. `978-3-030-58278-4`, `ISBN 9783030582784`, the ISBN-10
     `3-030-58278-8` or `303058278X`-style forms all give `978...`; None when the value isn't a valid ISBN (a wrong check
     digit included), so it matches nothing (oxjob #3090)."""
-    s = re.sub(r"[^0-9X]", "", re.sub(r"^\s*isbn(-1[03])?:?", "", value.strip(), flags=re.I).upper())
+    # a label (ISBN, ISBN-13:, ISBN10) goes first, so its 10 or 13 can't join the digits; walden's work_isbns cell reads
+    # stored ISBNs with the same two steps
+    if not value:
+        return None
+    s = re.sub(r"[^0-9X]", "", re.sub(r"isbn(-?1[03])? *:?", "", value, flags=re.I).upper())
     if re.fullmatch(r"97[89]\d{10}", s):
-        return s if sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(s)) % 10 == 0 else None
-    if re.fullmatch(r"\d{9}[\dX]", s):
+        isbn13 = s if sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(s)) % 10 == 0 else None
+    elif re.fullmatch(r"\d{9}[\dX]", s):
         if sum((10 if c == "X" else int(c)) * (10 - i) for i, c in enumerate(s)) % 11:
             return None
         body = "978" + s[:9]
-        return body + str(-sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(body)) % 10)
-    return None
+        isbn13 = body + str(-sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(body)) % 10)
+    else:
+        return None
+    # placeholders pass the check digit (0000000000 becomes 9780000000002); walden drops them too
+    return None if isbn13 is None or re.fullmatch(r"(\d)\1{8}", isbn13[3:12]) else isbn13
 
 
 def normalize_issn(issn):

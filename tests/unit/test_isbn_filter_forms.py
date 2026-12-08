@@ -25,6 +25,9 @@ def _body(filters):
     ("0-306-40615-2", STORED),
     ("0306406152", STORED),
     ("isbn:0306406152", STORED),
+    ("ISBN13 9780306406157", STORED),
+    ("ISBN10:0306406152", STORED),
+    (" ISBN 978-0-306-40615-7 (pbk.)", STORED),
     ("080442957X", "9780804429573"),
     ("080442957x", "9780804429573"),
     ("979-10-90636-07-1", "9791090636071"),
@@ -33,7 +36,8 @@ def test_canonical_isbn(value, isbn13):
     assert canonical_isbn(value) == isbn13
 
 
-@pytest.mark.parametrize("value", ["9780306406158", "0306406153", "12345", "", "abc", "97803064061570"])
+@pytest.mark.parametrize("value", ["9780306406158", "0306406153", "12345", "", None, "abc", "97803064061570",
+                                   "0000000000", "9999999999", "9780000000002"])
 def test_not_an_isbn(value):
     assert canonical_isbn(value) is None
 
