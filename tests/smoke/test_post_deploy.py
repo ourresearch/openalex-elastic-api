@@ -185,3 +185,14 @@ def test_awards_group_by_funder_ror():
     assert r.status_code == 200, r.text[:300]
     assert r.json()["group_by"][0]["key"].startswith("https://ror.org/")
 
+
+def test_works_filter_by_an_old_nih_year_number():
+    """An NIH year number finds the papers of its project, as /awards does (oxjob #2326, IAMHRF): 5R01DE022069-03 is an
+    old number of G3536819668 (R01DE022069)."""
+    def count(f):
+        r = api_get(f"{API_BASE}/works", params={"filter": f, "per_page": 1, "select": "id"})
+        assert r.status_code == 200, r.text[:300]
+        return r.json()["meta"]["count"]
+
+    assert count("awards.funder_award_id:5R01DE022069-03") == count("awards.id:G3536819668") > 0
+

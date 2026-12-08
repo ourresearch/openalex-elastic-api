@@ -39,6 +39,10 @@ def _entity_fields_and_index(entity):
     if entity == "publishers":
         from publishers.fields import fields_dict
         return fields_dict, settings.PUBLISHERS_INDEX
+    if entity == "awards":
+        # works awards.funder_award_id: the awards an old award number names (oxjob #2326)
+        from awards.fields import fields_dict
+        return fields_dict, settings.AWARDS_INDEX
     if entity == "authors":
         # group filters on an author's own fields (oxjob #1530)
         from authors.fields import fields_dict

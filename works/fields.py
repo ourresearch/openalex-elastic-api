@@ -15,7 +15,11 @@ from core.fields import (
     OrcidField,
     JoinField,
 )
+from elasticsearch_dsl import Q
+
 from core.alternate_names import ALTERNATE_NAMES
+from core.exceptions import APIQueryParamsError
+from settings import MAX_JOIN_IDS
 from core.work_type_classes import TRADITIONAL_TYPES
 
 PARENT_WORKS_DOCS = "https://help.openalex.org/data/relationships/"
@@ -31,6 +35,45 @@ APC_PROVENANCE_REFUSAL = ("works don't record where an APC figure came from (the
 INSTITUTION_ASSERTIONS_REFUSAL = ("works don't carry institution assertions (the field is empty on every work). For "
                                   "a work's institutions use authorships.institutions.id, .ror, .country_code, "
                                   ".type or .lineage.")
+
+class WorkAwardNumberField(TermField):
+    """awards.funder_award_id on works (oxjob #2326, IAMHRF ask 3): a work's award carries only the number the award
+    shows, so a paper cited under an NIH year number (5R01DE022069-03) answered 0, while
+    /awards?filter=funder_award_id:5R01DE022069-03 finds the project (R01DE022069) by its old numbers. A value now also
+    matches the works of every award that lists it among its old numbers (alternate_funder_award_ids, read on the awards
+    index at query time like a JoinField, and cached), so works need no new field and no re-index. The shown number, null /
+    !null, group_by and sort are as before."""
+
+    def _old_number_awards(self, numbers):
+        from awards.schemas import ALTERNATE_AWARD_IDS
+        from core.join_resolver import resolve_query_ids
+        numbers = sorted({n.lower() for n in numbers})
+        if not numbers:
+            return []
+        q = Q("terms", **{ALTERNATE_AWARD_IDS + ".lower": numbers})
+        ids = resolve_query_ids("awards", q, "old_award_numbers|" + "|".join(numbers), MAX_JOIN_IDS)
+        if ids is None:  # the join cap every query-time join has (core.join_resolver.resolve_ids)
+            raise APIQueryParamsError(
+                f"{self.param}:{'|'.join(numbers)[:80]} is an old number of more than {MAX_JOIN_IDS:,} awards, "
+                f"more than this filter can look up at once. Filter by awards.id instead.")
+        return ids
+
+    def _or_old_numbers(self, shown, numbers):
+        from core.join_resolver import terms_query
+        ids = self._old_number_awards(numbers)
+        return Q("bool", should=[shown, terms_query("awards.id", ids)], minimum_should_match=1) if ids else shown
+
+    def build_query(self):
+        if self.value in ("null", "!null"):
+            return super().build_query()
+        negated = self.value.startswith("!")
+        number = self.value[1:] if negated else self.value
+        self.value = number
+        q = self._or_old_numbers(super().build_query(), [number])
+        return ~q if negated else q
+
+    def build_terms_query(self, values):
+        return self._or_old_numbers(super().build_terms_query(values), [v for v in values if v != "null"])
 
 # shared docstrings for when multiple fields share the same docstring (such as aliases)
 DOCSTRINGS = {
@@ -1077,7 +1120,7 @@ fields = [
         alternate_of="authorships.institutions.type",
     ),
     TermField(param="keywords.id", custom_es_field="keywords.id"),
-    TermField(
+    WorkAwardNumberField(  # the number shown, or an old one of the award (oxjob #2326)
         param="awards.funder_award_id",
         docstring="The funder's award ID for awards associated with this work",
         documentation_link="https://developers.openalex.org/api-reference/works",
