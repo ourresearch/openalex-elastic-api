@@ -1,3 +1,5 @@
+import re
+
 from core.fields import (
     BooleanField,
     CollectionField,
@@ -44,6 +46,41 @@ class AwardNumberField(TermField):
             return self._matches(numbers)
         missing = super().build_terms_query(["null"])            # "has no number", exactly as before
         return Q("bool", should=[self._matches(numbers), missing], minimum_should_match=1) if numbers else missing
+
+
+ORCID_VALUE = re.compile(r"^(?:https?://)?(?:www\.)?(?:orcid\.org/)?([0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X])/?$", re.I)
+
+
+class AwardOrcidField(TermField):
+    """An investigator's ORCID on awards (oxjob #2683, ticket 28480). Awards stored some funders' ORCIDs bare (0000-...) and
+    others as https://orcid.org/ URLs, and this was a plain term, so each spelling found only the awards stored that way.
+    A bare id, an orcid.org URL (http or https) and a lower-case x now read as one ORCID and match every stored spelling
+    (https URL, bare, http URL, either case of a final X), so the filter is right before and after Nightly Grants stores
+    every ORCID as its https URL.
+    Anything else terms as typed."""
+
+    @staticmethod
+    def spellings(value):
+        m = ORCID_VALUE.match(value.strip())
+        if not m:
+            return [value]
+        orcid = m.group(1).upper()
+        forms = [orcid, orcid[:-1] + "x"] if orcid.endswith("X") else [orcid]  # 3 awards store a lower-case x (9 Dec 2026)
+        return [prefix + o for o in forms for prefix in ("https://orcid.org/", "", "http://orcid.org/")]
+
+    def build_query(self):
+        if self.value in ("null", "!null"):
+            return super().build_query()
+        q = self.build_terms_query([self.value[1:] if self.value.startswith("!") else self.value])
+        return ~q if self.value.startswith("!") else q
+
+    def build_terms_query(self, values):  # the OR path
+        spelled = list(dict.fromkeys(s for v in values if v != "null" for s in self.spellings(v)))
+        q = Q("terms", **{self.es_field(): spelled}) if spelled else None
+        if "null" in values:
+            missing = ~Q("exists", field=self.es_field())
+            q = missing if q is None else q | missing
+        return q
 
 
 fields = [
@@ -155,8 +192,8 @@ fields = [
         docstring="The family name of the lead investigator",
         sortable=False,
     ),
-    TermField(
-        param="lead_investigator.orcid", 
+    AwardOrcidField(  # bare or URL, the same ORCID (oxjob #2683)
+        param="lead_investigator.orcid",
         custom_es_field="lead_investigator.orcid",
         docstring="The ORCID identifier of the lead investigator"
     ),
