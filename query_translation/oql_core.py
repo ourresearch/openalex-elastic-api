@@ -126,7 +126,10 @@ ONLY_PLURALS = {c: _PLURAL_OVERRIDES.get(w, w + "s") for c, w in DIMS.items()
 # measures: (measure, column) -> name
 MEASURE_NAMES = {("count", None): "count of works",
                  ("sum", "cited_by_count"): "sum of citations",
-                 ("sum", "apc_paid.value"): "sum of APCs paid",
+                 # in US dollars (oxjob #3093, 9 Dec 2026): apc_paid.value is each work's own currency, so its sum
+                 # mixed rupiah with dollars (Michigan 2024 was topped by 7,500,000 IDR, about $470, read as $7.5M)
+                 ("sum", "apc_paid.value_usd"): "sum of APCs paid",
+                 ("sum", "apc_paid.value"): "sum of APCs paid in their own currencies",
                  ("mean", "fwci"): "mean FWCI", ("median", "fwci"): "median FWCI",
                  ("mean", "cited_by_count"): "mean citations",
                  ("median", "cited_by_count"): "median citations",
@@ -146,7 +149,8 @@ NAME_MEASURES = {v: k for k, v in MEASURE_NAMES.items()}
 # `by year and country`): the table sentence's word (oxjob #1555 D3); `share of the total` too
 NAME_MEASURES["share"] = ("percent_of_those", None)
 # the preposition a number takes before its works phrase
-MEASURE_JOIN = {"sum of citations": "to", "sum of APCs paid": "for"}
+MEASURE_JOIN = {"sum of citations": "to", "sum of APCs paid": "for",
+                "sum of APCs paid in their own currencies": "for"}
 
 DEFAULT_BREAKDOWN = [("count", None), ("percent_of_those", None)]
 

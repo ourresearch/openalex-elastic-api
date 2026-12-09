@@ -969,7 +969,7 @@
     "calculate": [
      {
       "measure": "sum",
-      "column_id": "apc_paid.value"
+      "column_id": "apc_paid.value_usd"
      }
     ]
    }
@@ -1184,7 +1184,7 @@
     "calculate": [
      {
       "measure": "sum",
-      "column_id": "apc_paid.value"
+      "column_id": "apc_paid.value_usd"
      },
      {
       "measure": "count"
