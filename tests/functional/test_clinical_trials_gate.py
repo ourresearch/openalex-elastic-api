@@ -1,6 +1,6 @@
 """Clinical trials before launch (oxjob #3262): every trial surface answers non-admins exactly as the API did before
-trials existed, nothing about the check is cached, ordinary traffic never asks users-api, and the filters cover the
-schema contract. ES and users-api are never reached.
+trials existed (same body, status and headers), an admin's answer is never cached, ordinary traffic never asks
+users-api, and the filters cover the schema contract. ES and users-api are never reached.
 
     PYTHONPATH=. venv/bin/python -m pytest tests/functional/test_clinical_trials_gate.py -q
 """
@@ -17,8 +17,8 @@ HIDDEN_PATHS = [
     "/clinical-trials", "/clinical-trials?filter=phases.id:phase-3", "/clinical-trials/R1",
     "/clinical-trials/nct:NCT01131676", "/clinical-trials/NCT01131676", "/clinical-trials/random", "/R1", "/r12345",
     "/https://openalex.org/R12345", "/openalex:R7", "/trial-phases", "/trial-phases/phase-3", "/trial-statuses",
-    "/intervention-types/drug", "/autocomplete/clinical-trials?q=empa", "/v2/clinical-trials",
-    "/contributor-roles/principal-investigator", "/link-types/results", "/link-types/https://openalex.org/link-types/protocol",
+    "/intervention-types/drug", "/autocomplete/clinical-trials?q=empa", "/v2/clinical-trials", "/CLINICAL-TRIALS/R1",
+    "/clinical-trials//R1", "/clinical-trials/RANDOM", "/v2/intervention-types/drug", "/trial-phases/https://openalex.org/trial-phases/phase-3",
 ]
 
 
@@ -43,41 +43,67 @@ def test_hidden_from_anonymous_and_non_admin(client, hidden, path):
         r = client.get(path, headers=headers)
         assert r.status_code == 404, path
         assert r.get_json() == NOT_RECOGNIZED, path
-        assert r.headers["Cache-Control"] == "private, no-store", path
+        assert "no-store" not in r.headers.get("Cache-Control", ""), path   # as any unknown path
 
 
-def test_hidden_under_entities_reads_as_unknown_path(client, hidden):
-    r = client.get("/entities/clinical-trials")
+@pytest.mark.parametrize("path", ["/entities/clinical-trials", "/entities/clinical-trials/R12",
+                                  "/entities/trial-phases/phase-3"])
+def test_hidden_under_entities_reads_as_unknown_path(client, hidden, path):
+    r = client.get(path, headers={"Authorization": "Bearer viewer-key"})
     assert r.status_code == 404
-    assert r.get_json()["message"] == "Nothing found at /entities/clinical-trials"
-    assert r.headers["Cache-Control"] == "private, no-store"
+    assert r.get_json()["message"] == f"Nothing found at {path}"   # as api.openalex.org answered on 2026-12-10
+
+
+@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "OPTIONS", "HEAD"])
+def test_other_methods_answer_as_before(client, hidden, monkeypatch, method):
+    """Every method answers a hidden path as it does an unknown one (/foo-unknown: a root id that isn't one)."""
+    hidden_r = client.open("/clinical-trials", method=method)
+    unknown_r = client.open("/foo-unknown", method=method)
+    assert hidden_r.status_code == unknown_r.status_code, method
+    if method == "OPTIONS":
+        assert hidden_r.headers.get("Allow") and set(hidden_r.headers["Allow"].split(", ")) == set(
+            unknown_r.headers["Allow"].split(", "))
 
 
 def test_api_key_param_counts_as_the_key(app_ctx, hidden):
     with app_ctx("/clinical-trials?api_key=admin-key"):
-        assert release_gate.gate_trial_paths() is None
+        assert release_gate.gate_trial_endpoints() is None
+    with app_ctx("/clinical-trials", headers={"Authorization": "bearer admin-key"}):   # the scheme is case-blind
+        assert release_gate.gate_trial_endpoints() is None
 
 
-def test_admin_passes_the_gate(app_ctx, hidden):
-    with app_ctx("/clinical-trials/R1", headers={"Authorization": "Bearer admin-key"}):
-        assert release_gate.gate_trial_paths() is None
+def test_admin_passes_the_gate_and_is_never_cached(client, hidden):
+    with client.application.test_request_context("/clinical-trials/R1", headers={"Authorization": "Bearer admin-key"}):
+        assert release_gate.gate_trial_endpoints() is None
+    from flask import Response
+    with client.application.test_request_context("/trial-phases", headers={"Authorization": "Bearer admin-key"}):
+        assert release_gate.trials_visible()
+        assert release_gate.no_store_when_gated(Response("{}")).headers["Cache-Control"] == "private, no-store"
+
+
+def test_root_trial_id_redirects_admins_only(client, hidden):
+    r = client.get("/R12", headers={"Authorization": "Bearer admin-key"})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/clinical-trials/R12")
+    assert r.headers["Cache-Control"] == "private, no-store"
+    r = client.get("/R12", headers={"Authorization": "Bearer viewer-key"})
+    assert r.status_code == 404 and r.get_json() == NOT_RECOGNIZED
 
 
 @pytest.mark.parametrize("path", ["/works", "/works?filter=title.search:trial", "/RBR-6bbccy", "/R", "/RA12",
                                   "/authors/A5023888391", "/link-types/citation", "/contributor-roles/editor",
-                                  "/autocomplete/works?q=trial"])
+                                  "/link-types/results", "/autocomplete/works?q=trial"])
 def test_other_traffic_never_asks(app_ctx, monkeypatch, path):
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
     monkeypatch.setattr(release_gate, "_is_admin", lambda key: pytest.fail(f"asked users-api for {path}"))
     with app_ctx(path):
-        assert release_gate.gate_trial_paths() is None
+        assert release_gate.gate_trial_endpoints() is None
 
 
 def test_public_turns_the_gate_off(app_ctx, monkeypatch):
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", True)
     monkeypatch.setattr(release_gate, "_is_admin", lambda key: pytest.fail("asked users-api after launch"))
     with app_ctx("/clinical-trials"):
-        assert release_gate.gate_trial_paths() is None
+        assert release_gate.gate_trial_endpoints() is None
         assert release_gate.trials_visible() is True
     assert release_gate.hidden_values_filter("link-types") is None
 
@@ -95,7 +121,7 @@ def test_users_api_failure_hides(monkeypatch):
         def get(*a, **k):
             raise TimeoutError("users-api down")
 
-    monkeypatch.setattr(release_gate, "_session", Boom)
+    monkeypatch.setattr(release_gate, "requests", Boom)
     monkeypatch.setattr(release_gate.settings, "USERS_API_URL", "https://users.example")
     release_gate._cache.clear()
     assert release_gate._is_admin("some-key") is False
@@ -117,13 +143,13 @@ def test_users_api_answers(monkeypatch):
 
     class Requests:
         @staticmethod
-        def get(url, headers=None, timeout=None):
+        def get(url, headers=None, timeout=None, allow_redirects=True):
             key = headers["Authorization"].split()[-1]
             calls.append(key)
-            assert url == "https://users.example/users/me" and timeout
+            assert url == "https://users.example/users/me" and timeout and not allow_redirects
             return answers[key]
 
-    monkeypatch.setattr(release_gate, "_session", Requests)
+    monkeypatch.setattr(release_gate, "requests", Requests)
     monkeypatch.setattr(release_gate.settings, "USERS_API_URL", "https://users.example")
     release_gate._cache.clear()
     assert [release_gate._is_admin(k) for k in ("admin", "user", "bad", "flaky")] == [True, False, False, False]
@@ -196,7 +222,7 @@ def test_oqo_answers_non_admins_as_an_unknown_entity(client, hidden):
     r = client.post("/", json=body)
     assert r.status_code == 400
     assert r.get_json()["validation"]["errors"][0]["type"] == "invalid_entity"
-    assert r.headers["Cache-Control"] == "private, no-store"
+    assert "no-store" not in r.headers.get("Cache-Control", "")   # as any unknown entity
 
 
 def test_catalog_caches_never_carry_trials_to_a_non_admin(app_ctx, hidden):
@@ -225,3 +251,40 @@ def test_trial_id_filter_reads_every_form(value):
     stored = field._stored(value)
     assert stored.lstrip("!") == "https://openalex.org/R12" and stored.startswith("!") == value.startswith("!")
     assert fields_dict["ids.openalex"]._stored(value) == stored
+
+
+def test_users_api_lookups_have_a_budget(monkeypatch):
+    """Rotating keys can't tie up workers or users-api: past the budget an unknown key is simply not an admin."""
+    calls = []
+
+    class Requests:
+        @staticmethod
+        def get(url, headers, timeout, allow_redirects):
+            calls.append(1)
+
+            class R:
+                status_code = 401
+            return R()
+
+    monkeypatch.setattr(release_gate.settings, "USERS_API_URL", "https://users.example")
+    monkeypatch.setattr(release_gate, "requests", Requests)
+    monkeypatch.setattr(release_gate, "_cache", {})
+    monkeypatch.setattr(release_gate, "_lookups", __import__("collections").deque())
+    limit, _ = release_gate._LOOKUP_BUDGET
+    assert not any(release_gate._is_admin(f"key-{i}") for i in range(limit + 30))
+    assert len(calls) == limit
+
+
+@pytest.mark.parametrize("module, param", [
+    ("works", "has_pdf_url"), ("works", "has_raw_affiliation_strings"),
+    ("works", "has_references"), ("works", "has_parent_work"), ("awards", "has_parent_award"),
+    ("awards", "has_proposal"), ("awards", "has_recipient_country"),
+    ("clinical_trials", "has_doi"), ("clinical_trials", "has_posted_results")])
+def test_has_filters_read_whether_the_field_exists(module, param):
+    import importlib
+
+    field = importlib.import_module(f"{module}.fields").fields_dict[param]
+    for value, expected in (("true", {"exists": {"field": field.es_field()}}),
+                            ("false", {"bool": {"must_not": [{"exists": {"field": field.es_field()}}]}})):
+        field.value = value
+        assert field.build_query().to_dict() == expected, (param, value)

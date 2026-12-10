@@ -164,8 +164,9 @@ def get_display_names_trial_vocabularies(ids, connection='default'):
     """Trial-phase, trial-status, intervention-type and investigator-role ids (oxjob #3262), named from
     clinical_trials/vocabularies.json; other contributor roles from config/contributor-roles.yaml."""
     from clinical_trials.vocabularies import display_names
+    from core.release_gate import trials_visible
 
-    names = display_names(ids)
+    names = display_names(ids) if trials_visible() else {}
     rest = [i for i in ids if i not in names]
     if rest:
         names.update(_closed_vocab_display_names("contributor-roles", rest))

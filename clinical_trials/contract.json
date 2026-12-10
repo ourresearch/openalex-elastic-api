@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-10T17:18 CT",
+ "generated": "2026-12-10T17:41 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -1505,6 +1505,22 @@
    "list_view_cap": null
   },
   {
+   "path": "investigators_count",
+   "type": "integer",
+   "nullable": false,
+   "class": "fact",
+   "filter": true,
+   "sort": true,
+   "group_by": false,
+   "search": false,
+   "fills": "day-one",
+   "twin": null,
+   "note": "whole count; list views show the first 100",
+   "nested": null,
+   "enum": null,
+   "list_view_cap": null
+  },
+  {
    "path": "investigators",
    "type": "list<object>",
    "nullable": false,
@@ -1518,7 +1534,11 @@
    "note": "each entry has a work authorship's shape; filters match within one entry (nested)",
    "nested": true,
    "enum": null,
-   "list_view_cap": null
+   "list_view_cap": {
+    "count_field": "investigators_count",
+    "cap": 100,
+    "status": "set from #3261's profile of all 615,622 ClinicalTrials.gov records, 10 Dec 2026"
+   }
   },
   {
    "path": "investigators[].author",
@@ -2327,7 +2347,7 @@
    "list_view_cap": {
     "count_field": "sites_count",
     "cap": 100,
-    "status": "provisional (#3261)"
+    "status": "set from #3261's profile of all 615,622 ClinicalTrials.gov records, 10 Dec 2026"
    }
   },
   {
@@ -2523,7 +2543,7 @@
    "list_view_cap": {
     "count_field": "institutions_distinct_count",
     "cap": 100,
-    "status": "provisional (#3261)"
+    "status": "set from #3261's profile of all 615,622 ClinicalTrials.gov records, 10 Dec 2026"
    }
   },
   {
@@ -2983,6 +3003,54 @@
    "list_view_cap": null
   },
   {
+   "path": "primary_outcomes_count",
+   "type": "integer",
+   "nullable": false,
+   "class": "fact",
+   "filter": true,
+   "sort": false,
+   "group_by": false,
+   "search": false,
+   "fills": "day-one",
+   "twin": null,
+   "note": "whole count; list views show the first 100",
+   "nested": null,
+   "enum": null,
+   "list_view_cap": null
+  },
+  {
+   "path": "secondary_outcomes_count",
+   "type": "integer",
+   "nullable": false,
+   "class": "fact",
+   "filter": true,
+   "sort": false,
+   "group_by": false,
+   "search": false,
+   "fills": "day-one",
+   "twin": null,
+   "note": "whole count; list views show the first 100",
+   "nested": null,
+   "enum": null,
+   "list_view_cap": null
+  },
+  {
+   "path": "other_outcomes_count",
+   "type": "integer",
+   "nullable": false,
+   "class": "fact",
+   "filter": true,
+   "sort": false,
+   "group_by": false,
+   "search": false,
+   "fills": "day-one",
+   "twin": null,
+   "note": "whole count; list views show the first 100",
+   "nested": null,
+   "enum": null,
+   "list_view_cap": null
+  },
+  {
    "path": "primary_outcomes",
    "type": "list<object>",
    "nullable": false,
@@ -2996,7 +3064,11 @@
    "note": "outcomes.search",
    "nested": null,
    "enum": null,
-   "list_view_cap": null
+   "list_view_cap": {
+    "count_field": "primary_outcomes_count",
+    "cap": 100,
+    "status": "set from #3261's profile of all 615,622 ClinicalTrials.gov records, 10 Dec 2026"
+   }
   },
   {
    "path": "primary_outcomes[].measure",
@@ -3044,7 +3116,11 @@
    "note": "",
    "nested": null,
    "enum": null,
-   "list_view_cap": null
+   "list_view_cap": {
+    "count_field": "secondary_outcomes_count",
+    "cap": 100,
+    "status": "set from #3261's profile of all 615,622 ClinicalTrials.gov records, 10 Dec 2026"
+   }
   },
   {
    "path": "secondary_outcomes[].measure",
@@ -3092,7 +3168,11 @@
    "note": "",
    "nested": null,
    "enum": null,
-   "list_view_cap": null
+   "list_view_cap": {
+    "count_field": "other_outcomes_count",
+    "cap": 100,
+    "status": "set from #3261's profile of all 615,622 ClinicalTrials.gov records, 10 Dec 2026"
+   }
   },
   {
    "path": "other_outcomes[].measure",

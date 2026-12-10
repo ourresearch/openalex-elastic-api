@@ -284,7 +284,7 @@ def not_found_message(path):
     """'Work W9999999999 not found' for a record lookup (also /entities/x/ and /v2/x/);
     else 'Nothing found at <path>'."""
     m = re.match(r"^/(?:entities/|v2/)?([a-z-]+)/(.+)$", path)
-    if m and m.group(1) in NOT_FOUND_NAMES:
+    if m and m.group(1) in NOT_FOUND_NAMES and not release_gate.hidden_name(m.group(1)):
         return "{} {} not found".format(NOT_FOUND_NAMES[m.group(1)], m.group(2)[:300])
     return "Nothing found at {}".format(path[:300])
 

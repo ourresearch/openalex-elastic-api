@@ -52,16 +52,24 @@ def _config_table(entity_type: Optional[str]) -> Optional[Dict[str, str]]:
     display_name} table, from the core entity registry. Returns None for
     open/native namespaces (no `values` list). Defensive: any registry failure
     yields None rather than raising into a render."""
+    table = _registry_table(entity_type)
+    from clinical_trials.vocabularies import VALUES as TRIAL_VOCABULARIES
+    if entity_type in TRIAL_VOCABULARIES:
+        # the trial vocabularies and roles have no config yaml until launch (oxjob #3262): named only for a caller
+        # who may see trials, and never cached
+        from core.release_gate import trials_visible
+        if trials_visible():
+            return {**(table or {}), **{slug: row["display_name"] for slug, row in TRIAL_VOCABULARIES[entity_type].items()}}
+    return table
+
+
+def _registry_table(entity_type: Optional[str]) -> Optional[Dict[str, str]]:
     if entity_type not in _CONFIG_TABLES:
         table: Optional[Dict[str, str]] = None
         try:
             from core.entities import get_entity_type
             ent = get_entity_type(_REGISTRY_NS_ALIAS.get(entity_type, entity_type))
             values = ent.values if ent is not None else None
-            if ent is None:   # the clinical-trials vocabularies have no config yaml until launch (oxjob #3262)
-                from clinical_trials.vocabularies import VALUES as TRIAL_VOCABULARIES
-                values = [{"id": f"{entity_type}/{slug}", "display_name": row["display_name"]}
-                          for slug, row in TRIAL_VOCABULARIES.get(entity_type, {}).items()] or None
             if values:
                 table = {}
                 for row in values:

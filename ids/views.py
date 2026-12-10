@@ -8,6 +8,7 @@ from flask import Blueprint, Response, abort, redirect, request, url_for, jsonif
 
 import settings
 from clinical_trials.contract import TRIAL_ID
+from core.release_gate import trials_visible
 from core.merged_ids import merged_winner
 from works import lakebase
 
@@ -1196,7 +1197,7 @@ def universal_get(openalex_id):
                         code=301)
 
     trial = TRIAL_ID.fullmatch(openalex_id)
-    if trial:   # a clinical trial, R and digits only (oxjob #3262; core.release_gate hides it until launch)
+    if trial and trials_visible():   # a clinical trial, R and digits only (oxjob #3262); hidden until launch
         return redirect(id_location("clinical_trials.clinical_trials_id_get", f"R{int(trial.group(1))}"))
 
     if not is_openalex_id(openalex_id):

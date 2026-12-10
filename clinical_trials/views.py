@@ -143,7 +143,7 @@ def autocomplete_clinical_trials():
     results = [{
         "id": hit.id,
         "short_id": "clinical-trials/" + hit.id.rsplit("/", 1)[-1],
-        "display_name": hit.display_name,
+        "display_name": getattr(hit, "display_name", None),
         "hint": _hint(hit),
         "cited_by_count": getattr(hit, "cited_by_count", None),
         "works_count": None,
