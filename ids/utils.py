@@ -1,6 +1,8 @@
 import re
+from urllib.parse import quote
 
 from elasticsearch_dsl import Q, Search
+from flask import request, url_for
 
 from core.exceptions import APIQueryParamsError
 from core.utils import check_select_field, normalize_openalex_id, select_fields
@@ -430,3 +432,14 @@ def process_id_only_fields(request, schema):
         for field in only_fields:
             check_select_field(field, schema_fields)
     return only_fields
+
+
+def id_location(endpoint, short_id):
+    """The Location of a redirect to one record (`endpoint`'s route, `id=short_id`) that keeps the request's raw query
+    bytes (repeated args, existing percent-encoding), percent-encoding anything that isn't a safe ASCII query
+    character so the header is always ASCII. Awards and clinical trials redirect through it."""
+    location = url_for(endpoint, id=short_id)
+    if request.query_string:
+        raw = request.query_string.decode("latin-1")
+        location += "?" + quote(raw, safe="%=&+;,/?:@!$'()*[]~-._", encoding="latin-1")
+    return location

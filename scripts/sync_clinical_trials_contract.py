@@ -8,6 +8,7 @@ clinical_trials/contract.json when the app boots, so a schema change is a re-run
 
 Keeps only what the API reads (fields, virtual, works_side, registry_keys, generated, contract_version). --check exits 1 when the copy is stale.
 """
+import datetime
 import json
 import os
 import re
@@ -15,6 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGET = os.path.join(HERE, "clinical_trials", "contract.json")
+VOCAB_TARGET = os.path.join(os.path.dirname(TARGET), "vocabularies.json")
 DEFAULT_SOURCE = os.path.expanduser(
     os.environ.get("TRIALS_CONTRACT", "~/ox/oxjobs/working/clinical-trials-schema/contract/fields.json"))
 KEEP_FIELD_KEYS = ("path", "type", "nullable", "class", "filter", "sort", "group_by", "search", "fills", "twin", "note", "nested", "enum", "list_view_cap")
@@ -52,20 +54,62 @@ def build(source):
     }
 
 
+def build_vocabularies(source, current):
+    """The contract's vocabularies.json, each value dated: created_date the day it was first copied here,
+    updated_date the day its content last changed (SCHEMA § 4: dated at first serving)."""
+    doc = json.load(open(source))
+    before = {row["id"]: row for vocab, rows in current.items() if not vocab.startswith("_") for row in rows}
+    today = datetime.date.today().isoformat() + "T00:00:00"
+    out = {"_about": "Copied from the clinical-trials schema contract's vocabularies.json by "
+                     "scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script."}
+    for vocab, rows in doc.items():
+        if vocab.startswith("_"):
+            continue
+        out[vocab] = []
+        for row in rows:
+            old = before.get(row["id"], {})
+            content = {k: v for k, v in row.items() if k not in ("created_date", "updated_date")}
+            same = old and {k: v for k, v in old.items() if k not in ("created_date", "updated_date")} == content
+            out[vocab].append({**content, "created_date": old.get("created_date") or today,
+                               "updated_date": old["updated_date"] if same else today})
+    return out
+
+
+def _sync(name, target, out, check):
+    current = open(target).read() if os.path.exists(target) else ""
+    if check:
+        if out != current:
+            print(f"clinical_trials/{name} is stale: re-run scripts/sync_clinical_trials_contract.py")
+            return 1
+        print(f"clinical_trials/{name} is current")
+        return 0
+    open(target, "w").write(out)
+    print(f"wrote {target}" + (" (unchanged)" if out == current else ""))
+    return 0
+
+
+def _dump(doc):
+    return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
+
+
 def main(argv):
     check = "--check" in argv
     args = [a for a in argv if not a.startswith("--")]
-    out = json.dumps(build(args[0] if args else DEFAULT_SOURCE), indent=1, ensure_ascii=False) + "\n"
-    current = open(TARGET).read() if os.path.exists(TARGET) else ""
-    if check:
-        if out != current:
-            print("clinical_trials/contract.json is stale: re-run scripts/sync_clinical_trials_contract.py")
+    source = args[0] if args else DEFAULT_SOURCE
+    vocab_source = os.path.join(os.path.dirname(source), "vocabularies.json")
+    current_vocab = json.load(open(VOCAB_TARGET)) if os.path.exists(VOCAB_TARGET) else {}
+    status = _sync("contract.json", TARGET, _dump(build(source)), check)
+    if check:   # dates make a fresh copy differ day to day: compare content only
+        content = lambda d: {v: [{k: x for k, x in r.items() if not k.endswith("_date")} for r in rows]
+                             for v, rows in d.items() if not v.startswith("_")}
+        fresh = content(build_vocabularies(vocab_source, current_vocab))
+        if fresh != content(current_vocab):
+            print("clinical_trials/vocabularies.json is stale: re-run scripts/sync_clinical_trials_contract.py")
             return 1
-        print("clinical_trials/contract.json is current")
-        return 0
-    open(TARGET, "w").write(out)
-    print(f"wrote {TARGET}" + (" (unchanged)" if out == current else ""))
-    return 0
+        print("clinical_trials/vocabularies.json is current")
+        return status
+    return status or _sync("vocabularies.json", VOCAB_TARGET,
+                           _dump(build_vocabularies(vocab_source, current_vocab)), check)
 
 
 if __name__ == "__main__":

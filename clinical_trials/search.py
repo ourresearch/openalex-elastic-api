@@ -24,13 +24,19 @@ def trial_text_query(terms, fields):
     return Q("dis_max", queries=clauses, tie_breaker=0.1)
 
 
+def registry_term(key, number, boost=None):
+    """The term query for one registry number in `ids.<key>` (case-insensitive)."""
+    value = number.lower() if boost is None else {"value": number.lower(), "boost": boost}
+    return Q("term", **{f"ids.{key}.lower": value})
+
+
 def registry_number_query(terms):
     """The trial a registry number names (`NCT01131676`, `nct:NCT01131676`), or None when the text isn't one."""
     found = registry_lookup(terms)
     if not found:
         return None
     key, number = found
-    return Q("term", **{f"ids.{key}.lower": {"value": number.lower(), "boost": 100}}) | Q(
+    return registry_term(key, number, boost=100) | Q(
         "term", **{"registration_number.lower": {"value": number.lower(), "boost": 100}})
 
 

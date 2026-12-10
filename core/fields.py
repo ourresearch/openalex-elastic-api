@@ -499,8 +499,9 @@ class BooleanField(Field):
 
     def __init__(self, *args, true_when_in=None, absent_means_false=False, false_needs=None, exists=False, **kwargs):
         super().__init__(*args, **kwargs)
-        # `true` = the field holds a value, `false` = it doesn't (clinical trials' has_doi, has_posted_results,
-        # oxjob #3262), whatever the param's name means elsewhere (works' has_doi reads ids).
+        # `true` = the field holds a value, `false` = it doesn't: works' has_references, has_pdf_url, has_parent_work...,
+        # awards' has_proposal, has_parent_award, has_recipient_country (an empty list or no field = false), clinical
+        # trials' has_doi and has_posted_results (oxjob #3262). Read before any rule keyed on the param's name.
         self.exists = exists
         # A yes/no the index doesn't store, read from another field (oxjob #2064): (es_field, values).
         # `true` = the field holds one of the values, `false` = it doesn't, so the two always split the
@@ -553,21 +554,6 @@ class BooleanField(Field):
                 q = query
             elif self.value.lower().strip() == "false":
                 q = ~query
-        elif (
-            self.param == "has_embeddings"
-            or self.param == "has_pdf_url"
-            or self.param == "has_raw_affiliation_strings"
-            or self.param == "has_references"
-            or self.param == "has_parent_work"   # works: exists on parent_works.id (oxjob #2065)
-            or self.param == "has_parent_award"   # awards: exists on parent_awards_full.id (unlinked docs carry no field until resent)
-            or self.param == "has_proposal"   # awards: exists on proposals.url (oxjob #2933; [] or no field = false)
-            or self.param == "has_recipient_country"   # awards: exists on recipient_countries_full.country_code (a term on "true" matched nothing, 10-15)
-        ):
-            self.validate_true_false()
-            if self.value.lower().strip() == "true":
-                q = Q("exists", field=self.es_field())
-            elif self.value.lower().strip() == "false":
-                q = ~Q("exists", field=self.es_field())
         elif "is_global_south" in self.param:
             self.validate_true_false()
             country_codes = [

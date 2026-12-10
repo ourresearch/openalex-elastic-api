@@ -347,9 +347,9 @@ fields = [
               docstring="How this award relates to a parent award: sub_award (re-granted to another organisation) or component (part of a larger award from the same funder)"),
     TermField(param="sub_awards.relationship", custom_es_field="sub_awards_full.relationship",
               docstring="How a sub-award relates to this award: sub_award or component"),
-    BooleanField(param="has_parent_award", custom_es_field="parent_awards_full.id",
+    BooleanField(param="has_parent_award", custom_es_field="parent_awards_full.id", exists=True,
                  docstring="Whether the award is part of, or re-granted from, another award (true when it lists any parent_awards)"),
-    BooleanField(param="has_proposal", custom_es_field="proposals.url",   # oxjob #2933
+    BooleanField(param="has_proposal", custom_es_field="proposals.url", exists=True,   # oxjob #2933
                  docstring="Whether the proposal that won the award can be read (true when it lists any proposals)"),
     # stored only on some awards (4.0M served 0 had none, so sub_awards_count:0 missed them; oxjob #3042)
     ZeroWhenMissingRangeField(param="sub_awards_count", custom_es_field="sub_awards_count",
@@ -371,7 +371,7 @@ fields = [
               docstring="The ROR ID of an organisation that received money from the award"),
     TermField(param="recipient_regions.code", custom_es_field="recipient_regions_full.code",
               docstring="A region where the award's money lands when the funder names no country (OECD DAC region code)"),
-    BooleanField(param="has_recipient_country", custom_es_field="recipient_countries_full.country_code",
+    BooleanField(param="has_recipient_country", custom_es_field="recipient_countries_full.country_code", exists=True,
                  docstring="Whether the award names at least one country where its money lands"),
     BooleanField(param="research_scope.is_research", custom_es_field="research_scope.is_research",
                  docstring="Whether the award is research funding: to a research organisation, or about research (absent when unknown)"),

@@ -629,7 +629,11 @@ HIDDEN_ENTITY_FIELDS_MODULES = {"clinical-trials": "clinical_trials.fields"}
 
 
 class GatedEntities(dict):
-    """The public entities, plus hidden ones that a lookup by name finds for a caller who may see them."""
+    """The public entities, plus hidden ones that a lookup by name finds for a caller who may see them.
+
+    shortcut: only `in`, [] and get() see hidden entities (`key in d.keys()` and iteration don't), and the one
+    predicate is release_gate.trials_visible; once trials are public they sit in the public dict and this is a plain
+    dict in effect."""
 
     def __init__(self, public, hidden):
         super().__init__(public)
@@ -653,6 +657,11 @@ class GatedEntities(dict):
 
     def get(self, key, default=None):
         return self[key] if key in self else default
+
+
+def _hidden_from_caller(entity_type):
+    """A hidden entity this caller may not see: per-entity caches answer it as unknown, whoever warmed them."""
+    return entity_type in ENTITY_FIELDS_MODULES.hidden and entity_type not in ENTITY_FIELDS_MODULES
 
 
 def _gated_modules():
@@ -985,6 +994,8 @@ def get_entity_capabilities(entity_type):
     sort/group key never rejects — and unions the `column` capability from the
     result schema."""
     entity_type = resolve_entity_key(entity_type)
+    if _hidden_from_caller(entity_type):
+        return None
     if entity_type in _CAPABILITIES_CACHE:
         return _CAPABILITIES_CACHE[entity_type]
     base = ENTITY_PROPERTIES.get(entity_type)
@@ -1194,6 +1205,8 @@ def get_selectable_fields(entity_type):
     `entity_type` is an OQO `get_rows` property-catalog key (e.g. "works", "work-types").
     """
     entity_type = resolve_entity_key(entity_type)
+    if _hidden_from_caller(entity_type):
+        return None
     if entity_type in _SELECTABLE_CACHE:
         return _SELECTABLE_CACHE[entity_type]
     module_name = ENTITY_FIELDS_MODULES.get(entity_type)

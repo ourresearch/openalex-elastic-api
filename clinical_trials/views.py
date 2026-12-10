@@ -2,23 +2,23 @@
 
 Hidden until launch by core.release_gate (admin keys only). Trials live on the walden cluster, as awards do.
 """
-import logging
 import re
-from urllib.parse import quote
 
 from elasticsearch import NotFoundError
 from elasticsearch_dsl import Q, Search
-from flask import Blueprint, abort, redirect, request, url_for
+from flask import Blueprint, abort, redirect, request
 
 import settings
+from autocomplete.validate import validate_entity_autocomplete_params
 from clinical_trials.contract import TRIAL_ID, registry_lookup
 from clinical_trials.fields import fields_dict
 from clinical_trials.schemas import ClinicalTrialsSchema, MessageSchema
+from clinical_trials.search import registry_term
+from core.filter import filter_records
 from core.shared_view import shared_view
-from core.utils import process_only_fields
-from ids.utils import process_id_only_fields
+from core.utils import map_filter_params, process_only_fields
+from ids.utils import id_location, process_id_only_fields
 
-logger = logging.getLogger(__name__)
 blueprint = Blueprint("clinical_trials", __name__)
 CONNECTION = "walden"
 MERGE_INDEX = "merge-clinical-trials"    # {id, merge_into_id} per merged-away trial, as merge-awards
@@ -49,17 +49,14 @@ def clinical_trials_random():
 
 
 def _location(short_id):
-    location = url_for("clinical_trials.clinical_trials_id_get", id=short_id)
-    if request.query_string:
-        raw = request.query_string.decode("latin-1")
-        location += "?" + quote(raw, safe="%=&+;,/?:@!$'()*[]~-._", encoding="latin-1")
-    return location
+    return id_location("clinical_trials.clinical_trials_id_get", short_id)
 
 
 def _redirect_target(full_id):
     """The surviving trial a merged-away id redirects to (short id), or None."""
     try:
-        response = Search(index=MERGE_INDEX, using=CONNECTION).filter("ids", values=[full_id]).execute()
+        response = Search(index=MERGE_INDEX, using=CONNECTION).filter(
+            Q("ids", values=[full_id]) | Q("term", id=full_id)).execute()   # doc _id or its `id` field
     except NotFoundError:
         return None            # no merges yet: the merge index is made with the first one
     for hit in response:
@@ -81,7 +78,7 @@ def clinical_trials_id_get(id):
     found = registry_lookup(id)
     if found:
         key, number = found
-        response = s.filter(Q("term", **{f"ids.{key}.lower": number.lower()})).extra(size=2).execute()
+        response = s.filter(registry_term(key, number)).extra(size=2).execute()
         if len(response) == 1:
             return schema.dump(response[0])
         if len(response) > 1:
@@ -111,9 +108,9 @@ AUTOCOMPLETE_SOURCE = ["id", "display_name", "registration_number", "cited_by_co
 
 def _hint(hit):
     """The lead sponsor, the phases and the start year (SCHEMA § 10): "Boehringer Ingelheim · Phase 3 · 2010"."""
-    sponsor = getattr(getattr(hit, "lead_sponsor", None), "institution", None)
-    parts = [getattr(sponsor, "display_name", None) or getattr(getattr(hit, "lead_sponsor", None),
-                                                                 "raw_institution_name", None),
+    sponsor = getattr(hit, "lead_sponsor", None)
+    parts = [getattr(getattr(sponsor, "institution", None), "display_name", None)
+             or getattr(sponsor, "raw_institution_name", None),
              "/".join(p.display_name for p in (getattr(hit, "phases", None) or []) if getattr(p, "display_name", None)),
              getattr(hit, "start_year", None)]
     return " · ".join(str(p) for p in parts if p) or None
@@ -123,18 +120,17 @@ def _hint(hit):
 def autocomplete_clinical_trials():
     """Trials by title, acronym or registry number as typed (q=), most cited first among equal matches. A whole
     registry number finds its trial; a partial one (NCT0113) matches numbers that start with it."""
-    from core.filter import filter_records
-    from core.utils import map_filter_params
-
+    validate_entity_autocomplete_params(request)
     q = (request.args.get("q") or "").strip()
-    s = Search(index=settings.CLINICAL_TRIALS_INDEX, using=CONNECTION).source(AUTOCOMPLETE_SOURCE).extra(size=10)
+    s = Search(index=settings.CLINICAL_TRIALS_INDEX, using=CONNECTION).source(AUTOCOMPLETE_SOURCE).extra(
+        size=10, track_total_hits=True)
     filter_params = map_filter_params(request.args.get("filter"))
     if filter_params:
         s = filter_records(fields_dict, filter_params, s)
     found = registry_lookup(q) if q else None
     if found:
         key, number = found
-        s = s.filter(Q("term", **{f"ids.{key}.lower": number.lower()}))
+        s = s.filter(registry_term(key, number))
     elif q:
         s = s.query(Q("bool", should=[
             Q("match_phrase_prefix", display_name={"query": q, "boost": 3}),
@@ -143,7 +139,7 @@ def autocomplete_clinical_trials():
             Q("prefix", **{"registration_number.lower": {"value": q.lower(), "boost": 5}}),
         ], minimum_should_match=1))
     s = s.sort("_score", "-cited_by_count", "id")
-    response = s.execute()
+    response = s.params(timeout="5s").execute()
     results = [{
         "id": hit.id,
         "short_id": "clinical-trials/" + hit.id.rsplit("/", 1)[-1],
@@ -155,6 +151,6 @@ def autocomplete_clinical_trials():
         "external_id": getattr(hit, "registration_number", None),
         "filter_key": "clinical_trials.id",
     } for hit in response]
-    took = response.took if hasattr(response, "took") else None
-    return {"meta": {"count": response.hits.total.value, "db_response_time_ms": took, "page": 1, "per_page": 10},
+    return {"meta": {"count": response.hits.total.value, "db_response_time_ms": getattr(response, "took", None),
+                     "page": 1, "per_page": 10},
             "results": results}

@@ -22,6 +22,7 @@ from flask import abort, g, has_request_context, request
 
 import settings
 from clinical_trials.contract import TRIAL_ID
+from clinical_trials.vocabularies import VALUES
 
 logger = logging.getLogger(__name__)
 
@@ -32,21 +33,23 @@ TRIAL_PATH = re.compile(
 ROOT_TRIAL_ID = re.compile("^/" + TRIAL_ID.pattern + "$", re.I)
 
 # Vocabulary values only clinical trials use (SCHEMA §§ 4-5): until launch, /link-types and /contributor-roles lists
-# leave them out for everyone, and looking one up answers admins only.
+# leave them out for everyone, and looking one up answers admins only. The roles are the trial vocabulary's.
 HIDDEN_VALUES = {
     "link-types": ("results", "protocol", "registration"),
-    "contributor-roles": ("principal-investigator", "study-chair", "study-director", "sub-investigator",
-                          "scientific-contact"),
+    "contributor-roles": tuple(VALUES["contributor-roles"]),
 }
+_HIDDEN_LIST_FILTERS = {vocab: [{"id": "!" + "|".join(values)}] for vocab, values in HIDDEN_VALUES.items()}
 HIDDEN_VALUE_PATH = re.compile(
     r"^/(?:entities/)?(?:link-types|relationships|contributor-roles)/(?:https?:/+(?:www\.)?openalex\.org/)?"
     r"(?:link-types/|relationships/|contributor-roles/)?(?:" + "|".join(v for vs in HIDDEN_VALUES.values() for v in vs)
     + r")/?$", re.I)
 
 _TTL_SECONDS = 300
+_FAILURE_TTL_SECONDS = 30        # users-api down: read as "not an admin" for 30 s, not a 2 s wait per request
 _TIMEOUT_SECONDS = 2
 _cache = {}                      # sha256(key) -> (is_admin, expires_at)
 _lock = threading.Lock()
+_session = requests.Session()    # keeps the TLS connection to users-api between lookups
 
 
 def _request_key():
@@ -65,25 +68,27 @@ def _is_admin(key):
         hit = _cache.get(digest)
         if hit and hit[1] > now:
             return hit[0]
+    ttl = _TTL_SECONDS
     try:
         headers = {"Authorization": f"Bearer {key}"}
         if settings.COLLECTION_RESOLVER_KEY:   # server-to-server: skips users-api's per-IP read limit, grants nothing
             headers["X-Collection-Resolver-Key"] = settings.COLLECTION_RESOLVER_KEY
-        resp = requests.get(f"{settings.USERS_API_URL.rstrip('/')}/users/me", headers=headers, timeout=_TIMEOUT_SECONDS)
-        if resp.status_code in (401, 403, 404):
-            admin = False
-        elif resp.status_code == 200:
+        resp = _session.get(f"{settings.USERS_API_URL.rstrip('/')}/users/me", headers=headers,
+                            timeout=_TIMEOUT_SECONDS)
+        if resp.status_code == 200:
             admin = resp.json().get("is_admin") is True
         else:
-            logger.warning("release gate: users-api /users/me answered %s", resp.status_code)
-            return False          # not cached: the next request asks again
+            admin = False
+            if resp.status_code not in (401, 403, 404):
+                logger.warning("release gate: users-api /users/me answered %s", resp.status_code)
+                ttl = _FAILURE_TTL_SECONDS
     except Exception as e:  # noqa: BLE001 - any failure hides trials, never shows them
         logger.warning("release gate: users-api lookup failed: %s", e)
-        return False
+        admin, ttl = False, _FAILURE_TTL_SECONDS
     with _lock:
         if len(_cache) > 10_000:
             _cache.clear()
-        _cache[digest] = (admin, now + _TTL_SECONDS)
+        _cache[digest] = (admin, now + ttl)
     return admin
 
 
@@ -94,7 +99,6 @@ def trials_visible():
         return True
     if not has_request_context():
         return False           # boot-time catalogs (/properties, the OQO registry) never list trials before launch
-    g.trials_gate_touched = True
     if "trials_visible" not in g:
         g.trials_visible = _is_admin(_request_key())
     return g.trials_visible
@@ -116,14 +120,19 @@ def gate_trial_paths():
 
 def hidden_values_filter(vocab):
     """default_filters for a /link-types or /contributor-roles list: leave out the trial values until launch."""
-    if settings.CLINICAL_TRIALS_PUBLIC:
-        return None
-    return [{"id": "!" + "|".join(HIDDEN_VALUES[vocab])}]
+    return None if settings.CLINICAL_TRIALS_PUBLIC else _HIDDEN_LIST_FILTERS[vocab]
+
+
+def hidden_vocab_member(namespace, value):
+    """Is `value` one of the trial values of a shared vocabulary (contributor-roles, link-types), and may this caller
+    see it? The OQO validator accepts it then. Asks the gate only for one of those values."""
+    slug = str(value).strip().lower().rstrip("/").rsplit("/", 1)[-1]
+    return slug in HIDDEN_VALUES.get(namespace, ()) and trials_visible()
 
 
 def no_store_when_gated(response):
     """after_request: an answer that depended on the gate is never cached (by the proxy, Cloudflare or a browser)."""
-    if not settings.CLINICAL_TRIALS_PUBLIC and g.get("trials_gate_touched"):
+    if "trials_visible" in g:      # set only while hidden: trials_visible() returns early once trials are public
         response.headers["Cache-Control"] = "private, no-store"
     return response
 

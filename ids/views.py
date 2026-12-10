@@ -5,7 +5,6 @@ import time
 
 from elasticsearch_dsl import Q, Search
 from flask import Blueprint, Response, abort, redirect, request, url_for, jsonify
-from urllib.parse import quote
 
 import settings
 from clinical_trials.contract import TRIAL_ID
@@ -29,6 +28,7 @@ from link_types.schemas import LinkTypesSchema
 from study_designs.schemas import StudyDesignsSchema
 from fields.schemas import FieldsSchema
 from funders.schemas import FundersSchema
+from ids.utils import id_location
 from ids.utils import (
     arxiv_copy_urls,
     arxiv_doi,
@@ -834,13 +834,7 @@ def topics_id_get(id):
 
 
 def award_location(short_id):
-    # Preserve the raw query bytes (repeated args, existing percent-encoding); percent-encode
-    # anything that is not a safe ASCII query character so the Location header is always ASCII.
-    location = url_for("ids.awards_id_get", id=short_id)
-    if request.query_string:
-        raw = request.query_string.decode("latin-1")
-        location += "?" + quote(raw, safe="%=&+;,/?:@!$'()*[]~-._", encoding="latin-1")
-    return location
+    return id_location("ids.awards_id_get", short_id)
 
 
 def award_search_execute(search):
@@ -1203,8 +1197,7 @@ def universal_get(openalex_id):
 
     trial = TRIAL_ID.fullmatch(openalex_id)
     if trial:   # a clinical trial, R and digits only (oxjob #3262; core.release_gate hides it until launch)
-        return redirect(url_for("clinical_trials.clinical_trials_id_get", id=f"R{int(trial.group(1))}",
-                                **request.args))
+        return redirect(id_location("clinical_trials.clinical_trials_id_get", f"R{int(trial.group(1))}"))
 
     if not is_openalex_id(openalex_id):
         return {"message": "OpenAlex ID format not recognized"}, 404

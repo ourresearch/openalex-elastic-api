@@ -7,7 +7,7 @@ records show it; a field a later step fills (matching, links, classifiers) is se
 so "not processed yet" never shows as null. A list of trials shows at most each list's `list_view_cap` entries (sites:
 the first 100; `sites_count` says how many); the single record shows them all (SCHEMA § 11, "Long lists").
 """
-from marshmallow import Schema, fields, post_dump
+from marshmallow import Schema, fields, post_dump, pre_dump
 
 from clinical_trials.contract import FIELDS
 from core.schemas import GroupBySchema, GroupBysSchema, MetaSchema, hide_relevance, relevance_score
@@ -22,23 +22,17 @@ LIST_VIEW_CAPS = {row["path"]: row["list_view_cap"]["cap"] for row in FIELDS
 
 
 def _tree():
-    """{name: {"type": ..., "fills": ..., "children": {...}}} from the contract's dotted paths (`[]` marks a list's
-    items)."""
+    """{name: {"type": ..., "fills": ..., "children": {...}}} from the contract's dotted paths. `x[]` describes the
+    items of list x, so its children hang off x."""
     root = {}
     for row in FIELDS:
-        node, parts = root, row["path"].split(".")
-        for i, part in enumerate(parts):
-            if part.endswith("[]"):          # `x[]` describes the items of list x: its children hang off x
-                part = part[:-2]
-                node = node.setdefault(part, {"type": None, "children": {}})["children"]
-                if i == len(parts) - 1:
-                    break
-                continue
-            if i == len(parts) - 1:
-                entry = node.setdefault(part, {"type": None, "children": {}})
-                entry["type"], entry["fills"] = row["type"], row["fills"]
-            else:
-                node = node.setdefault(part, {"type": None, "children": {}})["children"]
+        *parents, leaf = row["path"].split(".")
+        node = root
+        for part in parents:
+            node = node.setdefault(part.removesuffix("[]"), {"type": None, "children": {}})["children"]
+        entry = node.setdefault(leaf.removesuffix("[]"), {"type": None, "children": {}})
+        if not leaf.endswith("[]"):
+            entry["type"], entry["fills"] = row["type"], row["fills"]
     return root
 
 
@@ -93,12 +87,14 @@ class MessageSchema(Schema):
     group_by = fields.Nested(GroupBySchema, many=True)
     group_bys = fields.Nested(GroupBysSchema, many=True)
 
-    @post_dump
+    @pre_dump
     def cap_long_lists(self, data, many, **kwargs):
+        """Cut each long list before it is serialized (a trial can list thousands of sites)."""
         for trial in data.get("results") or []:
             for key, cap in LIST_VIEW_CAPS.items():
-                if isinstance(trial.get(key), list) and len(trial[key]) > cap:
-                    trial[key] = trial[key][:cap]
+                items = getattr(trial, key, None)
+                if items is not None and len(items) > cap:
+                    setattr(trial, key, list(items)[:cap])
         return data
 
     class Meta:

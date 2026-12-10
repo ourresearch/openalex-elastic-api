@@ -13,8 +13,6 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "contract.jso
 
 FIELDS = CONTRACT["fields"]
 REGISTRY_KEYS = CONTRACT["registry_keys"]
-WORKS_SIDE = CONTRACT["works_side"]
-ENTITY = "clinical-trials"
 INDEX_LABEL = "clinical-trials"   # SearchField's `index` (core.search dispatches on it)
 
 

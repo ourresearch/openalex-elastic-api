@@ -1214,6 +1214,9 @@ class OQOValidator:
         """Tier 1 — strict membership in a finite config-backed code vocab."""
         if is_vocab_member(namespace, f.value):
             return []
+        from core.release_gate import hidden_vocab_member
+        if hidden_vocab_member(namespace, f.value):   # the clinical-trials roles, for a caller who may see them
+            return []
         # Build a "did you mean" when the user typed a display name (the common
         # footgun, e.g. `country is Canada` -> code `ca`); else a generic hint.
         suggestion = vocab_name_to_code(namespace, f.value) if isinstance(f.value, str) else None

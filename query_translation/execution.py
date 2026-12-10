@@ -158,10 +158,9 @@ def _resolve_entity(entity_type: str, connection: str):
         return fields_dict, LOCATIONS_INDEX, ["work_id", "native_id"], MessageSchema
 
     entry = _ENTITY_DISPATCH.get(et)
-    if et == "clinical-trials":
-        from core.release_gate import trials_visible
-        if not trials_visible():
-            entry = None   # hidden until launch: as unknown as any other name (oxjob #3262)
+    from core.properties import ENTITY_FIELDS_MODULES
+    if et in ENTITY_FIELDS_MODULES.hidden and et not in ENTITY_FIELDS_MODULES:
+        entry = None   # hidden until launch, for this caller as unknown as any other name (oxjob #3262)
     if entry is None:
         raise APIQueryParamsError(
             f"OQO get_rows='{entity_type}' is not a supported entity type."

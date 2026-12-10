@@ -1,185 +1,547 @@
 {
- "_note": "The clinical-trials vocabularies (oxjob #3262, SCHEMA § 4): names as the parse writes them; description and standard_terms come from the schema job (#3244). Order = the contract's enum order.",
+ "_about": "Copied from the clinical-trials schema contract's vocabularies.json by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
  "trial-phases": [
   {
-   "slug": "early-phase-1",
+   "id": "https://openalex.org/trial-phases/early-phase-1",
    "display_name": "Early Phase 1",
-   "description": null,
-   "standard_terms": []
+   "description": "Exploratory first-in-human studies with very limited human exposure and no therapeutic or diagnostic intent (formerly called phase 0).",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "EARLY_PHASE1",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "FHIR research-study-phase",
+     "term": "early-phase-1",
+     "url": "https://terminology.hl7.org/CodeSystem-research-study-phase.html"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "phase-1",
+   "id": "https://openalex.org/trial-phases/phase-1",
    "display_name": "Phase 1",
-   "description": null,
-   "standard_terms": []
+   "description": "Early studies of an intervention in a small number of people, mainly to learn about safety, dosing and how the body handles it.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "PHASE1",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "FHIR research-study-phase",
+     "term": "phase-1",
+     "url": "https://terminology.hl7.org/CodeSystem-research-study-phase.html"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "term": "E.7.1 Human pharmacology (Phase I)",
+     "url": "https://www.clinicaltrialsregister.eu/"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Phase I",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "phase-2",
+   "id": "https://openalex.org/trial-phases/phase-2",
    "display_name": "Phase 2",
-   "description": null,
-   "standard_terms": []
+   "description": "Studies in a larger group of people with the condition, to explore whether the intervention works and to refine its dose, while continuing to watch safety.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "PHASE2",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "FHIR research-study-phase",
+     "term": "phase-2",
+     "url": "https://terminology.hl7.org/CodeSystem-research-study-phase.html"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "term": "E.7.2 Therapeutic exploratory (Phase II)",
+     "url": "https://www.clinicaltrialsregister.eu/"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Phase II",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "phase-3",
+   "id": "https://openalex.org/trial-phases/phase-3",
    "display_name": "Phase 3",
-   "description": null,
-   "standard_terms": []
+   "description": "Large studies, usually randomized, that test whether the intervention works compared with standard care or placebo, as the basis for approval.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "PHASE3",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "FHIR research-study-phase",
+     "term": "phase-3",
+     "url": "https://terminology.hl7.org/CodeSystem-research-study-phase.html"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "term": "E.7.3 Therapeutic confirmatory (Phase III)",
+     "url": "https://www.clinicaltrialsregister.eu/"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Phase III",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "phase-4",
+   "id": "https://openalex.org/trial-phases/phase-4",
    "display_name": "Phase 4",
-   "description": null,
-   "standard_terms": []
+   "description": "Studies of an intervention already approved for use, to learn more about its benefits, risks and best use in everyday practice.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "PHASE4",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "FHIR research-study-phase",
+     "term": "phase-4",
+     "url": "https://terminology.hl7.org/CodeSystem-research-study-phase.html"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "term": "E.7.4 Therapeutic use (Phase IV)",
+     "url": "https://www.clinicaltrialsregister.eu/"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Phase IV",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   }
  ],
  "trial-statuses": [
   {
-   "slug": "not-yet-recruiting",
+   "id": "https://openalex.org/trial-statuses/not-yet-recruiting",
    "display_name": "Not yet recruiting",
-   "description": null,
-   "standard_terms": []
+   "description": "The study has not started enrolling participants.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "NOT_YET_RECRUITING",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Pending",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "recruiting",
+   "id": "https://openalex.org/trial-statuses/recruiting",
    "display_name": "Recruiting",
-   "description": null,
-   "standard_terms": []
+   "description": "The study is enrolling participants.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "RECRUITING",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Recruiting",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "term": "Restarted",
+     "url": "https://www.clinicaltrialsregister.eu/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "enrolling-by-invitation",
+   "id": "https://openalex.org/trial-statuses/enrolling-by-invitation",
    "display_name": "Enrolling by invitation",
-   "description": null,
-   "standard_terms": []
+   "description": "The study is enrolling participants, but only people it invites.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "ENROLLING_BY_INVITATION",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "active-not-recruiting",
+   "id": "https://openalex.org/trial-statuses/active-not-recruiting",
    "display_name": "Active, not recruiting",
-   "description": null,
-   "standard_terms": []
+   "description": "The study is under way, with participants being treated or followed, but is no longer enrolling.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "ACTIVE_NOT_RECRUITING",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "suspended",
+   "id": "https://openalex.org/trial-statuses/suspended",
    "display_name": "Suspended",
-   "description": null,
-   "standard_terms": []
+   "description": "The study has stopped early for now and may start again.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "SUSPENDED",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Suspended",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "term": "Temporarily Halted",
+     "url": "https://www.clinicaltrialsregister.eu/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "terminated",
+   "id": "https://openalex.org/trial-statuses/terminated",
    "display_name": "Terminated",
-   "description": null,
-   "standard_terms": []
+   "description": "The study stopped early after enrolling participants and will not start again.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "TERMINATED",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "term": "Prematurely Ended",
+     "url": "https://www.clinicaltrialsregister.eu/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "completed",
+   "id": "https://openalex.org/trial-statuses/completed",
    "display_name": "Completed",
-   "description": null,
-   "standard_terms": []
+   "description": "The study has ended normally, and participants are no longer being examined or treated.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "COMPLETED",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "term": "Completed",
+     "url": "https://www.clinicaltrialsregister.eu/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "withdrawn",
+   "id": "https://openalex.org/trial-statuses/withdrawn",
    "display_name": "Withdrawn",
-   "description": null,
-   "standard_terms": []
+   "description": "The study stopped before enrolling its first participant.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "WITHDRAWN",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   }
  ],
  "intervention-types": [
   {
-   "slug": "drug",
+   "id": "https://openalex.org/intervention-types/drug",
    "display_name": "Drug",
-   "description": null,
-   "standard_terms": []
+   "description": "A medicine or other chemical substance, including placebo.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "DRUG",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Drug",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "device",
+   "id": "https://openalex.org/intervention-types/device",
    "display_name": "Device",
-   "description": null,
-   "standard_terms": []
+   "description": "A medical device, including sham devices.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "DEVICE",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Device",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "biological",
+   "id": "https://openalex.org/intervention-types/biological",
    "display_name": "Biological",
-   "description": null,
-   "standard_terms": []
+   "description": "A product made from living sources, such as a vaccine, blood product, cell or tissue therapy.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "BIOLOGICAL",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Biological/Vaccine",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "procedure",
+   "id": "https://openalex.org/intervention-types/procedure",
    "display_name": "Procedure",
-   "description": null,
-   "standard_terms": []
+   "description": "A surgical or other medical procedure.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "PROCEDURE",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "radiation",
+   "id": "https://openalex.org/intervention-types/radiation",
    "display_name": "Radiation",
-   "description": null,
-   "standard_terms": []
+   "description": "A radiation therapy.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "RADIATION",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "behavioral",
+   "id": "https://openalex.org/intervention-types/behavioral",
    "display_name": "Behavioral",
-   "description": null,
-   "standard_terms": []
+   "description": "A behavioural intervention, such as psychotherapy, a lifestyle change or education.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "BEHAVIORAL",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "genetic",
+   "id": "https://openalex.org/intervention-types/genetic",
    "display_name": "Genetic",
-   "description": null,
-   "standard_terms": []
+   "description": "A genetic intervention, such as gene transfer or a genetic test.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "GENETIC",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "dietary-supplement",
+   "id": "https://openalex.org/intervention-types/dietary-supplement",
    "display_name": "Dietary supplement",
-   "description": null,
-   "standard_terms": []
+   "description": "A dietary supplement, such as a vitamin, mineral or herbal product.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "DIETARY_SUPPLEMENT",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "combination-product",
+   "id": "https://openalex.org/intervention-types/combination-product",
    "display_name": "Combination product",
-   "description": null,
-   "standard_terms": []
+   "description": "A product combining a drug, device or biological product.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "COMBINATION_PRODUCT",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "diagnostic-test",
+   "id": "https://openalex.org/intervention-types/diagnostic-test",
    "display_name": "Diagnostic test",
-   "description": null,
-   "standard_terms": []
+   "description": "A test used to diagnose or screen for a condition.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "DIAGNOSTIC_TEST",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "other",
+   "id": "https://openalex.org/intervention-types/other",
    "display_name": "Other",
-   "description": null,
-   "standard_terms": []
+   "description": "Any other intervention.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "OTHER",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Other",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   }
  ],
  "contributor-roles": [
   {
-   "slug": "principal-investigator",
+   "id": "https://openalex.org/contributor-roles/principal-investigator",
    "display_name": "Principal investigator",
-   "description": null,
-   "standard_terms": []
+   "description": "The person responsible for running a clinical study, or one of its sites.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "PRINCIPAL_INVESTIGATOR",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Principal investigator",
+     "url": "https://www.isrctn.com/"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "study-chair",
+   "id": "https://openalex.org/contributor-roles/study-chair",
    "display_name": "Study chair",
-   "description": null,
-   "standard_terms": []
+   "description": "A person who chairs or leads a clinical study, usually one run across many sites.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "STUDY_CHAIR",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "study-director",
+   "id": "https://openalex.org/contributor-roles/study-director",
    "display_name": "Study director",
-   "description": null,
-   "standard_terms": []
+   "description": "A person who directs a clinical study, often on its sponsor's behalf.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "STUDY_DIRECTOR",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "sub-investigator",
+   "id": "https://openalex.org/contributor-roles/sub-investigator",
    "display_name": "Sub-investigator",
-   "description": null,
-   "standard_terms": []
+   "description": "A person who carries out study work under a principal investigator.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "SUB_INVESTIGATOR",
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   },
   {
-   "slug": "scientific-contact",
+   "id": "https://openalex.org/contributor-roles/scientific-contact",
    "display_name": "Scientific contact",
-   "description": null,
-   "standard_terms": []
+   "description": "The person to contact with scientific questions about a clinical study.",
+   "standard_terms": [
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Scientific",
+     "url": "https://www.isrctn.com/"
+    },
+    {
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Contact for scientific queries",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-10T00:00:00"
   }
  ]
 }

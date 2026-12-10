@@ -57,9 +57,14 @@ def _config_table(entity_type: Optional[str]) -> Optional[Dict[str, str]]:
         try:
             from core.entities import get_entity_type
             ent = get_entity_type(_REGISTRY_NS_ALIAS.get(entity_type, entity_type))
-            if ent is not None and ent.values:
+            values = ent.values if ent is not None else None
+            if ent is None:   # the clinical-trials vocabularies have no config yaml until launch (oxjob #3262)
+                from clinical_trials.vocabularies import VALUES as TRIAL_VOCABULARIES
+                values = [{"id": f"{entity_type}/{slug}", "display_name": row["display_name"]}
+                          for slug, row in TRIAL_VOCABULARIES.get(entity_type, {}).items()] or None
+            if values:
                 table = {}
-                for row in ent.values:
+                for row in values:
                     rid = str(row.get("id", ""))
                     short = rid.split("/", 1)[1] if "/" in rid else rid
                     name = row.get("display_name")

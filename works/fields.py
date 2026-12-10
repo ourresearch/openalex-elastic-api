@@ -240,6 +240,7 @@ fields = [
     BooleanField(
         param="has_embeddings",
         custom_es_field="vector_embedding",
+        exists=True,
         sortable=False,
         filter_refusal="no work in this index carries an embedding (the field is empty on every work).",  # oxjob #3042
     ),
@@ -280,6 +281,7 @@ fields = [
     BooleanField(
         param="has_references",
         custom_es_field="referenced_works",
+        exists=True,
         docstring=DOCSTRINGS["has_references"],
         documentation_link=DOCUMENTATION_LINKS["has_references"],
         alternate_names=ALTERNATE_NAMES.get("has_references", None),
@@ -291,10 +293,11 @@ fields = [
         custom_es_field="authorships.author.id",
         sortable=False,
     ),
-    BooleanField(param="has_pdf_url", custom_es_field="locations_full.pdf_url"),
+    BooleanField(param="has_pdf_url", custom_es_field="locations_full.pdf_url", exists=True),
     BooleanField(
         param="has_raw_affiliation_strings",
         custom_es_field="authorships.raw_affiliation_strings",
+        exists=True,
         sortable=False,
     ),
     BooleanField(
@@ -1270,6 +1273,7 @@ fields = [
     BooleanField(
         param="has_parent_work",
         custom_es_field="parent_works.id",
+        exists=True,
         sortable=False,
         docstring="The work is part of another work (true when it lists any parent_works)",
         documentation_link=PARENT_WORKS_DOCS,

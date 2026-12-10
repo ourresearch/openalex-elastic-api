@@ -8,10 +8,8 @@ derived yes/no filters and the searches (SCHEMA § 10).
 """
 import re
 
-from elasticsearch_dsl import Q
-
 from awards.fields import AwardOrcidField
-from clinical_trials.contract import FIELDS, INDEX_LABEL, REGISTRY_KEYS, param_of
+from clinical_trials.contract import FIELDS, INDEX_LABEL, REGISTRY_KEYS, TRIAL_ID, param_of
 from clinical_trials.search import trial_text_query
 from core.fields import (
     BooleanField,
@@ -19,7 +17,6 @@ from core.fields import (
     DateTimeField,
     DoiTermField,
     OpenAlexIDField,
-    OpenAlexURLTermField,
     RangeField,
     SearchField,
     TermField,
@@ -57,20 +54,38 @@ class TrialTermField(TermField):
     FULL_URL_VOCAB_SEGMENTS = {**TermField.FULL_URL_VOCAB_SEGMENTS, **VOCAB_SEGMENTS}
 
 
-class TrialRorField(TermField):
-    """A ROR on keyword + `lower`, stored as https://ror.org/<id>: a bare ROR id or ror.org/... reads as that URL."""
+class _NormalizedTermField(TermField):
+    """A TermField whose values are rewritten to the stored form first (a leading ! is kept)."""
 
-    def _ror(self, value):
+    def normalize(self, bare):
+        raise NotImplementedError
+
+    def _stored(self, value):
         neg, bare = ("!", value[1:]) if value.startswith("!") else ("", value)
-        m = re.fullmatch(r"(?:(?:https?://)?(?:www\.)?ror\.org/)?(0[0-9a-z]{6}[0-9]{2})/?", bare.strip().lower())
-        return neg + ("https://ror.org/" + m.group(1) if m else bare)
+        return neg + self.normalize(bare.strip())
 
     def build_query(self):
-        self.value = self._ror(self.value)
+        self.value = self._stored(self.value)
         return super().build_query()
 
     def build_terms_query(self, values):
-        return super().build_terms_query([self._ror(v) for v in values])
+        return super().build_terms_query([self._stored(v) for v in values])
+
+
+class TrialRorField(_NormalizedTermField):
+    """A ROR on keyword + `lower`, stored as https://ror.org/<id>: a bare ROR id or ror.org/... reads as that URL."""
+
+    def normalize(self, bare):
+        m = re.fullmatch(r"(?:(?:https?://)?(?:www\.)?ror\.org/)?(0[0-9a-z]{6}[0-9]{2})/?", bare.lower())
+        return "https://ror.org/" + m.group(1) if m else bare
+
+
+class TrialIdField(_NormalizedTermField):
+    """A trial's OpenAlex id on the keyword `id` (https://openalex.org/R123): R123, r123 or any URL form reads as it."""
+
+    def normalize(self, bare):
+        m = TRIAL_ID.fullmatch(bare)
+        return f"https://openalex.org/R{int(m.group(1))}" if m else bare
 
 
 class TrialSearchField(SearchField):
@@ -87,6 +102,10 @@ class TrialSearchField(SearchField):
         return trial_text_query(self.value, self.search_fields)
 
 
+def _date_class(param):
+    return DateTimeField if param == "updated_date" else DateField   # the build's timestamp; the rest are days
+
+
 def _docstring(row):
     words = param_of(row["path"]).replace("_", " ").replace(".", " → ")
     return row.get("note") or f"The trial's {words}"
@@ -98,7 +117,7 @@ def _field_for(row):
     param = param_of(path)
     common = dict(docstring=_docstring(row), sortable=bool(row["sort"]))
     if path == "id":
-        return OpenAlexURLTermField(param="id", entity_type="clinical-trials", **common)
+        return TrialIdField(param="id", custom_es_field="id", entity_type="clinical-trials", **common)
     if path == "ids.<registry>":
         return None  # one TermField per registry, below
     if param in VOCAB_SEGMENTS:
@@ -110,10 +129,8 @@ def _field_for(row):
         return RangeField(param=param, **common)
     if kind == "boolean":
         return BooleanField(param=param, **common)
-    if param in ("updated_date",):
-        return DateTimeField(param=param, **common)
     if param.endswith("_date"):
-        return DateField(param=param, **common)
+        return _date_class(param)(param=param, **common)
     if param.endswith(".ror"):
         return TrialRorField(param=param, **common)
     if param.endswith("doi"):
@@ -149,9 +166,8 @@ def _date_bounds():
     for row in FIELDS:
         param = param_of(row["path"])
         if row["filter"] and param.endswith("_date"):
-            cls = DateTimeField if param == "updated_date" else DateField
             for bound in ("from", "to"):
-                out.append(cls(param=f"{bound}_{param}", custom_es_field=param, sortable=False,
+                out.append(_date_class(param)(param=f"{bound}_{param}", custom_es_field=param, sortable=False,
                                docstring=f"Trials whose {param.replace('_', ' ')} is on or {'after' if bound == 'from' else 'before'} this date"))
     return out
 
@@ -174,6 +190,8 @@ _SEARCHES = [
 
 # Works-style aliases (SCHEMA § 10), so a works query carries over, and the derived yes/no filters.
 _ALIASES = [
+    TrialIdField(param="ids.openalex", custom_es_field="id", entity_type="clinical-trials", alternate_of="id",
+                 sortable=False, docstring="The trial's OpenAlex ID (as ids.openalex on other entities)"),
     OpenAlexIDField(param="author.id", custom_es_field="investigators.author.id__lower", entity_type="authors",
                     alternate_of="investigators.author.id", sortable=False,
                     docstring="The OpenAlex ID of an investigator's author profile"),

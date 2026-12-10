@@ -95,7 +95,7 @@ def test_users_api_failure_hides(monkeypatch):
         def get(*a, **k):
             raise TimeoutError("users-api down")
 
-    monkeypatch.setattr(release_gate, "requests", Boom)
+    monkeypatch.setattr(release_gate, "_session", Boom)
     monkeypatch.setattr(release_gate.settings, "USERS_API_URL", "https://users.example")
     release_gate._cache.clear()
     assert release_gate._is_admin("some-key") is False
@@ -123,12 +123,12 @@ def test_users_api_answers(monkeypatch):
             assert url == "https://users.example/users/me" and timeout
             return answers[key]
 
-    monkeypatch.setattr(release_gate, "requests", Requests)
+    monkeypatch.setattr(release_gate, "_session", Requests)
     monkeypatch.setattr(release_gate.settings, "USERS_API_URL", "https://users.example")
     release_gate._cache.clear()
     assert [release_gate._is_admin(k) for k in ("admin", "user", "bad", "flaky")] == [True, False, False, False]
     assert [release_gate._is_admin(k) for k in ("admin", "user", "bad", "flaky")] == [True, False, False, False]
-    assert calls == ["admin", "user", "bad", "flaky", "flaky"]   # answers are cached 5 minutes; a 503 is not
+    assert calls == ["admin", "user", "bad", "flaky"]   # answers are cached (a 503 as "not an admin", 30 s)
 
 
 # --- the contract drives the API -----------------------------------------------------------------------------------
@@ -197,3 +197,31 @@ def test_oqo_answers_non_admins_as_an_unknown_entity(client, hidden):
     assert r.status_code == 400
     assert r.get_json()["validation"]["errors"][0]["type"] == "invalid_entity"
     assert r.headers["Cache-Control"] == "private, no-store"
+
+
+def test_catalog_caches_never_carry_trials_to_a_non_admin(app_ctx, hidden):
+    from core.properties import get_entity_capabilities, get_selectable_fields
+
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        assert get_entity_capabilities("clinical-trials") and get_selectable_fields("clinical-trials")
+    with app_ctx("/", headers={"Authorization": "Bearer viewer-key"}):   # after an admin warmed both caches
+        assert get_entity_capabilities("clinical-trials") is None
+        assert get_selectable_fields("clinical-trials") is None
+
+
+def test_trial_roles_are_valid_values_for_admins_only(app_ctx, hidden):
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        assert release_gate.hidden_vocab_member("contributor-roles", "principal-investigator")
+        assert release_gate.hidden_vocab_member("contributor-roles", "https://openalex.org/contributor-roles/study-chair")
+    with app_ctx("/", headers={"Authorization": "Bearer viewer-key"}):
+        assert not release_gate.hidden_vocab_member("contributor-roles", "principal-investigator")
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        assert not release_gate.hidden_vocab_member("contributor-roles", "editor")   # not a trial value
+
+
+@pytest.mark.parametrize("value", ["R12", "r12", "https://openalex.org/R12", "openalex:R12", "!R12"])
+def test_trial_id_filter_reads_every_form(value):
+    field = fields_dict["id"]
+    stored = field._stored(value)
+    assert stored.lstrip("!") == "https://openalex.org/R12" and stored.startswith("!") == value.startswith("!")
+    assert fields_dict["ids.openalex"]._stored(value) == stored
