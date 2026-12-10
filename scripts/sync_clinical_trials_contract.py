@@ -26,9 +26,14 @@ def registry_keys(fields):
         if f["path"] == "ids.<registry>":
             if isinstance(f.get("keys"), list):
                 return f["keys"]
-            m = re.search(r"keys:\s*([a-z0-9_, ]+)", f.get("note") or "")
+            note = re.sub(r"\([^)]*\)", "", f.get("note") or "")   # "nct, ntr (NTR and NL numbers), ..."
+            m = re.search(r"keys:\s*([^;]*)", note)
             if m:
-                return [k.strip() for k in m.group(1).split(",") if k.strip()]
+                keys = [k.strip() for k in m.group(1).split(",") if k.strip()]
+                bad = [k for k in keys if not re.fullmatch(r"[a-z0-9_]+", k)]
+                if bad:
+                    raise SystemExit(f"can't read registry keys {bad} from the ids.<registry> note")
+                return keys
     raise SystemExit("contract has no ids.<registry> row with its keys")
 
 
@@ -43,7 +48,7 @@ def build(source):
         "contract_version": doc.get("contract_version"),
         "fields": fields,
         "virtual": doc.get("virtual", []),
-        "works_side": [{k: f.get(k) for k in ("path", "type", "api", "fills", "note")} for f in doc.get("works_side", [])],
+        "works_side": [{k: v for k, v in f.items() if k in KEEP_FIELD_KEYS} for f in doc.get("works_side", [])],
     }
 
 

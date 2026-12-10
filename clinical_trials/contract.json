@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-10T16:44 CT",
+ "generated": "2026-12-10T17:04 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -14,10 +14,19 @@
   "umin",
   "irct",
   "ntr",
+  "omon",
   "pactr",
   "rebec",
   "cris",
   "tctr",
+  "slctr",
+  "repec",
+  "lbctr",
+  "itmctr",
+  "rpcec",
+  "japic",
+  "jma",
+  "chinadrugtrials",
   "utn"
  ],
  "contract_version": "v1",
@@ -241,7 +250,7 @@
    "search": false,
    "fills": "day-one",
    "twin": null,
-   "note": "keys: nct, eudract, ctis, isrctn, chictr, anzctr, drks, ctri, jrct, umin, irct, ntr, pactr, rebec, cris, tctr, utn; filter ids.nct etc. CTIS numbers keep their suffix (2020-001113-21-00)",
+   "note": "keys: nct, eudract, ctis, isrctn, chictr, anzctr, drks, ctri, jrct, umin, irct, ntr (NTR and NL numbers), omon (NL-OMON), pactr, rebec, cris, tctr, slctr, repec, lbctr, itmctr, rpcec, japic (JapicCTI), jma (JMACCT), chinadrugtrials (CDE's CTR numbers), utn; filter ids.nct etc. CTIS numbers keep their suffix (2020-001113-21-00)",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -299,7 +308,7 @@
    "type": "string",
    "nullable": false,
    "class": "fact",
-   "filter": true,
+   "filter": false,
    "sort": false,
    "group_by": false,
    "search": false,
@@ -331,7 +340,7 @@
    "type": "string",
    "nullable": true,
    "class": "fact",
-   "filter": true,
+   "filter": false,
    "sort": false,
    "group_by": false,
    "search": false,
@@ -647,9 +656,9 @@
    "type": "string",
    "nullable": false,
    "class": "fact",
-   "filter": true,
+   "filter": false,
    "sort": false,
-   "group_by": true,
+   "group_by": false,
    "search": false,
    "fills": "day-one",
    "twin": null,
@@ -935,9 +944,9 @@
    "type": "string",
    "nullable": false,
    "class": "fact",
-   "filter": true,
+   "filter": false,
    "sort": false,
-   "group_by": true,
+   "group_by": false,
    "search": false,
    "fills": "day-one",
    "twin": null,
@@ -1509,11 +1518,7 @@
    "note": "each entry has a work authorship's shape; filters match within one entry (nested)",
    "nested": true,
    "enum": null,
-   "list_view_cap": {
-    "count_field": "investigators_count",
-    "cap": null,
-    "status": "provisional (#3261)"
-   }
+   "list_view_cap": null
   },
   {
    "path": "investigators[].author",
@@ -3039,11 +3044,7 @@
    "note": "",
    "nested": null,
    "enum": null,
-   "list_view_cap": {
-    "count_field": "secondary_outcomes_count",
-    "cap": null,
-    "status": "provisional (#3261)"
-   }
+   "list_view_cap": null
   },
   {
    "path": "secondary_outcomes[].measure",
@@ -5207,36 +5208,54 @@
   {
    "path": "works.clinical_trials",
    "type": "list<object>",
-   "api": null,
+   "nullable": false,
+   "class": "fact",
    "fills": "links",
+   "nested": true,
    "note": "one entry per (trial, link_type); unresolved numbers: one entry per (number, link_type) until the trial resolves, then they collapse. Enters the works content hash only when non-empty"
   },
   {
    "path": "works.clinical_trials[].id",
    "type": "string",
-   "api": null,
+   "nullable": true,
+   "class": "fact",
    "fills": "links",
+   "filter": true,
+   "group_by": true,
    "note": "the trial's R ID; null while OpenAlex doesn't hold it"
   },
   {
    "path": "works.clinical_trials[].registration_numbers",
    "type": "list<string>",
-   "api": null,
+   "nullable": false,
+   "class": "fact",
    "fills": "links",
+   "filter": true,
    "note": "the trial's registry numbers this link rests on, bare as papers print them (NCT04381936, ISRCTN50189673, 2020-001113-21 for EudraCT, 2020-001113-21-00 for CTIS): those the work names, else the listing registration's"
   },
   {
    "path": "works.clinical_trials[].link_type",
    "type": "string",
-   "api": null,
+   "nullable": false,
+   "class": "fact",
    "fills": "links",
-   "note": null
+   "filter": true,
+   "group_by": true,
+   "enum": [
+    "results",
+    "protocol",
+    "registration",
+    "citation"
+   ]
   },
   {
    "path": "works.cited_by_clinical_trial_count",
    "type": "integer",
-   "api": null,
+   "nullable": false,
+   "class": "fact",
    "fills": "links",
+   "filter": true,
+   "sort": true,
    "note": "trials whose registry records cite the work"
   }
  ]

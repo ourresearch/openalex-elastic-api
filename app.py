@@ -10,7 +10,8 @@ from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException, NotFound
 
 import awards
-import clinical_trials
+import clinical_trials.views
+import clinical_trials.vocabularies
 import authors
 import author_types
 import autocomplete
@@ -120,6 +121,7 @@ def register_blueprints(app):
     """Register Flask blueprints."""
     app.register_blueprint(awards.views.blueprint)
     app.register_blueprint(clinical_trials.views.blueprint)
+    app.register_blueprint(clinical_trials.vocabularies.blueprint)
     app.register_blueprint(authors.views.blueprint)
     app.register_blueprint(author_types.views.blueprint)
     app.register_blueprint(autocomplete.views.blueprint)

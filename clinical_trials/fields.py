@@ -47,6 +47,8 @@ def _entity_of(param):
         return ENTITY_ID_TYPES[param]
     if re.search(r"(^|\.)(institutions|institution)\.(id|lineage)$", param):
         return "institutions"
+    if param.endswith("source.id"):
+        return "sources"         # a registry, as a repository source
     return None
 
 
@@ -181,16 +183,12 @@ _ALIASES = [
     OpenAlexIDField(param="cites", custom_es_field="referenced_works__lower", entity_type="works",
                     alternate_of="referenced_works", sortable=False,
                     docstring="A work the trial's registry records cite"),
-    BooleanField(param="has_doi", custom_es_field="doi", sortable=False,
+    BooleanField(param="has_doi", custom_es_field="doi", exists=True, sortable=False,
                  docstring="Whether the trial's primary registration has a DOI"),
-    BooleanField(param="has_posted_results", custom_es_field="results_posted_date", sortable=False,
+    BooleanField(param="has_posted_results", custom_es_field="results_posted_date", exists=True, sortable=False,
                  docstring="Whether results were posted to a registry"),
-    OpenAlexIDField(param="registrations.source.id", entity_type="sources", sortable=False,
-                    docstring="The registry (an OpenAlex source) holding one of the trial's registrations"),
 ]
 
 fields = _contract_fields() + _date_bounds() + _SEARCHES + _ALIASES
 fields_dict = {f.param: f for f in fields}
 
-# yes/no filters read as exists (true) / missing (false), as awards' has_proposal does
-EXISTS_BOOLEANS = {"has_doi", "has_posted_results"}

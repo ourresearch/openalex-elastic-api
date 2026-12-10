@@ -1,8 +1,8 @@
 """Clinical trials stay hidden until launch (oxjob #3262).
 
 Until settings.CLINICAL_TRIALS_PUBLIC is on, every clinical-trials surface answers only admin API keys: the
-/clinical-trials endpoints and their vocabularies, a root trial id (/R123), the new values in /link-types and
-/contributor-roles, and the works fields, filters and group_by about trials. Everyone else gets exactly the answer
+/clinical-trials endpoints and their vocabularies, a root trial id (/R123), and the new values in /link-types and
+/contributor-roles (lists leave them out for everyone until launch). Everyone else gets exactly the answer
 the API gave before trials existed (a 404 "OpenAlex ID format not recognized", or "Nothing found at <path>" under
 /entities/), so a hidden surface can't be told from a missing one, and every answer that depended on the check carries
 Cache-Control: private, no-store, so no cache keeps an admin's answer or a pre-launch 404.
@@ -21,19 +21,27 @@ import requests
 from flask import abort, g, has_request_context, request
 
 import settings
+from clinical_trials.contract import TRIAL_ID
 
 logger = logging.getLogger(__name__)
 
 TRIAL_PATH = re.compile(
     r"^/(?:entities/|v2/)?(?:clinical-trials|trial-phases|trial-statuses|intervention-types)(?:/|$)"
     r"|^/autocomplete/clinical-trials(?:/|$)", re.I)
-# A root trial id: /R123, /https://openalex.org/R123, /openalex:R123 (trial ids are R and digits, nothing else)
-ROOT_TRIAL_ID = re.compile(r"^/(?:(?:https?:/+)?(?:www\.)?openalex\.org/|openalex:)?R\d+/?$", re.I)
+# A root trial id: /R123, /https://openalex.org/R123, /openalex:R123
+ROOT_TRIAL_ID = re.compile("^/" + TRIAL_ID.pattern + "$", re.I)
 
-# Vocabulary values only clinical trials use (SCHEMA §§ 4-5), hidden from /link-types and /contributor-roles
-HIDDEN_LINK_TYPES = ("results", "protocol", "registration")
-HIDDEN_CONTRIBUTOR_ROLES = ("principal-investigator", "study-chair", "study-director", "sub-investigator",
-                            "scientific-contact")
+# Vocabulary values only clinical trials use (SCHEMA §§ 4-5): until launch, /link-types and /contributor-roles lists
+# leave them out for everyone, and looking one up answers admins only.
+HIDDEN_VALUES = {
+    "link-types": ("results", "protocol", "registration"),
+    "contributor-roles": ("principal-investigator", "study-chair", "study-director", "sub-investigator",
+                          "scientific-contact"),
+}
+HIDDEN_VALUE_PATH = re.compile(
+    r"^/(?:entities/)?(?:link-types|relationships|contributor-roles)/(?:https?:/+(?:www\.)?openalex\.org/)?"
+    r"(?:link-types/|relationships/|contributor-roles/)?(?:" + "|".join(v for vs in HIDDEN_VALUES.values() for v in vs)
+    + r")/?$", re.I)
 
 _TTL_SECONDS = 300
 _TIMEOUT_SECONDS = 2
@@ -97,13 +105,20 @@ def gate_trial_paths():
     if settings.CLINICAL_TRIALS_PUBLIC:
         return None
     path = request.path
-    if not (TRIAL_PATH.match(path) or ROOT_TRIAL_ID.match(path)):
+    if not (TRIAL_PATH.match(path) or ROOT_TRIAL_ID.match(path) or HIDDEN_VALUE_PATH.match(path)):
         return None
     if trials_visible():
         return None
     if path.lower().startswith("/entities/"):
         abort(404)             # "Nothing found at <path>", as any unknown /entities/ path
     return {"message": "OpenAlex ID format not recognized"}, 404
+
+
+def hidden_values_filter(vocab):
+    """default_filters for a /link-types or /contributor-roles list: leave out the trial values until launch."""
+    if settings.CLINICAL_TRIALS_PUBLIC:
+        return None
+    return [{"id": "!" + "|".join(HIDDEN_VALUES[vocab])}]
 
 
 def no_store_when_gated(response):

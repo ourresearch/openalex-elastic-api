@@ -8,6 +8,7 @@ from flask import Blueprint, Response, abort, redirect, request, url_for, jsonif
 from urllib.parse import quote
 
 import settings
+from clinical_trials.contract import TRIAL_ID
 from core.merged_ids import merged_winner
 from works import lakebase
 
@@ -1199,6 +1200,11 @@ def universal_get(openalex_id):
         query = request.query_string.decode()
         return redirect(f"/link-types/{LINK_TYPE_ID_PREFIX.sub('', openalex_id)}" + (f"?{query}" if query else ""),
                         code=301)
+
+    trial = TRIAL_ID.fullmatch(openalex_id)
+    if trial:   # a clinical trial, R and digits only (oxjob #3262; core.release_gate hides it until launch)
+        return redirect(url_for("clinical_trials.clinical_trials_id_get", id=f"R{int(trial.group(1))}",
+                                **request.args))
 
     if not is_openalex_id(openalex_id):
         return {"message": "OpenAlex ID format not recognized"}, 404

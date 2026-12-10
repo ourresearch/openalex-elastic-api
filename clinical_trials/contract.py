@@ -41,12 +41,20 @@ SELF_PREFIXED_NUMBERS = [
     (re.compile(r"KCT\d{7}", re.I), "cris"),
     (re.compile(r"TCTR\d{11}", re.I), "tctr"),
     (re.compile(r"U\d{4}-\d{4}-\d{4}", re.I), "utn"),
+    # The EU numbers name their register by their form: CTIS keeps its two-digit suffix, EudraCT has none
+    (re.compile(r"\d{4}-\d{6}-\d{2}-\d{2}"), "ctis"),
+    (re.compile(r"\d{4}-\d{6}-\d{2}"), "eudract"),
 ]
+
+
+# A trial's OpenAlex id: R and digits, alone or as its URL (https://openalex.org/R123, openalex:R123). Nothing else
+# reads as one: ReBEC's RBR-... numbers never match.
+TRIAL_ID = re.compile(r"(?:(?:https?:/+)?(?:www\.)?openalex\.org/(?:clinical-trials/)?|openalex:)?R(\d+)/?", re.I)
 
 
 def registry_lookup(value):
     """(ids key, number) for a registry number given with its key (`nct:NCT01131676`, `eudract:2009-016178-33`) or
-    bare and self-prefixed (`NCT01131676`), else None. Only keys the contract lists are read."""
+    bare when its form names its registry (`NCT01131676`, `2009-016178-33`), else None. Only keys the contract lists are read."""
     value = value.strip()
     m = re.fullmatch(r"([a-z]+):(.+)", value, re.I)
     if m and m.group(1).lower() in REGISTRY_KEYS:

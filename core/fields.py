@@ -497,8 +497,11 @@ class BooleanField(Field):
     field_type = "boolean"
     operators = ["eq", "null"]
 
-    def __init__(self, *args, true_when_in=None, absent_means_false=False, false_needs=None, **kwargs):
+    def __init__(self, *args, true_when_in=None, absent_means_false=False, false_needs=None, exists=False, **kwargs):
         super().__init__(*args, **kwargs)
+        # `true` = the field holds a value, `false` = it doesn't (clinical trials' has_doi, has_posted_results,
+        # oxjob #3262), whatever the param's name means elsewhere (works' has_doi reads ids).
+        self.exists = exists
         # A yes/no the index doesn't store, read from another field (oxjob #2064): (es_field, values).
         # `true` = the field holds one of the values, `false` = it doesn't, so the two always split the
         # results. works is_traditional = ("type", the traditional types).
@@ -521,6 +524,11 @@ class BooleanField(Field):
 
     def build_query(self):
         q = None
+        if self.exists:
+            self.validate_true_false()
+            q = Q("exists", field=self.es_field())
+            return q if self.value.lower().strip() == "true" else ~q
+
         if self.true_when_in:
             self.validate_true_false()
             es_field, values = self.true_when_in

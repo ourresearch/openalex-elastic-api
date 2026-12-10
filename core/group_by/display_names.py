@@ -160,6 +160,18 @@ def get_display_names_contributor_roles(ids, connection='default'):
     return _closed_vocab_display_names("contributor-roles", ids)
 
 
+def get_display_names_trial_vocabularies(ids, connection='default'):
+    """Trial-phase, trial-status, intervention-type and investigator-role ids (oxjob #3262), named from
+    clinical_trials/vocabularies.json; other contributor roles from config/contributor-roles.yaml."""
+    from clinical_trials.vocabularies import display_names
+
+    names = display_names(ids)
+    rest = [i for i in ids if i not in names]
+    if rest:
+        names.update(_closed_vocab_display_names("contributor-roles", rest))
+    return names
+
+
 def get_display_names_keywords_licenses_topics(ids, connection='default'):
     if not ids or (ids[0] == "unknown" and len(ids) == 1):
         return None
@@ -248,6 +260,11 @@ def get_display_name_mapping(keys, group_by, connection='default'):
         "keywords.id": get_display_names_keywords_licenses_topics,
         "sustainable_development_goals.id": get_display_names_sdgs,
         "study_designs.id": get_display_names_study_designs,
+        # the clinical-trials vocabularies (oxjob #3262); contributor roles: the trial roles, then the rest
+        "phases.id": get_display_names_trial_vocabularies,
+        "status.id": get_display_names_trial_vocabularies,
+        "interventions.type.id": get_display_names_trial_vocabularies,
+        "contributor_roles.id": get_display_names_trial_vocabularies,
         "license": get_display_names_keywords_licenses_topics,
         "license_id": get_display_names_keywords_licenses_topics,
     }

@@ -1,0 +1,185 @@
+{
+ "_note": "The clinical-trials vocabularies (oxjob #3262, SCHEMA § 4): names as the parse writes them; description and standard_terms come from the schema job (#3244). Order = the contract's enum order.",
+ "trial-phases": [
+  {
+   "slug": "early-phase-1",
+   "display_name": "Early Phase 1",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "phase-1",
+   "display_name": "Phase 1",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "phase-2",
+   "display_name": "Phase 2",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "phase-3",
+   "display_name": "Phase 3",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "phase-4",
+   "display_name": "Phase 4",
+   "description": null,
+   "standard_terms": []
+  }
+ ],
+ "trial-statuses": [
+  {
+   "slug": "not-yet-recruiting",
+   "display_name": "Not yet recruiting",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "recruiting",
+   "display_name": "Recruiting",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "enrolling-by-invitation",
+   "display_name": "Enrolling by invitation",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "active-not-recruiting",
+   "display_name": "Active, not recruiting",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "suspended",
+   "display_name": "Suspended",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "terminated",
+   "display_name": "Terminated",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "completed",
+   "display_name": "Completed",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "withdrawn",
+   "display_name": "Withdrawn",
+   "description": null,
+   "standard_terms": []
+  }
+ ],
+ "intervention-types": [
+  {
+   "slug": "drug",
+   "display_name": "Drug",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "device",
+   "display_name": "Device",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "biological",
+   "display_name": "Biological",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "procedure",
+   "display_name": "Procedure",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "radiation",
+   "display_name": "Radiation",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "behavioral",
+   "display_name": "Behavioral",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "genetic",
+   "display_name": "Genetic",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "dietary-supplement",
+   "display_name": "Dietary supplement",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "combination-product",
+   "display_name": "Combination product",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "diagnostic-test",
+   "display_name": "Diagnostic test",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "other",
+   "display_name": "Other",
+   "description": null,
+   "standard_terms": []
+  }
+ ],
+ "contributor-roles": [
+  {
+   "slug": "principal-investigator",
+   "display_name": "Principal investigator",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "study-chair",
+   "display_name": "Study chair",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "study-director",
+   "display_name": "Study director",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "sub-investigator",
+   "display_name": "Sub-investigator",
+   "description": null,
+   "standard_terms": []
+  },
+  {
+   "slug": "scientific-contact",
+   "display_name": "Scientific contact",
+   "description": null,
+   "standard_terms": []
+  }
+ ]
+}

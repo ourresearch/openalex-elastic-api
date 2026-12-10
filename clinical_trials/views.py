@@ -11,7 +11,7 @@ from elasticsearch_dsl import Q, Search
 from flask import Blueprint, abort, redirect, request, url_for
 
 import settings
-from clinical_trials.contract import registry_lookup
+from clinical_trials.contract import TRIAL_ID, registry_lookup
 from clinical_trials.fields import fields_dict
 from clinical_trials.schemas import ClinicalTrialsSchema, MessageSchema
 from core.shared_view import shared_view
@@ -27,8 +27,6 @@ MERGE_INDEX = "merge-clinical-trials"    # {id, merge_into_id} per merged-away t
 # paper links fill cited_by_count; then id (oxjob #3262). The OQO execution path reads this list.
 DEFAULT_SORT = ["-cited_by_count", "-registration_date", "id"]
 
-# A trial's OpenAlex id: R and digits, alone or as its URL (https://openalex.org/R123, openalex:R123).
-TRIAL_ID = re.compile(r"(?:(?:https?:/+)?(?:www\.)?openalex\.org/(?:clinical-trials/)?|openalex:)?R(\d+)/?", re.I)
 
 
 @blueprint.route("/clinical-trials")
@@ -74,8 +72,8 @@ def _redirect_target(full_id):
 @blueprint.route("/clinical-trials/<path:id>")
 def clinical_trials_id_get(id):
     """One trial: by its id (R123 in any form; other forms redirect to it, a merged-away id to the survivor), or by a
-    registry number with its key (nct:NCT01131676, eudract:2009-016178-33) or bare when it names its registry
-    (NCT01131676, ISRCTN50189673). A number two trials both list resolves to neither (SCHEMA § 2.2)."""
+    registry number with its key (nct:NCT01131676, eudract:2009-016178-33) or bare when its form names its registry
+    (NCT01131676, ISRCTN50189673, 2009-016178-33). A number two trials both list resolves to neither (SCHEMA § 2.2)."""
     only_fields = process_id_only_fields(request, ClinicalTrialsSchema)
     schema = ClinicalTrialsSchema(context={"display_relevance": False}, only=only_fields)
     s = Search(index=settings.CLINICAL_TRIALS_INDEX, using=CONNECTION)
@@ -103,5 +101,60 @@ def clinical_trials_id_get(id):
         return schema.dump(response[0])
     target = _redirect_target(full_id)
     if target:
-        return redirect(_location(target), code=301)
+        return redirect(_location(target))   # 302: a merge can be undone by a split (SCHEMA § 2.3)
     abort(404)
+
+
+AUTOCOMPLETE_SOURCE = ["id", "display_name", "registration_number", "cited_by_count", "lead_sponsor", "phases",
+                       "start_year"]
+
+
+def _hint(hit):
+    """The lead sponsor, the phases and the start year (SCHEMA § 10): "Boehringer Ingelheim · Phase 3 · 2010"."""
+    sponsor = getattr(getattr(hit, "lead_sponsor", None), "institution", None)
+    parts = [getattr(sponsor, "display_name", None) or getattr(getattr(hit, "lead_sponsor", None),
+                                                                 "raw_institution_name", None),
+             "/".join(p.display_name for p in (getattr(hit, "phases", None) or []) if getattr(p, "display_name", None)),
+             getattr(hit, "start_year", None)]
+    return " · ".join(str(p) for p in parts if p) or None
+
+
+@blueprint.route("/autocomplete/clinical-trials")
+def autocomplete_clinical_trials():
+    """Trials by title, acronym or registry number as typed (q=), most cited first among equal matches. A whole
+    registry number finds its trial; a partial one (NCT0113) matches numbers that start with it."""
+    from core.filter import filter_records
+    from core.utils import map_filter_params
+
+    q = (request.args.get("q") or "").strip()
+    s = Search(index=settings.CLINICAL_TRIALS_INDEX, using=CONNECTION).source(AUTOCOMPLETE_SOURCE).extra(size=10)
+    filter_params = map_filter_params(request.args.get("filter"))
+    if filter_params:
+        s = filter_records(fields_dict, filter_params, s)
+    found = registry_lookup(q) if q else None
+    if found:
+        key, number = found
+        s = s.filter(Q("term", **{f"ids.{key}.lower": number.lower()}))
+    elif q:
+        s = s.query(Q("bool", should=[
+            Q("match_phrase_prefix", display_name={"query": q, "boost": 3}),
+            Q("match_phrase_prefix", acronym={"query": q, "boost": 3}),
+            Q("match_phrase_prefix", scientific_title={"query": q}),
+            Q("prefix", **{"registration_number.lower": {"value": q.lower(), "boost": 5}}),
+        ], minimum_should_match=1))
+    s = s.sort("_score", "-cited_by_count", "id")
+    response = s.execute()
+    results = [{
+        "id": hit.id,
+        "short_id": "clinical-trials/" + hit.id.rsplit("/", 1)[-1],
+        "display_name": hit.display_name,
+        "hint": _hint(hit),
+        "cited_by_count": getattr(hit, "cited_by_count", None),
+        "works_count": None,
+        "entity_type": "clinical-trial",
+        "external_id": getattr(hit, "registration_number", None),
+        "filter_key": "clinical_trials.id",
+    } for hit in response]
+    took = response.took if hasattr(response, "took") else None
+    return {"meta": {"count": response.hits.total.value, "db_response_time_ms": took, "page": 1, "per_page": 10},
+            "results": results}
