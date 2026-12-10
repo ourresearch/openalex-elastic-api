@@ -233,6 +233,13 @@ DIAGNOSTICS: Dict[str, DiagnosticSpec] = {
               "(\"phrase\"~N) are search-engine syntax that OQL does not expose",
               'for words near each other use within N (…), e.g. within 3 ("smart", '
               '"phone"); fuzzy matching is not available in OQL yet — remove the ~'),
+        # -- an exact run of words that also looks up keywords has no OQL words (oxjob #3110) --
+        _spec("OQL_NO_EXACT_KEYWORD_RUN", ERROR, PARSE,
+              "an exact search of several words on the title, abstract and keywords (or the "
+              "broad search) also finds the keywords a phrase of it names; OQL has no words "
+              "for that search yet, and one search per word finds fewer works",
+              'use the url form, or write the words as separate terms, e.g. ("climate" AND '
+              '"change"), which finds the keywords each word names'),
         # -- one authorship's conditions (oxjob #2537) say themselves only as a phrase --
         _spec("OQL_NO_KEY_VALUE_FORM", ERROR, PARSE,
               "conditions on one author's place on a work have no key-value form",

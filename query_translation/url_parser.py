@@ -504,7 +504,7 @@ def parse_single_filter(
             # for `has (not "a" or not "b")` / `does not have ("a" and "b")`.
             # Without the split, the one negated bare leaf mis-rendered in OQL
             # (`not` bound to the first token only). (#633 Category 1)
-            words = split_exact_words(actual_value)
+            words = split_exact_words(actual_value, field)
             if words:
                 return BranchFilter(join="or", filters=[
                     LeafFilter(column_id=field, value=w, operator=default_op,
@@ -530,10 +530,11 @@ def parse_single_filter(
     # AND-of-words on the engine) canonicalizes to one exact leaf PER TOKEN
     # (#633) — same shape the OQL door builds for `has ("a" and "b")`, and
     # count-identical live; un-splittable (Lucene-structured) values stay one
-    # bare leaf. See oql_lang.split_exact_words.
+    # bare leaf. See oql_lang.split_exact_words. On a column that also finds keywords
+    # (title_abstract_keywords, fulltext) the words as typed are one leaf (oxjob #3110).
     if field.endswith(".search.exact"):
         value = canonical_exact_search_value(value)
-        words = split_exact_words(value)
+        words = split_exact_words(value, field)
         if words:
             return [
                 LeafFilter(column_id=field, value=w, operator=default_op)
@@ -1020,6 +1021,8 @@ def _canonicalize_lifted_exact(node: FilterType) -> FilterType:
     if not isinstance(node, LeafFilter):
         return node
     node.value = canonical_exact_search_value(node.value)
+    # no column: inside a Boolean the keyword rule runs per term, so a run splits
+    # faithfully even where a bare run finds keywords (oxjob #3110)
     words = split_exact_words(node.value)
     if words:
         if node.is_negated:

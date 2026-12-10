@@ -226,13 +226,14 @@ def test_attach_x_query_threads_scoped_search():
     before this a scoped search echoed as bare `works`, a whole-corpus silent
     mis-scope for chips/exports)."""
     # A multi-word value on an .exact param canonicalizes to one leaf PER TOKEN
-    # (no-stem AND-of-words, #633) — so those expect two rows of the column.
+    # (no-stem AND-of-words, #633) — so those expect two rows of the column —
+    # except on the broad search, whose words as typed also find keywords (#3110).
     expected = {
         "search.title": ["display_name.search"],
         "search.title.exact": ["display_name.search.exact"] * 2,
         "search.title_and_abstract": ["title_and_abstract.search"],
         "search.title_and_abstract.exact": ["title_and_abstract.search.exact"] * 2,
-        "search.exact": ["fulltext.search.exact"] * 2,
+        "search.exact": ["fulltext.search.exact"],
     }
     for param, columns in expected.items():
         result = {"meta": {"count": 5}, "results": []}

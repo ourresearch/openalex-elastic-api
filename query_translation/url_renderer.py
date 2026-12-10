@@ -369,7 +369,8 @@ def render_or_branch(f: BranchFilter) -> str:
             and all(getattr(sf, "is_negated", False) for sf in f.filters)
             and all(isinstance(sf.value, str) for sf in f.filters)):
         joined = " ".join(sf.value for sf in f.filters)
-        if split_exact_words(joined) == [sf.value for sf in f.filters]:
+        # (not on a column that also finds keywords: `field:!a b` is one leaf there, oxjob #3110)
+        if split_exact_words(joined, field) == [sf.value for sf in f.filters]:
             return f"{field}:!{joined}"
 
     values = []

@@ -16,6 +16,17 @@ def is_works_version_group_by(field):
     return field.param == "version" and field.es_field() == "locations_full.version"
 
 
+def is_custom_group_by(field):
+    """Continent, works version and best open version: core/group_by/custom_results.py
+    counts each group with a search of its own, so the main query has no aggregation
+    for them."""
+    return (
+        field.param == "best_open_version"
+        or is_works_version_group_by(field)
+        or "continent" in field.param
+    )
+
+
 def is_boolean_field(field):
     """A yes/no column. Its group_by counts the works its own filter's `:true` and
     `:false` match, so the two always agree (oxjob #1859)."""

@@ -351,7 +351,7 @@ def canonicalize_leaf_filter(f: LeafFilter, sort_operands: bool = True) -> Union
         value = canonical_stemless_search_value(value)
     elif f.column_id.endswith(".search.exact") and isinstance(value, str):
         value = canonical_exact_search_value(value)
-        words = split_exact_words(value)
+        words = split_exact_words(value, f.column_id)   # one leaf where it finds keywords (#3110)
         if words:
             leaves = [
                 LeafFilter(column_id=f.column_id, value=w, operator=operator,

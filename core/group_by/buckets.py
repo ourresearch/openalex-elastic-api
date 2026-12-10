@@ -5,7 +5,7 @@ from flask import current_app as app
 from core.cursor import decode_group_by_cursor
 from core.exceptions import APIQueryParamsError
 from core.group_by.utils import (get_bucket_keys, group_page_size, is_boolean_field,
-                                 is_works_version_group_by)
+                                 is_custom_group_by)
 from core.validate import validate_group_by
 from core.preference import clean_preference
 from core.utils import get_field, is_field_class
@@ -87,11 +87,7 @@ def create_group_by_buckets(fields_dict, group_by, include_unknown, s, params, s
     field = get_field(fields_dict, group_by)
     validate_group_by(field, params)
 
-    if (
-        field.param == "best_open_version"
-        or is_works_version_group_by(field)
-        or "continent" in field.param
-    ):
+    if is_custom_group_by(field):
         return s
 
     bucket_keys = get_bucket_keys(group_by)
@@ -335,9 +331,7 @@ def _reject_unsupported_nested_field(field):
     )
     if (
         is_boolean_field(field)
-        or "continent" in field.param
-        or field.param == "best_open_version"
-        or is_works_version_group_by(field)
+        or is_custom_group_by(field)
         or field.param in topic_hierarchy_fields
     ):
         raise APIQueryParamsError(

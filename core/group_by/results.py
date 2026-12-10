@@ -48,7 +48,7 @@ def get_group_by_results(
     if is_boolean_field(field):
         return get_boolean_group_by_results(response, group_by, params)
     elif "continent" in field.param:
-        results = group_by_continent(field, index_name, params, fields_dict)
+        results = group_by_continent(field, index_name, params, include_unknown, fields_dict)
     elif is_works_version_group_by(field):
         results = group_by_version(
             field, index_name, params, include_unknown, fields_dict
@@ -414,11 +414,13 @@ def calculate_group_by_count(params, response):
     # before the "version" test below: has_oa_submitted_version is a yes/no column
     if is_boolean_group_by_response(response, group_by):
         return len(get_boolean_group_by_results(response, group_by))
-    if any(
-        keyword in group_by for keyword in ["continent", "version", "best_open_version"]
-    ):
-        return 3
-    return len(response.aggregations[bucket_keys["default"]].buckets)
+    try:
+        return len(response.aggregations[bucket_keys["default"]].buckets)
+    except KeyError:
+        # no aggregation: a custom group_by (continent, version, best_open_version) builds
+        # its groups with searches of its own, so format_response counts the groups it
+        # serves. This was a flat 3, whatever the list held (oxjob #3110).
+        return None
 
 
 def format_key(key, group_by, index_name):

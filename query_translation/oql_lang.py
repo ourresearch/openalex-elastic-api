@@ -6477,6 +6477,12 @@ def _render_term(value: str, column: str) -> str:
         # falls back to the legacy quoted-phrase render (lossy, pre-existing).
         toks = split_exact_words(value)
         if toks:
+            if exact_run_finds_keywords(column):
+                # one search per word finds fewer works here: no OQL rather than a
+                # different query (oxjob #3110)
+                raise oql_error("OQL_NO_EXACT_KEYWORD_RUN",
+                                f"OQL has no words yet for an exact search of several words "
+                                f"that also finds keywords ({value}); the url form runs it")
             return " and ".join(f'"{t}"' for t in toks)
         # a one-word wildcard renders bare, Scopus-style (`adolescen*`): the parser
         # reads a bare one-word wildcard as exact (Jason 2026-10-08, oxjob #1555)
@@ -6521,7 +6527,23 @@ _EXACT_SPLIT_BANNED_RE = re.compile(r'["()|\[\],;~!&]')
 _LUCENE_OPERATOR_WORDS = {"AND", "OR", "NOT", "TO"}
 
 
-def split_exact_words(value: str):
+# Columns whose bare multi-word exact value also finds the works carrying a keyword that
+# a phrase of it names (core/keyword_search.py, oxjob #1521; routed in core/fields.py
+# SearchField.build_query). There one exact search per word is a different query
+# (`climate change adaptation`, 2015-2019: 56,758 works as typed, 25,935 as three words),
+# so the value stays one leaf, and OQL has no words for it yet: its echo is the url form,
+# with `oql` null and a reason (oxjob #3110). Inside a Boolean the keyword rule runs per
+# term, so a run there still splits faithfully.
+def exact_run_finds_keywords(column: Optional[str]) -> bool:
+    if column == "title_abstract_keywords.search.exact":
+        return True
+    if column in ("fulltext.search.exact", "default.search.exact"):
+        import settings   # the broad search's keyword switch (SEARCH_KEYWORDS, core/fields.py)
+        return getattr(settings, "SEARCH_KEYWORDS", True)
+    return False
+
+
+def split_exact_words(value: str, column: Optional[str] = None):
     """Split a BARE multi-word `.search.exact` value into its word tokens, or
     return None when it must stay one leaf (oxjob #633).
 
@@ -6540,7 +6562,12 @@ def split_exact_words(value: str):
 
     A `:` inside a token does NOT block the split (#633 session 6): it is
     ordinary punctuation to this door, not a field separator — see
-    _EXACT_SPLIT_BANNED_RE for the prod measurements."""
+    _EXACT_SPLIT_BANNED_RE for the prod measurements.
+
+    None on a column where the words as typed also find keywords that no single
+    word names (exact_run_finds_keywords, oxjob #3110)."""
+    if exact_run_finds_keywords(column):
+        return None
     toks = (value or "").split()
     if len(toks) < 2:
         return None
