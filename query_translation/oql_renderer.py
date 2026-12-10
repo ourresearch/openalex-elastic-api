@@ -52,18 +52,6 @@ def _config_table(entity_type: Optional[str]) -> Optional[Dict[str, str]]:
     display_name} table, from the core entity registry. Returns None for
     open/native namespaces (no `values` list). Defensive: any registry failure
     yields None rather than raising into a render."""
-    table = _registry_table(entity_type)
-    from clinical_trials.vocabularies import VALUES as TRIAL_VOCABULARIES
-    if entity_type in TRIAL_VOCABULARIES:
-        # the trial vocabularies and roles have no config yaml until launch (oxjob #3262): named only for a caller
-        # who may see trials, and never cached
-        from core.release_gate import trials_visible
-        if trials_visible():
-            return {**(table or {}), **{slug: row["display_name"] for slug, row in TRIAL_VOCABULARIES[entity_type].items()}}
-    return table
-
-
-def _registry_table(entity_type: Optional[str]) -> Optional[Dict[str, str]]:
     if entity_type not in _CONFIG_TABLES:
         table: Optional[Dict[str, str]] = None
         try:
@@ -87,9 +75,19 @@ def _registry_table(entity_type: Optional[str]) -> Optional[Dict[str, str]]:
 def _builtin_name(entity_type: Optional[str], short_id: str) -> Optional[str]:
     """Resolve a non-native entity code/id to its display name from config yaml."""
     table = _config_table(entity_type)
-    if table is not None:
-        return table.get(short_id.lower())
-    return None
+    name = table.get(short_id.lower()) if table is not None else None
+    return name or _trial_name(entity_type, short_id)
+
+
+def _trial_name(entity_type: Optional[str], short_id: str) -> Optional[str]:
+    """A trial vocabulary value or investigator role (no config yaml until launch, oxjob #3262), named only for a
+    caller who may see trials: the gate is asked only when the value is one of them."""
+    from clinical_trials.vocabularies import VALUES as TRIAL_VOCABULARIES
+    row = TRIAL_VOCABULARIES.get(entity_type, {}).get(short_id.lower())
+    if row is None:
+        return None
+    from core.release_gate import trials_visible
+    return row["display_name"] if trials_visible() else None
 
 
 def _normalize_code(value: Any) -> Optional[str]:

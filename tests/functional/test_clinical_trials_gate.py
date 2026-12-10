@@ -123,7 +123,9 @@ def test_users_api_failure_hides(monkeypatch):
 
     monkeypatch.setattr(release_gate, "requests", Boom)
     monkeypatch.setattr(release_gate.settings, "USERS_API_URL", "https://users.example")
-    release_gate._cache.clear()
+    monkeypatch.setattr(release_gate, "_cache", {})
+    monkeypatch.setattr(release_gate, "_lookups", __import__("collections").deque())
+    monkeypatch.setattr(release_gate, "_down_until", 0.0)
     assert release_gate._is_admin("some-key") is False
     assert release_gate._is_admin(None) is False
 
@@ -151,10 +153,14 @@ def test_users_api_answers(monkeypatch):
 
     monkeypatch.setattr(release_gate, "requests", Requests)
     monkeypatch.setattr(release_gate.settings, "USERS_API_URL", "https://users.example")
-    release_gate._cache.clear()
+    monkeypatch.setattr(release_gate, "_cache", {})
+    monkeypatch.setattr(release_gate, "_lookups", __import__("collections").deque())
+    monkeypatch.setattr(release_gate, "_down_until", 0.0)
     assert [release_gate._is_admin(k) for k in ("admin", "user", "bad", "flaky")] == [True, False, False, False]
     assert [release_gate._is_admin(k) for k in ("admin", "user", "bad", "flaky")] == [True, False, False, False]
     assert calls == ["admin", "user", "bad", "flaky"]   # answers are cached (a 503 as "not an admin", 30 s)
+    assert release_gate._is_admin("someone-new") is False and calls[-1] == "flaky"   # a 503 pauses lookups 30 s
+    assert release_gate._is_admin("x" * 300) is False and release_gate._is_admin("k\r\nX: y") is False
 
 
 # --- the contract drives the API -----------------------------------------------------------------------------------
@@ -270,6 +276,7 @@ def test_users_api_lookups_have_a_budget(monkeypatch):
     monkeypatch.setattr(release_gate, "requests", Requests)
     monkeypatch.setattr(release_gate, "_cache", {})
     monkeypatch.setattr(release_gate, "_lookups", __import__("collections").deque())
+    monkeypatch.setattr(release_gate, "_down_until", 0.0)
     limit, _ = release_gate._LOOKUP_BUDGET
     assert not any(release_gate._is_admin(f"key-{i}") for i in range(limit + 30))
     assert len(calls) == limit
@@ -288,3 +295,21 @@ def test_has_filters_read_whether_the_field_exists(module, param):
                             ("false", {"bool": {"must_not": [{"exists": {"field": field.es_field()}}]}})):
         field.value = value
         assert field.build_query().to_dict() == expected, (param, value)
+
+
+def test_ordinary_vocabulary_names_never_ask(app_ctx, monkeypatch):
+    """Naming an existing contributor role (works OQL, group_by) never asks users-api; only a trial value does."""
+    from core.group_by.display_names import get_display_names_trial_vocabularies
+    from query_translation.oql_renderer import _builtin_name, is_vocab_member
+
+    monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
+    monkeypatch.setattr(release_gate, "_is_admin", lambda key: pytest.fail("asked users-api for an ordinary role"))
+    with app_ctx("/works", headers={"Authorization": "Bearer viewer-key"}):
+        assert _builtin_name("contributor-roles", "editor")
+        assert is_vocab_member("contributor-roles", "editor")
+        assert get_display_names_trial_vocabularies(["https://openalex.org/contributor-roles/editor"])
+    monkeypatch.setattr(release_gate, "_is_admin", lambda key: False)
+    with app_ctx("/works", headers={"Authorization": "Bearer viewer-key"}):
+        assert _builtin_name("contributor-roles", "principal-investigator") is None
+        assert _builtin_name("trial-phases", "phase-3") is None
+        assert not get_display_names_trial_vocabularies(["https://openalex.org/trial-phases/phase-3"])

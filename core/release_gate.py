@@ -46,8 +46,9 @@ _HIDDEN_LIST_FILTERS = {vocab: [{"id": "!" + "|".join(values)}] for vocab, value
 
 _TTL_SECONDS = 300
 _FAILURE_TTL_SECONDS = 30        # users-api down: read as "not an admin" for 30 s, not a 2 s wait per request
-_TIMEOUT_SECONDS = 2
-_LOOKUP_BUDGET = (20, 10)        # at most 20 users-api lookups a worker per 10 s; past it an unknown key is not an admin
+_TIMEOUT_SECONDS = (1, 2)        # connect, read
+_LOOKUP_BUDGET = (10, 10)        # at most 10 users-api lookups a worker per 10 s; past it an unknown key is not an admin
+_down_until = 0.0                # users-api failed: no lookups from this worker until then (fails closed)
 _MAX_CACHED = 10_000
 _cache = {}                      # sha256(key) -> (is_admin, expires_at)
 _lookups = deque()               # start times of this worker's recent lookups
@@ -66,6 +67,8 @@ def _cached(digest, now):
         hit = _cache.get(digest)
         if hit and hit[1] > now:
             return hit[0]
+        if now < _down_until:
+            return False         # users-api failed lately: an unknown key is not an admin, and is asked again later
         limit, window = _LOOKUP_BUDGET
         while _lookups and _lookups[0] < now - window:
             _lookups.popleft()
@@ -87,8 +90,8 @@ def _remember(digest, admin, ttl):
 
 
 def _is_admin(key):
-    if not key or not settings.USERS_API_URL:
-        return False
+    if not key or not settings.USERS_API_URL or len(key) > 256 or not key.isascii() or not key.isprintable():
+        return False             # no API key looks like that: not worth a lookup
     digest = hashlib.sha256(key.encode()).hexdigest()
     known = _cached(digest, time.time())
     if known is not None:
@@ -111,8 +114,16 @@ def _is_admin(key):
     except Exception as e:  # noqa: BLE001 - any failure hides trials, never shows them
         logger.warning("release gate: users-api lookup failed: %s", type(e).__name__)
         admin, ttl = False, _FAILURE_TTL_SECONDS
+    if ttl == _FAILURE_TTL_SECONDS:
+        _pause_lookups()
     _remember(digest, admin, ttl)
     return admin
+
+
+def _pause_lookups():
+    global _down_until
+    with _lock:
+        _down_until = time.time() + _FAILURE_TTL_SECONDS
 
 
 def trials_visible():

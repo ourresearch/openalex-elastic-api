@@ -166,7 +166,9 @@ def get_display_names_trial_vocabularies(ids, connection='default'):
     from clinical_trials.vocabularies import display_names
     from core.release_gate import trials_visible
 
-    names = display_names(ids) if trials_visible() else {}
+    names = display_names(ids)
+    if names and not trials_visible():   # asks the gate only when a value is a trial one
+        names = {}
     rest = [i for i in ids if i not in names]
     if rest:
         names.update(_closed_vocab_display_names("contributor-roles", rest))
