@@ -2143,6 +2143,11 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
             secondary_field="alternate_titles",
             tertiary_field="description",
         )
+    elif index_name.lower().startswith("clinical-trials"):
+        # titles, acronym, registry numbers, conditions, interventions, outcomes (oxjob #3262); no citation boost,
+        # as for awards
+        from clinical_trials.search import trial_search_query
+        return trial_search_query(typed)
     elif index_name.lower().startswith("awards"):
         search_oa = SearchOpenAlex(
             search_terms=typed,

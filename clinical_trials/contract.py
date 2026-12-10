@@ -1,0 +1,57 @@
+"""The clinical-trials schema contract, read once at boot (oxjob #3262).
+
+contract.json is a copy of the schema's fields.json (scripts/sync_clinical_trials_contract.py): one row per field, with
+its type and whether the API filters, sorts, groups or searches on it. fields.py and schemas.py are built from it, so a
+schema change is a re-sync, not a rewrite.
+"""
+import json
+import os
+import re
+
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "contract.json")) as _fh:
+    CONTRACT = json.load(_fh)
+
+FIELDS = CONTRACT["fields"]
+REGISTRY_KEYS = CONTRACT["registry_keys"]
+WORKS_SIDE = CONTRACT["works_side"]
+ENTITY = "clinical-trials"
+INDEX_LABEL = "clinical-trials"   # SearchField's `index` (core.search dispatches on it)
+
+
+def param_of(path):
+    """A contract path as an API param: `investigators[].author.id` -> `investigators.author.id`."""
+    return path.replace("[]", "")
+
+
+# A registry number that names its registry resolves bare (`/clinical-trials/NCT01131676`). Bare digits never do: a
+# EudraCT number and a CTIS number differ only by a suffix (SCHEMA § 2.2). Each pattern -> its `ids` key.
+SELF_PREFIXED_NUMBERS = [
+    (re.compile(r"NCT\d{8}", re.I), "nct"),
+    (re.compile(r"ISRCTN\d{8}", re.I), "isrctn"),
+    (re.compile(r"ChiCTR[-A-Z0-9]+", re.I), "chictr"),
+    (re.compile(r"ACTRN\d{14}", re.I), "anzctr"),
+    (re.compile(r"DRKS\d{8}", re.I), "drks"),
+    (re.compile(r"CTRI/\d{4}/\d{2,3}/\d{6}", re.I), "ctri"),
+    (re.compile(r"jRCT[a-z]?\d{6,}", re.I), "jrct"),
+    (re.compile(r"UMIN\d{9}", re.I), "umin"),
+    (re.compile(r"IRCT\d+N\d+", re.I), "irct"),
+    (re.compile(r"(?:NTR|NL)\d+", re.I), "ntr"),
+    (re.compile(r"PACTR\d{15}", re.I), "pactr"),
+    (re.compile(r"RBR-[0-9a-z]+", re.I), "rebec"),
+    (re.compile(r"KCT\d{7}", re.I), "cris"),
+    (re.compile(r"TCTR\d{11}", re.I), "tctr"),
+    (re.compile(r"U\d{4}-\d{4}-\d{4}", re.I), "utn"),
+]
+
+
+def registry_lookup(value):
+    """(ids key, number) for a registry number given with its key (`nct:NCT01131676`, `eudract:2009-016178-33`) or
+    bare and self-prefixed (`NCT01131676`), else None. Only keys the contract lists are read."""
+    value = value.strip()
+    m = re.fullmatch(r"([a-z]+):(.+)", value, re.I)
+    if m and m.group(1).lower() in REGISTRY_KEYS:
+        return m.group(1).lower(), m.group(2).strip()
+    for pattern, key in SELF_PREFIXED_NUMBERS:
+        if key in REGISTRY_KEYS and pattern.fullmatch(value):
+            return key, value
+    return None

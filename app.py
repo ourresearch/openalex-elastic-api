@@ -10,6 +10,7 @@ from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException, NotFound
 
 import awards
+import clinical_trials
 import authors
 import author_types
 import autocomplete
@@ -52,7 +53,7 @@ import suggest
 import topics
 import works
 import work_types
-from core import rerank
+from core import release_gate, rerank
 from core.collection_resolver import CollectionUrlIdsInQuery
 from core.exceptions import APIError, APIQueryParamsError, QueryTimeoutError
 from core.origin_key import init_origin_key_check
@@ -67,6 +68,8 @@ def create_app(config_object="settings"):
 
     # oxjob #1782: note (later refuse) requests that skip the api.openalex.org proxy.
     init_origin_key_check(app)
+    # oxjob #3262: clinical trials answer only admin keys until launch, and those answers are never cached
+    release_gate.register(app)
     register_blueprints(app)
     register_extensions(app)
     register_errorhandlers(app)
@@ -116,6 +119,7 @@ def inject_cost_usd(response):
 def register_blueprints(app):
     """Register Flask blueprints."""
     app.register_blueprint(awards.views.blueprint)
+    app.register_blueprint(clinical_trials.views.blueprint)
     app.register_blueprint(authors.views.blueprint)
     app.register_blueprint(author_types.views.blueprint)
     app.register_blueprint(autocomplete.views.blueprint)
@@ -269,6 +273,8 @@ NOT_FOUND_NAMES = {
     "types": "Work type", "locations": "Location", "oa-statuses": "OA status",
     "study-designs": "Study design", "source-lists": "Source list", "indexes": "Index",
     "contributor-roles": "Contributor role", "link-types": "Link type", "author-types": "Author type",
+    "clinical-trials": "Clinical trial", "trial-phases": "Trial phase", "trial-statuses": "Trial status",
+    "intervention-types": "Intervention type",
 }
 
 

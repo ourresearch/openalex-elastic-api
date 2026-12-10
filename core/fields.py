@@ -655,15 +655,13 @@ class DateField(Field):
             self.validate(query)
             kwargs = {self.es_field(): {"gt": query}}
             q = Q("range", **kwargs)
-        elif self.param == "to_publication_date" or self.param == "to_updated_date" or self.param == "to_created_date":
+        # Any from_<date> / to_<date> param is a bound on its date (oxjob #3262: clinical trials' start, completion,
+        # registration and results-posted dates; before, only publication, created and updated dates had them).
+        elif self.param.startswith("to_"):
             self.validate(self.value)
             kwargs = {self.es_field(): {"lte": self.value}}
             q = Q("range", **kwargs)
-        elif (
-            self.param == "from_publication_date"
-            or self.param == "from_created_date"
-            or self.param == "from_updated_date"
-        ):
+        elif self.param.startswith("from_"):
             self.validate(self.value)
             kwargs = {self.es_field(): {"gte": self.value}}
             q = Q("range", **kwargs)

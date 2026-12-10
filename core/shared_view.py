@@ -690,8 +690,8 @@ def apply_sorting(params, fields_dict, default_sort, index_name, s):
     elif is_search_query and not params["sort"] and index_name.startswith("funder-search"):
         # Sort by relevance score for funder-search
         s = s.sort("_score", "doi")
-    elif is_search_query and not params["sort"] and index_name.startswith("awards"):
-        # Sort by relevance score for awards (no works_count field)
+    elif is_search_query and not params["sort"] and index_name.startswith(("awards", "clinical-trials")):
+        # Sort by relevance score for awards and clinical trials (no works_count field; oxjob #3262)
         s = s.sort("_score", "id")
     elif is_search_query and not params["sort"] and index_name.startswith("locations"):
         # Sort by relevance score for locations (no works_count field)

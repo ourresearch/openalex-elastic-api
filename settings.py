@@ -41,12 +41,17 @@ AUTHORS_INDEX_OLD = "authors-v10"
 AUTHOR_TYPES_INDEX = "author-types-v1"  # oxjob #2437: human, organization, software-agent; walden builds it
 AWARDS_INDEX = "awards-v4"
 CONCEPTS_INDEX = "concepts-v9"
+CLINICAL_TRIALS_INDEX = "clinical-trials"  # alias: the scratch index, then clinical-trials-v1, swapped in ES (oxjob #3262)
+# Clinical trials stay hidden until launch (oxjob #3262): unset, /clinical-trials and its vocabularies answer only admin
+# API keys and 404 for everyone else, and trials are left out of /properties and the OQO. "1" makes them public.
+CLINICAL_TRIALS_PUBLIC = os.environ.get("CLINICAL_TRIALS_PUBLIC", "") == "1"
 CONTINENTS_INDEX = "continents-v1"
 CONTRIBUTOR_ROLES_INDEX = "contributor-roles-v1"  # oxjob #2075, #2512: the 14 CRediT roles plus editor and translator; walden builds it
 COUNTRIES_INDEX = "countries-v2"
 DOMAINS_INDEX = "domains-v2"
 FIELDS_INDEX = "fields-v2"
 FUNDERS_INDEX = "funders-v3"
+INTERVENTION_TYPES_INDEX = "intervention-types-v1"  # oxjob #3262: a clinical-trials vocabulary
 INDEXES_INDEX = "indexes-v1"
 INSTITUTION_TYPES_INDEX = "institution-types-v1"
 INSTITUTIONS_INDEX = "institutions"  # alias -> institutions-v9: names folded, "Universite de Montreal" finds it (oxjob #1882)
@@ -63,6 +68,8 @@ SOURCE_LISTS_INDEX = "source-lists-v1"
 SOURCE_TYPES_INDEX = "source-types-v3"
 STUDY_DESIGNS_INDEX = "study-designs-v1"
 SUBFIELDS_INDEX = "subfields-v2"
+TRIAL_PHASES_INDEX = "trial-phases-v1"  # oxjob #3262: a clinical-trials vocabulary
+TRIAL_STATUSES_INDEX = "trial-statuses-v1"  # oxjob #3262: a clinical-trials vocabulary
 TOPICS_INDEX = "topics-v5"  # v5: keywords are keyword objects + legacy_keywords (oxjob #1307)
 WORK_TYPES_INDEX = "work-types-v1"
 # oxjob #2065: the kinds of parent-child link between works (/relationships); walden builds it
