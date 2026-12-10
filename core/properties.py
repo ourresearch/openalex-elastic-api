@@ -575,7 +575,10 @@ CAP_COLUMN = "column"
 # 25.1.0 (oxjob #3090, 2026-12-08): works gain `ids.isbn`, a book's ISBNs as ISBN-13 (a list; only books carry it,
 # as sources carry ids.issn), with filters ids.isbn and isbn (OQL "ISBN"; a GUI filter and column). Any ISBN form is
 # read: ISBN-10 or ISBN-13, with or without hyphens. One property added = MINOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "25.2.0"
+# 25.3.0 (oxjob #2853, Casey 2026-12-10 16:49 CT, "Go on both", relayed by the Chief of staff): sources gain `ids.nlm`
+# (a filter, eq/or/null): the journal's NLM IDs, the id PubMed and NLM's catalog use, a list (a renamed journal holds
+# one per title). One property added = MINOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "25.3.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │
