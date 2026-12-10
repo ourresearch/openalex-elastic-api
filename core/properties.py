@@ -621,6 +621,51 @@ ENTITY_FIELDS_MODULES = {
     "locations": "locations.fields",
 }
 
+# Entities that answer only callers who may see them until their launch (oxjob #3262: clinical trials, hidden by
+# core.release_gate until settings.CLINICAL_TRIALS_PUBLIC). Looked up by name they resolve for such a caller, so the
+# OQO and the /query paths run them; iterated they are absent, so /properties, the generated docs and the snapshot
+# never list them before launch.
+HIDDEN_ENTITY_FIELDS_MODULES = {"clinical-trials": "clinical_trials.fields"}
+
+
+class GatedEntities(dict):
+    """The public entities, plus hidden ones that a lookup by name finds for a caller who may see them."""
+
+    def __init__(self, public, hidden):
+        super().__init__(public)
+        self.hidden = {k: v for k, v in hidden.items() if k not in public}
+
+    def _shows(self, key):
+        if key not in self.hidden:
+            return False
+        from core.release_gate import trials_visible   # lazy: asks only when a hidden entity is named
+        return trials_visible()
+
+    def __contains__(self, key):
+        return dict.__contains__(self, key) or self._shows(key)
+
+    def __getitem__(self, key):
+        if dict.__contains__(self, key):
+            return dict.__getitem__(self, key)
+        if self._shows(key):
+            return self.hidden[key]
+        raise KeyError(key)
+
+    def get(self, key, default=None):
+        return self[key] if key in self else default
+
+
+def _gated_modules():
+    import settings
+
+    public = dict(ENTITY_FIELDS_MODULES)
+    if settings.CLINICAL_TRIALS_PUBLIC:
+        public.update(HIDDEN_ENTITY_FIELDS_MODULES)
+    return GatedEntities(public, HIDDEN_ENTITY_FIELDS_MODULES)
+
+
+ENTITY_FIELDS_MODULES = _gated_modules()
+
 
 # --- supported_by inputs (#420) --------------------------------------------
 # The `gui` half of each property's `supported_by`: which params the openalex-gui
@@ -777,11 +822,11 @@ def _fold_alternate_keys(out, entity_type):
 
 
 def build_properties():
-    """Build the full {entity_type: {property_name: Property}} catalog from live fields."""
-    properties = {}
-    for entity_type, module_name in ENTITY_FIELDS_MODULES.items():
-        properties[entity_type] = _build_entity_properties(entity_type, module_name)
-    return properties
+    """Build the full {entity_type: {property_name: Property}} catalog from live fields (hidden entities answer
+    lookups by name only: GatedEntities)."""
+    public = {e: _build_entity_properties(e, m) for e, m in ENTITY_FIELDS_MODULES.items()}
+    hidden = {e: _build_entity_properties(e, m) for e, m in ENTITY_FIELDS_MODULES.hidden.items()}
+    return GatedEntities(public, hidden)
 
 
 # Built once at import (boot). Import is cheap — it only walks already-constructed

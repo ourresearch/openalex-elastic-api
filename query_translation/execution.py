@@ -106,6 +106,7 @@ _ENTITY_DISPATCH = {
     "work-types": ("work_types", "WORK_TYPES_INDEX"),
     "types": ("work_types", "WORK_TYPES_INDEX"),
     "awards": ("awards", "AWARDS_INDEX"),
+    "clinical-trials": ("clinical_trials", "CLINICAL_TRIALS_INDEX"),   # oxjob #3262: admins only until launch
 }
 
 # get_rows -> the view module whose DEFAULT_SORT is the entity's default order, for the
@@ -114,6 +115,7 @@ _ENTITY_DISPATCH = {
 # runs (as the locations view is). oql_core._THINGS_DEFAULT_SORT names its first key.
 _DEFAULT_SORT_OVERRIDES = {
     "awards": "awards.views",
+    "clinical-trials": "clinical_trials.views",
 }
 
 
@@ -156,6 +158,10 @@ def _resolve_entity(entity_type: str, connection: str):
         return fields_dict, LOCATIONS_INDEX, ["work_id", "native_id"], MessageSchema
 
     entry = _ENTITY_DISPATCH.get(et)
+    if et == "clinical-trials":
+        from core.release_gate import trials_visible
+        if not trials_visible():
+            entry = None   # hidden until launch: as unknown as any other name (oxjob #3262)
     if entry is None:
         raise APIQueryParamsError(
             f"OQO get_rows='{entity_type}' is not a supported entity type."

@@ -173,3 +173,27 @@ def test_registry_lookup(value, expected):
                                       ("RPCEC00000123", False)])
 def test_trial_id(value, ok):
     assert bool(TRIAL_ID.fullmatch(value)) is ok
+
+
+# --- the OQO: admins only, and never listed before launch ----------------------------------------------------------
+
+def test_catalog_never_lists_trials_before_launch(app_ctx, hidden):
+    from core.properties import ENTITY_FIELDS_MODULES, ENTITY_PROPERTIES
+
+    assert "clinical-trials" not in list(ENTITY_PROPERTIES) and "clinical-trials" not in dict(ENTITY_FIELDS_MODULES)
+    with app_ctx("/", headers={"Authorization": "Bearer viewer-key"}):
+        assert "clinical-trials" not in ENTITY_PROPERTIES
+        assert ENTITY_PROPERTIES.get("clinical-trials") is None
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        assert "clinical-trials" in ENTITY_PROPERTIES
+        assert "phases.id" in ENTITY_PROPERTIES["clinical-trials"]
+    assert "clinical-trials" not in ENTITY_PROPERTIES      # no request: boot-time catalogs
+
+
+def test_oqo_answers_non_admins_as_an_unknown_entity(client, hidden):
+    body = {"oqo": {"get_rows": "clinical-trials", "filter_rows": [{"column_id": "phases.id", "value": "phase-3",
+                                                                   "operator": "is"}]}}
+    r = client.post("/", json=body)
+    assert r.status_code == 400
+    assert r.get_json()["validation"]["errors"][0]["type"] == "invalid_entity"
+    assert r.headers["Cache-Control"] == "private, no-store"
