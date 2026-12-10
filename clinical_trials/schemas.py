@@ -42,13 +42,20 @@ def _schema_class(name, children):
     return type(name, (Schema,), attrs)
 
 
+class _RegistryIds(fields.Dict):
+    """ids.<registry>: an ES hit holds them as an AttrDict, which newer elasticsearch-dsl gives no .keys()."""
+
+    def _serialize(self, value, attr, obj, **kwargs):
+        return super()._serialize(value.to_dict() if hasattr(value, "to_dict") else value, attr, obj, **kwargs)
+
+
 def _field(key, spec):
     kind, children = spec["type"] or "object", spec["children"]
     always = spec.get("fills") in ALWAYS_FILLED
     empty_list = {"dump_default": list} if always else {}
     null = {"dump_default": None} if always else {}
     if key == "ids":                       # ids.<registry>: one key per registry the trial is in
-        return fields.Dict(keys=fields.Str(), values=fields.Str(allow_none=True), dump_default=dict)
+        return _RegistryIds(keys=fields.Str(), values=fields.Str(allow_none=True), dump_default=dict)
     if kind == "list<object>":
         if not children:
             return fields.List(fields.Raw(), **empty_list)
