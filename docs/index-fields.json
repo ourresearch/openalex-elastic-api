@@ -155,7 +155,6 @@
 "works_api_url": "keyword",
 "works_count": "integer",
 "x_concepts": "object",
-"x_concepts.col4": "long",
 "x_concepts.count": "long",
 "x_concepts.display_name": "keyword",
 "x_concepts.display_name.autocomplete": "search_as_you_type",
@@ -2237,7 +2236,7 @@
 },
 "indexes": {
 "author-types": "author-types-v1",
-"authors": "authors-v22",
+"authors": "authors-v23",
 "awards": "awards-v4",
 "concepts": "concepts-v9",
 "continents": "continents-v1",

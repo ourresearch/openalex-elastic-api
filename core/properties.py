@@ -866,7 +866,7 @@ _STEMLESS_SEARCH_COLUMNS = frozenset(
 # The entities whose search text is indexed without stemming: the lowercase or accent-
 # folding analyzers on every field their `.search` columns read (live mappings checked
 # 2026-12-06, oxjob #2606: sources-v4, institutions-v9, funders-v3, publishers-v6,
-# awards-v4, authors-v22, locations-v5). A wildcard there runs on the literal text, so it
+# awards-v4, authors-v22 (authors-v23 the same, #3166), locations-v5). A wildcard there runs on the literal text, so it
 # is honest with no `.search.exact` sibling: OQL takes it and the echo keeps it. Every
 # other non-works entity indexes kstem text, where the stem can lose the typed prefix
 # (`studies*` never meets the indexed `study`), so both doors refuse a wildcard there.

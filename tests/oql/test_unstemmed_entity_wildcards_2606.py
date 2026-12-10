@@ -67,7 +67,7 @@ def test_search_is_unstemmed(entity, column, unstemmed):
     ("sdgs-v2", "sdgs"),
     ("sources", None),
     ("institutions", None),
-    ("authors-v22", None),
+    ("authors-v23", None),
     ("works", None),
     ("work-relationships-v1", "relationships"),
     ("topics", "topics"),
