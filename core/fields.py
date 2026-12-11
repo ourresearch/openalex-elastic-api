@@ -326,6 +326,8 @@ class Field(ABC):
     # The value records that store none count as: in an ascending sort (Elasticsearch `missing`;
     # None = they sort last, its default) and in OQL calculations (oxjob #2065).
     sort_missing = None
+    # The nested list this filter reads a field of (core.same_entry): set where the index maps the list nested
+    nested_path = None
 
     def __init__(
         self,

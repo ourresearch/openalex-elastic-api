@@ -9,7 +9,7 @@ derived yes/no filters and the searches (SCHEMA § 10).
 import re
 
 from awards.fields import AwardOrcidField
-from clinical_trials.contract import FIELDS, INDEX_LABEL, REGISTRY_KEYS, param_of
+from clinical_trials.contract import FIELDS, INDEX_LABEL, NESTED_LISTS, REGISTRY_KEYS, param_of
 from clinical_trials.id_fields import TrialIdField, TrialRorField
 from clinical_trials.search import trial_text_query
 from core.fields import (
@@ -22,6 +22,7 @@ from core.fields import (
     SearchField,
     TermField,
 )
+from core.same_entry import mark_nested_lists
 
 # Closed vocabularies whose ids the index holds as full URLs (https://openalex.org/<segment>/<slug>): the filter takes
 # the slug, the short id or the full URL, as works' study_designs.id does.
@@ -181,5 +182,6 @@ _ALIASES = [
 ]
 
 fields = _contract_fields() + _date_bounds() + _SEARCHES + _ALIASES
+mark_nested_lists(fields, NESTED_LISTS)   # investigators.author.id with .contributor_roles.id: one investigator
 fields_dict = {f.param: f for f in fields}
 

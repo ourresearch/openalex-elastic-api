@@ -14,6 +14,7 @@ from core.collection_resolver import (
 from core.country_values import check_country_filter
 from core.default_view import HIDDEN_PIECES_KEY, HIDDEN_PULLED_KEY, not_pulled_query, visible_works_query
 from core.quoted_values import unquote_filter_value
+from core.same_entry import entry_key, same_entry
 from core.utils import get_field, is_field_class
 from core.validate import xpac_flag_value
 from core.work_type_values import SOURCE_TYPES, check_work_type_filter
@@ -27,6 +28,7 @@ def filter_records(fields_dict, filter_params, s, sample=None):
                              if type(fields_dict.get(k)) in (OpenAlexIDField, OpenAlexURLTermField)])
         s, filter_params = _apply_collection_filters(fields_dict, filter_params, s)
         s, filter_params = _apply_cross_type_collection_filters(fields_dict, filter_params, s)
+    on_lists = []   # (nested list, entry_key, query) of filters on a nested list's fields (core.same_entry)
     for filter in filter_params:
         for key, value in filter.items():
             if key == HIDDEN_PIECES_KEY:
@@ -46,65 +48,84 @@ def filter_records(fields_dict, filter_params, s, sample=None):
             if field.filter_refusal:  # before any value check, so it says why the filter can't run (oxjob #3042)
                 field._refuse_filter()
 
-            # Quoted non-search values are single exact values (spaces are literal, not AND
-            # operators), and an OR list may quote each operand (`"New York"|California`,
-            # oxjob #2140). Search values keep their quotes: there they mean a phrase.
-            is_quoted = False
-            if "search" not in field.param:
-                # before the quotes are read, so ` "a b"` and `"a"| "b"` are quoted values (oxjob #3042)
-                value = strip_stray_spaces(field, value)
-                value, is_quoted = unquote_filter_value(value)
-                if not is_quoted and _is_multiword_source_type(field, value):
-                    is_quoted = True
-            if not is_quoted and is_field_class(field, "RangeField"):
-                value = join_spaced_range(value)
-
-            # A `type` value that isn't a work type answers a 400, not a silent 0 (oxjob #1836).
-            check_work_type_filter(field, value, is_quoted)
-            # So does a country filter value that isn't a country code (oxjob #2140).
-            check_country_filter(field, value, is_quoted)
-
-            # multiple OR queries have | in the param values.
-            # A leading `!` on a SEARCH value also routes here even with no `|`:
-            # handle_or_query is where negation lives, and its `value.split("|")` yields a
-            # single operand for a pipeless value. Before oxjob #633 a bare `!dog` fell
-            # through to the plain branch below and 400'd in SearchField.validate, so
-            # search negation was only ever reachable on a value that ALSO had a pipe.
-            # Scoped to search params on purpose: non-search fields (RangeField, DateField,
-            # TermField, …) already handle a leading `!` inside their own build_query, and
-            # routing them here instead would swap that for a generic NOT wrapper.
-            if "|" in value or (value.startswith("!") and "search" in field.param):
-                s = handle_or_query(field, fields_dict, s, value, sample)
-
-            # multiple AND queries have + in the param values which is converted to a space.
-            # Number filters take it too (oxjob #1032, ZD 2601): `publication_year:>2021+!2023`
-            # is `publication_year:>2021,publication_year:!2023`, as the docs define `+`; it
-            # used to answer "must be a number". A stray leading or trailing space on one
-            # number stays the one number.
-            elif (
-                " " in value
-                and not is_quoted
-                and "search" not in field.param
-                and type(field).__name__ != "BooleanField"
-                and (not is_field_class(field, "RangeField") or len(value.split()) > 1)
-            ):
-                if is_field_class(field, "RangeField"):
-                    value = " ".join(value.split())
-                check_single_valued_and(field, value, fields_dict)
-                s = handle_and_query(field, s, value)
-
-            # everything else is a normal and query
+            if field.nested_path:
+                on_lists += [(field.nested_path, entry_key(field), q)
+                             for q in _apply_value(field, fields_dict, _Queries(), value, sample)]
             else:
-                field.value = value
-                q = field.build_query()
-                if sample and "search" in field.param:
-                    s = s.filter(q)
-                elif "search" in field.param:
-                    s = s.query(q)
-                else:
-                    s = s.filter(q)
+                s = _apply_value(field, fields_dict, s, value, sample)
+    for q in same_entry(on_lists):
+        s = s.filter(q)
     return s
 
+
+class _Queries(list):
+    """Stands in for the Search while one list filter's queries are built (a list filter never scores)."""
+
+    def filter(self, q):
+        self.append(q)
+        return self
+
+
+def _apply_value(field, fields_dict, s, value, sample):
+    """One filter's queries, added to `s` (a Search, or _Queries) and returned."""
+    # Quoted non-search values are single exact values (spaces are literal, not AND
+    # operators), and an OR list may quote each operand (`"New York"|California`,
+    # oxjob #2140). Search values keep their quotes: there they mean a phrase.
+    is_quoted = False
+    if "search" not in field.param:
+        # before the quotes are read, so ` "a b"` and `"a"| "b"` are quoted values (oxjob #3042)
+        value = strip_stray_spaces(field, value)
+        value, is_quoted = unquote_filter_value(value)
+        if not is_quoted and _is_multiword_source_type(field, value):
+            is_quoted = True
+    if not is_quoted and is_field_class(field, "RangeField"):
+        value = join_spaced_range(value)
+
+    # A `type` value that isn't a work type answers a 400, not a silent 0 (oxjob #1836).
+    check_work_type_filter(field, value, is_quoted)
+    # So does a country filter value that isn't a country code (oxjob #2140).
+    check_country_filter(field, value, is_quoted)
+
+    # multiple OR queries have | in the param values.
+    # A leading `!` on a SEARCH value also routes here even with no `|`:
+    # handle_or_query is where negation lives, and its `value.split("|")` yields a
+    # single operand for a pipeless value. Before oxjob #633 a bare `!dog` fell
+    # through to the plain branch below and 400'd in SearchField.validate, so
+    # search negation was only ever reachable on a value that ALSO had a pipe.
+    # Scoped to search params on purpose: non-search fields (RangeField, DateField,
+    # TermField, …) already handle a leading `!` inside their own build_query, and
+    # routing them here instead would swap that for a generic NOT wrapper.
+    if "|" in value or (value.startswith("!") and "search" in field.param):
+        s = handle_or_query(field, fields_dict, s, value, sample)
+
+    # multiple AND queries have + in the param values which is converted to a space.
+    # Number filters take it too (oxjob #1032, ZD 2601): `publication_year:>2021+!2023`
+    # is `publication_year:>2021,publication_year:!2023`, as the docs define `+`; it
+    # used to answer "must be a number". A stray leading or trailing space on one
+    # number stays the one number.
+    elif (
+        " " in value
+        and not is_quoted
+        and "search" not in field.param
+        and type(field).__name__ != "BooleanField"
+        and (not is_field_class(field, "RangeField") or len(value.split()) > 1)
+    ):
+        if is_field_class(field, "RangeField"):
+            value = " ".join(value.split())
+        check_single_valued_and(field, value, fields_dict)
+        s = handle_and_query(field, s, value)
+
+    # everything else is a normal and query
+    else:
+        field.value = value
+        q = field.build_query()
+        if sample and "search" in field.param:
+            s = s.filter(q)
+        elif "search" in field.param:
+            s = s.query(q)
+        else:
+            s = s.filter(q)
+    return s
 
 # One number range written with spaces around its hyphen: `2015 - 2025`, `2015 -`, `- 2025`,
 # `!2015 - 2020`, `1.5 - 2`.

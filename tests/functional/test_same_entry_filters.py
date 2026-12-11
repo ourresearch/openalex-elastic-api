@@ -1,0 +1,158 @@
+"""Two filters on fields of one list match only when ONE entry has both (clinical trials SCHEMA § 10, oxjob #3262).
+
+The index maps the trials' lists and works' clinical_trials as nested with include_in_root. A filter alone reads the
+root copies, as before; two or more fields of one list, in a URL's filter= or an OQL "and", become one nested query.
+`matches` below reads a query the way Elasticsearch does, so the false match the root copies gave is pinned on a doc.
+"""
+import pytest
+from elasticsearch_dsl import Search
+
+from clinical_trials.fields import fields_dict as trial_fields
+from core import release_gate
+from core.filter import filter_records
+from core.utils import map_filter_params
+from query_translation.oqo import OQO, BranchFilter, LeafFilter
+from query_translation.oqo_to_es import oqo_to_q
+from works.fields import fields_dict as work_fields
+
+A = "https://openalex.org/A5060633277"
+R1, R2 = "https://openalex.org/R1000112421", "https://openalex.org/R1000169660"
+PI = "https://openalex.org/contributor-roles/principal-investigator"
+CHAIR = "https://openalex.org/contributor-roles/study-chair"
+
+
+@pytest.fixture(autouse=True)
+def works_side_public(monkeypatch):
+    monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_WORKS_PUBLIC", True)
+
+
+def url_query(fields_dict, filters):
+    return filter_records(fields_dict, map_filter_params(filters), Search()).to_dict()["query"]["bool"]["filter"]
+
+
+def oql_query(get_rows, fields_dict, *rows):
+    return oqo_to_q(OQO(get_rows=get_rows, filter_rows=list(rows)), fields_dict).to_dict()
+
+
+def nested(path, *clauses):
+    return {"nested": {"path": path, "query": {"bool": {"filter": list(clauses)}}}}
+
+
+def term(field, value):
+    return {"term": {f"{field}.lower": value}}
+
+
+def matches(q, doc, entry=None):
+    """Does `q` match `doc` (the root, with every list's fields copied up) or, inside a nested query, one entry?"""
+    (kind, body), = q.items()
+    if kind == "nested":
+        return any(matches(body["query"], doc, e) for e in doc[body["path"]])
+    if kind == "bool":
+        return (all(matches(c, doc, entry) for c in body.get("filter", []) + body.get("must", []))
+                and not any(matches(c, doc, entry) for c in body.get("must_not", [])))
+    (field, value), = body.items()
+    path, rest = field.removesuffix(".lower").split(".", 1)
+    rows = [entry] if entry else doc[path]
+    held = {str(r.get(rest)) for r in rows}
+    return bool(held & set(value if kind == "terms" else [value]))
+
+
+# --- works: the results papers of one trial ------------------------------------------------------------------------
+
+CITES_R1_REPORTS_R2 = {"clinical_trials": [{"id": R1, "link_type": "citation"}, {"id": R2, "link_type": "results"}]}
+REPORTS_R1 = {"clinical_trials": [{"id": R1, "link_type": "results"}]}
+
+
+def test_a_trial_and_a_link_type_match_within_one_link():
+    q = url_query(work_fields, "clinical_trials.id:R1000112421,clinical_trials.link_type:results")
+    assert q == [nested("clinical_trials", term("clinical_trials.id", R1), term("clinical_trials.link_type", "results"))]
+    assert not matches(q[0], CITES_R1_REPORTS_R2)   # the root copies matched it: R1 as citation, R2 as results
+    assert matches(q[0], REPORTS_R1)
+    root = {"bool": {"filter": [term("clinical_trials.id", R1), term("clinical_trials.link_type", "results")]}}
+    assert matches(root, CITES_R1_REPORTS_R2)        # what the same filters read before
+
+
+def test_negations_and_registration_numbers_hold_within_the_link():
+    q = url_query(work_fields, "clinical_trials.id:R1000112421,clinical_trials.link_type:!citation,"
+                               "clinical_trials.registration_numbers:NCT01131676,publication_year:2015")
+    assert q[0] == {"term": {"publication_year": "2015"}}   # other filters stay where they were
+    assert q[1] == nested("clinical_trials", term("clinical_trials.id", R1),
+                          {"bool": {"must_not": [term("clinical_trials.link_type", "citation")]}},
+                          term("clinical_trials.registration_numbers", "NCT01131676"))
+    assert not matches(q[1], {"clinical_trials": [{"id": R1, "link_type": "citation", "registration_numbers": "NCT01131676"}]})
+
+
+def test_one_field_of_a_list_reads_the_root_copies_as_before():
+    assert url_query(work_fields, "clinical_trials.id:R1000112421") == [term("clinical_trials.id", R1)]
+    # the same field twice: a work with a results link AND a protocol link, as before (one link has one type)
+    assert url_query(work_fields, "clinical_trials.link_type:results,clinical_trials.link_type:protocol") == [
+        term("clinical_trials.link_type", "results"), term("clinical_trials.link_type", "protocol")]
+    # a yes/no about the whole list is never grouped
+    assert url_query(work_fields, "has_clinical_trials:true,clinical_trials.link_type:results") == [
+        {"exists": {"field": "clinical_trials.link_type"}}, term("clinical_trials.link_type", "results")]
+
+
+# --- trials: one investigator in one role ---------------------------------------------------------------------------
+
+PI_NOT_CHAIR = {"investigators": [{"author.id": A, "contributor_roles.id": PI},
+                                  {"author.id": "https://openalex.org/A1", "contributor_roles.id": CHAIR}]}
+
+
+@pytest.mark.parametrize("author", ["investigators.author.id", "author.id"])   # the works-style alias too
+def test_an_investigator_and_a_role_match_within_one_investigator(author):
+    q = url_query(trial_fields, f"{author}:A5060633277,investigators.contributor_roles.id:study-chair")
+    assert q == [nested("investigators", term("investigators.author.id", A), term("investigators.contributor_roles.id", CHAIR))]
+    assert not matches(q[0], PI_NOT_CHAIR)   # live 11 Dec: 15 trials by the root copies, 0 within one investigator
+
+
+def test_two_names_of_one_field_are_one_field():
+    # author.id is investigators.author.id: trials with both people, on the root copies, not one investigator who is both
+    q = url_query(trial_fields, "author.id:A5060633277,investigators.author.id:A5000000001")
+    assert len(q) == 2 and "nested" not in str(q)   # (a merged-away id may widen to terms: merged_ids)
+
+
+def test_each_list_is_its_own_entry_and_or_values_stay_inside():
+    q = url_query(trial_fields, "investigators.institutions.id:I136199984|I27837315,investigators.author.id:A5060633277,"
+                                "sites.country_code:US")
+    assert q == [nested("investigators", {"terms": {"investigators.institutions.id.lower": [
+        "https://openalex.org/I136199984", "https://openalex.org/I27837315"]}}, term("investigators.author.id", A)),
+        term("sites.country_code", "US")]
+
+
+def test_every_nested_list_the_contract_marks_groups():
+    for path, a, b in [("sites", "sites.institution.country_code:US", "sites.institution.type:education"),
+                       ("institutions", "institutions.country_code:US", "institutions.type:company"),
+                       ("registrations", "registrations.registration_number:NCT01131676", "registrations.status.id:completed"),
+                       ("investigators", "investigators.countries:US", "investigators.contributor_roles.id:study-chair")]:
+        (q,) = url_query(trial_fields, f"{a},{b}")
+        assert q["nested"]["path"] == path
+
+
+# --- OQL: the same within an "and", never across an "or" ------------------------------------------------------------
+
+def test_oql_and_matches_within_one_entry():
+    rows = [LeafFilter("clinical_trials.id", R1), LeafFilter("clinical_trials.link_type", "results")]
+    want = nested("clinical_trials", term("clinical_trials.id", R1), term("clinical_trials.link_type", "results"))
+    assert oql_query("works", work_fields, *rows) == want
+    assert oql_query("works", work_fields, BranchFilter("and", rows)) == want
+    negated = oql_query("works", work_fields, BranchFilter("and", rows, is_negated=True))
+    assert negated == {"bool": {"must_not": [want]}}
+    either = oql_query("works", work_fields, BranchFilter("or", rows))
+    assert "nested" not in str(either)
+
+
+def test_oql_trials_investigator_in_a_role():
+    q = oql_query("clinical-trials", trial_fields, LeafFilter("investigators.author.id", A),
+                  LeafFilter("investigators.contributor_roles.id", "study-chair"), LeafFilter("phases.id", "phase3"))
+    assert q["bool"]["must"][1] == nested("investigators", term("investigators.author.id", A),
+                                          term("investigators.contributor_roles.id", CHAIR))
+    assert "nested" not in str(q["bool"]["must"][0])
+
+
+def test_an_oql_or_of_values_on_a_list_is_one_piece_of_it():
+    # "institution is I1 or I2" is one filter, as the URL's I1|I2 is: the investigator must have one of them
+    either = BranchFilter("or", [LeafFilter("investigators.institutions.id", "I136199984"),
+                                 LeafFilter("investigators.institutions.id", "I27837315")])
+    q = oql_query("clinical-trials", trial_fields, either, LeafFilter("investigators.author.id", A))
+    assert q["nested"]["path"] == "investigators"
+    assert len(q["nested"]["query"]["bool"]["filter"]) == 2 and "should" in str(q["nested"]["query"]["bool"]["filter"][0])

@@ -12,6 +12,9 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "contract.jso
     CONTRACT = json.load(_fh)
 
 FIELDS = CONTRACT["fields"]
+# the lists the index maps nested, so filters on two of an entry's fields match within it (core.same_entry)
+NESTED_LISTS = {r["path"] for r in FIELDS if r.get("nested")}
+WORKS_NESTED_LISTS = {r["path"].removeprefix("works.") for r in CONTRACT["works_side"] if r.get("nested")}
 REGISTRY_KEYS = CONTRACT["registry_keys"]
 INDEX_LABEL = "clinical-trials"   # SearchField's `index` (core.search dispatches on it)
 

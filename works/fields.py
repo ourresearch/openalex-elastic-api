@@ -17,10 +17,12 @@ from core.fields import (
 )
 from elasticsearch_dsl import Q
 
+from clinical_trials.contract import WORKS_NESTED_LISTS
 from clinical_trials.id_fields import TrialIdField
 from core.alternate_names import ALTERNATE_NAMES
 from core.exceptions import APIQueryParamsError
 from core.release_gate import GatedDict, works_trials_visible
+from core.same_entry import mark_nested_lists
 from settings import CLINICAL_TRIALS_WORKS_PUBLIC, MAX_JOIN_IDS
 from core.work_type_classes import TRADITIONAL_TYPES
 
@@ -1425,6 +1427,7 @@ clinical_trial_fields = [
         documentation_link=TRIALS_DOCS,
     ),
 ]
+mark_nested_lists(clinical_trial_fields, WORKS_NESTED_LISTS)   # clinical_trials.id with .link_type: one link
 if CLINICAL_TRIALS_WORKS_PUBLIC:
     fields += clinical_trial_fields
 

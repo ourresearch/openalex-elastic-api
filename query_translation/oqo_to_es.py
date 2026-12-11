@@ -22,6 +22,7 @@ from core.exceptions import APIError, APIQueryParamsError
 from core.fields import CollectionField, any_of_terms
 from core.collection_resolver import check_collection_reference_count
 from core.filter import MAX_RESOLVED_IDS_PER_REQUEST, resolve_collection_for_field
+from core.same_entry import entry_key, same_entry
 from core.utils import get_field
 from query_translation.oqo import OQO, LeafFilter, BranchFilter, FilterType, is_collection_id
 
@@ -45,14 +46,39 @@ def oqo_to_q(oqo: OQO, fields_dict) -> Optional[Q]:
         return None
     _check_collection_leaves(oqo.filter_rows)
 
-    child_queries = [_translate(f, fields_dict) for f in oqo.filter_rows]
-    child_queries = [q for q in child_queries if q is not None]
+    return _and_query(oqo.filter_rows, fields_dict)
 
-    if not child_queries:
+
+def _and_query(nodes, fields_dict) -> Optional[Q]:
+    """The nodes ANDed, as one query (None for none). Nodes on two or more fields of one nested list match within one
+    entry (core.same_entry), as a URL's filter= does."""
+    pieces = []
+    for node in nodes:
+        q = _translate(node, fields_dict)
+        if q is not None:
+            pieces.append((*_on_list(node, fields_dict), q))
+    qs = same_entry(pieces)
+    if not qs:
         return None
-    if len(child_queries) == 1:
-        return child_queries[0]
-    return Q("bool", must=child_queries)
+    return qs[0] if len(qs) == 1 else Q("bool", must=qs)
+
+
+def _on_list(node, fields_dict):
+    """(nested list, entry_key) of a node every leaf of which reads one nested list (an OQL "I1 or I2" is a branch, as
+    a URL's I1|I2 is one filter), else (None, None)."""
+    if isinstance(node, LeafFilter):
+        try:
+            field = get_field(fields_dict, node.column_id)
+        except APIQueryParamsError:   # ids.openalex as an id set, on entities without that field: never a list
+            return None, None
+        return (field.nested_path, entry_key(field)) if field.nested_path else (None, None)
+    if isinstance(node, BranchFilter):
+        found = {_on_list(child, fields_dict) for child in node.filters}
+        paths = {path for path, _ in found}
+        if len(paths) == 1 and None not in paths:
+            keys = frozenset(key for _, key in found)
+            return paths.pop(), next(iter(keys)) if len(keys) == 1 else keys
+    return None, None
 
 
 def _is_scoring_search_leaf(f: FilterType) -> bool:
@@ -107,16 +133,7 @@ def oqo_to_search_and_filter_q(oqo: OQO, fields_dict, scoring: bool = True):
     else:
         search_rows, filter_rows = [], list(oqo.filter_rows)
 
-    def _combine(rows):
-        qs = [_translate(f, fields_dict) for f in rows]
-        qs = [q for q in qs if q is not None]
-        if not qs:
-            return None
-        if len(qs) == 1:
-            return qs[0]
-        return Q("bool", must=qs)
-
-    return _combine(search_rows), _combine(filter_rows)
+    return _and_query(search_rows, fields_dict), _and_query(filter_rows, fields_dict)
 
 
 def _count_collection_leaves(nodes) -> int:
@@ -195,18 +212,13 @@ def _translate_branch(branch: BranchFilter, fields_dict) -> Optional[Q]:
     if not branch.filters:
         raise OQOTranslationError("Branch filter has no children.")
 
-    child_queries = [_translate(f, fields_dict) for f in branch.filters]
-    child_queries = [q for q in child_queries if q is not None]
-    if not child_queries:
-        return None
-
     if branch.join == "and":
-        if len(child_queries) == 1:
-            q = child_queries[0]
-        else:
-            q = Q("bool", must=child_queries)
-    else:  # "or"
-        q = Q("bool", should=child_queries, minimum_should_match=1)
+        q = _and_query(branch.filters, fields_dict)
+    else:
+        child_queries = [q for q in (_translate(f, fields_dict) for f in branch.filters) if q is not None]
+        q = Q("bool", should=child_queries, minimum_should_match=1) if child_queries else None
+    if q is None:
+        return None
 
     if branch.is_negated:
         q = ~q
