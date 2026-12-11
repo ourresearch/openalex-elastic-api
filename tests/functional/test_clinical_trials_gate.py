@@ -4,6 +4,9 @@ users-api, and the filters cover the schema contract. ES and users-api are never
 
     PYTHONPATH=. venv/bin/python -m pytest tests/functional/test_clinical_trials_gate.py -q
 """
+import re
+import sys
+
 import pytest
 
 from clinical_trials.contract import FIELDS, REGISTRY_KEYS, TRIAL_ID, param_of, registry_lookup
@@ -337,6 +340,10 @@ def test_a_field_is_served_once_its_step_has_run_on_every_trial(monkeypatch):
 
     import clinical_trials.schemas as schemas
 
+    saved = dict(schemas.__dict__)
+    # the reload binds sys.modules["settings"], which another test may have swapped for a stub
+    monkeypatch.setitem(sys.modules, "settings", schemas.settings)
+
     def dump(steps, doc):
         monkeypatch.setattr(schemas.settings, "CLINICAL_TRIALS_FILLED_STEPS", frozenset(steps))
         module = importlib.reload(schemas)
@@ -361,4 +368,141 @@ def test_a_field_is_served_once_its_step_has_run_on_every_trial(monkeypatch):
         assert "topics" not in later
     finally:
         monkeypatch.undo()
-        importlib.reload(schemas)
+        schemas.__dict__.clear()
+        schemas.__dict__.update(saved)     # the module as it was, without importing it again
+
+
+# --- OQL: the clinical-trials noun, admins only (oxjob #3262) ------------------------------------------------------
+
+def _parse(text):
+    from query_translation.oql_parser import parse_oql_to_oqo
+    return parse_oql_to_oqo(text)
+
+
+def test_oql_noun_reads_for_admins_only(app_ctx, hidden):
+    from query_translation.oql_parser import OQLParseError
+
+    text = "get clinical-trials where phases.id is phase-3, highest enrollment first"
+    with app_ctx("/", headers={"Authorization": "Bearer viewer-key"}):     # first, so a cache it fills can't leak
+        for t in (text, "get clinical trials where start_year > 2019"):
+            with pytest.raises(OQLParseError) as e:
+                _parse(t)
+            assert "unknown entity type" in str(e.value)
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        oqo = _parse(text)
+        assert oqo.get_rows == "clinical-trials"
+        assert [(s.column_id, s.direction) for s in oqo.sort_by] == [("enrollment", "desc")]
+        assert [(f.column_id, f.value) for f in oqo.filter_rows] == [("phases.id", "phase-3")]
+        assert _parse("get clinical trials where start_year > 2019").get_rows == "clinical-trials"
+        spaced = _parse("get clinical trials, highest enrollment first")
+        assert (spaced.get_rows, [(s.column_id, s.direction) for s in spaced.sort_by]) == (
+            "clinical-trials", [("enrollment", "desc")])
+
+
+def test_ordinary_oql_never_asks_the_gate(app_ctx, monkeypatch):
+    monkeypatch.setattr(release_gate, "trials_visible", lambda: pytest.fail("asked the gate"))
+    with app_ctx("/"):
+        for text in ("get works from 2020, most cited first", "get awards, highest amount first", "get authors"):
+            _parse(text)
+
+
+@pytest.mark.parametrize("direction", ["desc", "asc"])
+def test_every_trial_sort_reads_back(app_ctx, hidden, direction):
+    """The echo's order words (`, highest enrollment first`) parse to the sort they came from."""
+    from query_translation.oqo import OQO, SortBy
+    from query_translation.oql_core import render_core
+
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        wrong = {}
+        for p in sorted({param_of(r["path"]) for r in FIELDS if r.get("sort")}):
+            text = render_core(OQO(get_rows="clinical-trials", sort_by=[SortBy(p, direction)]))
+            got = [(s.column_id, s.direction) for s in _parse(text).sort_by] if text else None
+            default = (p, direction) == ("cited_by_count", "desc")     # the default order is never written
+            if got != ([] if default else [(p, direction)]):
+                wrong[p] = (text, got)
+            elif p.endswith("_date") and not re.search(r", (latest|earliest) ", text):    # a date reads as one
+                wrong[p] = (text, got)
+        assert wrong == {}
+
+
+@pytest.mark.parametrize("text,sort", [("get awards, highest amount first", ("amount", "desc")),
+                                       ("get keywords, lowest works count first", ("works_count", "asc"))])
+def test_any_list_reads_its_order(app_ctx, text, sort):
+    with app_ctx("/"):
+        assert [(s.column_id, s.direction) for s in _parse(text).sort_by] == [sort]
+
+
+def test_a_timestamp_reads_as_a_date(app_ctx, hidden):
+    from query_translation.oql_parser import OQLParseError
+
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        oqo = _parse("get clinical-trials where updated date is (2026-12-10T23:51:43.060Z)")
+        assert oqo.filter_rows[0].value == "2026-12-10T23:51:43.060Z"
+        assert _parse("get clinical-trials where start date > 2024-01-01").filter_rows[0].value == "2024-01-01"
+        for moment in ("2026-12-10T23:51:43.060123456Z", "2026-12-10T23:51:43+0200"):
+            assert _parse(f"get clinical-trials where updated date > {moment}").filter_rows[0].value == moment
+        with pytest.raises(OQLParseError):
+            _parse("get clinical-trials where updated date is (2026-13-45T99:99)")
+
+
+@pytest.mark.parametrize("param", ["registration_number", "acronym", "display_name", "text.search",
+                                   "conditions.search"])
+def test_text_fields_refuse_group_by(param):
+    from core.validate import group_by_rejection
+
+    assert group_by_rejection(fields_dict[param])     # a group_by there reached ES and answered 500
+
+
+TRIAL_OQL = "get clinical-trials where enrollment > 100 and phases.id is phase-3, highest enrollment first"
+EDITOR_PATHS = ["/validate?q=", "/parse-context?q=", "/oql-phrases?q=", "/query/orders?q="]
+
+
+def test_the_noun_reads_after_launch(monkeypatch):
+    """Once trials are public (no gate), both spellings still name them."""
+    from core import properties
+    from query_translation import oql_lang
+
+    public = dict(properties.ENTITY_FIELDS_MODULES, **properties.HIDDEN_ENTITY_FIELDS_MODULES)
+    monkeypatch.setattr(properties, "ENTITY_FIELDS_MODULES",
+                        properties.GatedEntities(public, properties.HIDDEN_ENTITY_FIELDS_MODULES))
+    monkeypatch.setattr(release_gate, "trials_visible", lambda: pytest.fail("asked the gate after launch"))
+    assert oql_lang.entity_named("clinical trials") and oql_lang.entity_named("clinical-trials")
+
+
+def test_oql_answers_a_non_admin_the_same_after_an_admin_warmed_every_cache(client, hidden, monkeypatch):
+    """Each OQL entry point answers a viewer and an anonymous caller exactly as it did before an admin ran trial OQL
+    in the same process (which fills the per-entity field, word and order caches)."""
+    import urllib.parse
+
+    from query_translation import oql_lang
+    from query_translation.oql_core import render_core
+
+    for cache in ("_ENTITY_FALLBACK_CACHE", "_ENTITY_WORD_INDEX_CACHE", "_ENTITY_WORD_CACHE"):
+        monkeypatch.setattr(oql_lang, cache, {})      # truly cold: earlier tests warmed them as an admin
+
+    q = urllib.parse.quote(TRIAL_OQL)
+    paths = [p + q for p in EDITOR_PATHS] + ["/query/oql/" + q, "/parse-context?q=get%20", "/parse-context?q="]
+
+    def answers(headers):
+        out = {p: (r.status_code, r.get_json()) for p in paths for r in [client.get(p, headers=headers)]}
+        r = client.post("/", json={"oql": TRIAL_OQL}, headers=headers)
+        out["POST /"] = (r.status_code, r.get_json())
+        r = client.get("/?oql=" + q, headers=headers)
+        out["GET /?oql="] = (r.status_code, r.get_json())
+        return out
+
+    callers = [{}, {"Authorization": "Bearer viewer-key"}]
+    cold = [answers(h) for h in callers]
+    assert cold[1]["GET /?oql="][0] == 400 and "unknown entity" in str(cold[1]["GET /?oql="][1])
+    with client.application.test_request_context("/", headers={"Authorization": "Bearer admin-key"}):
+        render_core(_parse(TRIAL_OQL))                      # warms the field, word and order caches
+        assert oql_lang._entity_fallback("clinical-trials") and oql_lang._entity_word_index("clinical-trials")
+    assert "clinical-trials" in oql_lang._ENTITY_FALLBACK_CACHE and "clinical-trials" in oql_lang._ENTITY_WORD_INDEX_CACHE
+    assert oql_lang._ENTITY_WORD_CACHE.get(("clinical-trials", "enrollment"))      # a trial word is cached
+    admin = {p: client.get(p, headers={"Authorization": "Bearer admin-key"}).get_json() for p in paths[:2]}
+    assert admin[paths[0]] != cold[1][paths[0]]             # the admin does read trials
+    assert [answers(h) for h in callers] == cold
+    with client.application.test_request_context("/", headers={"Authorization": "Bearer viewer-key"}):
+        assert oql_lang._entity_fallback("clinical-trials") == {}
+        assert oql_lang._entity_word_index("clinical-trials") == {}
+        assert oql_lang._entity_word("clinical-trials", "enrollment") is None

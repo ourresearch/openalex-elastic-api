@@ -438,7 +438,7 @@ def group_by_rejection(field):
             and field.param not in GROUP_BY_RANGE_FIELD_EXCEPTIONS
             and not getattr(field, "groupable", False)   # a field may say so itself (clinical trials' years)
         )
-        or type(field).__name__ == "SearchField"
+        or is_field_class(field, "SearchField")   # its subclasses too (clinical trials' searches, oxjob #3262)
     ):
         return "Cannot group by date, number, or search fields."
     if type(field).__name__ == "JoinField":

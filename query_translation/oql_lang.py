@@ -966,14 +966,27 @@ _RANGE_RE = re.compile(r"^(?P<lo>\d+(?:\.\d+)?)?-(?P<hi>\d+(?:\.\d+)?)?$")
 
 # Full ISO date literal `YYYY-MM-DD` (oxjob #407). Tokenizes as a single WORD ('-'
 # and digits are not word-break chars), exactly like the num value `2019-2023`.
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# A full ISO timestamp (`2026-12-10T23:51:43.060Z`) reads too: a URL filter on a date-time
+# field (updated_date) takes one and the query echo prints it back (oxjob #3262).
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$")
+
+
+def _is_timestamp(val: str) -> bool:
+    """A real moment, as the URL's DateTimeField reads one (core/fields.py), so `2026-13-45T99:99` is refused."""
+    moment = re.sub(r"\.(\d+)", lambda m: "." + (m.group(1) + "000000")[:6], val.replace("Z", "+00:00"))
+    moment = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", moment)    # Python 3.9's fromisoformat: 6 digits, HH:MM
+    try:
+        datetime.datetime.fromisoformat(moment)
+    except ValueError:
+        return False
+    return True
 
 
 def _coerce_date(val: str, fld: "Field", pos):
     """Validate a full-ISO date literal for a date field; returns the string
     verbatim (dates aren't entities or numbers). Bare `2020` / `2020-03` are
     rejected (Jason 2026-06-09 — full ISO only; bare years live at `year`)."""
-    if not _DATE_RE.match(val):
+    if not _DATE_RE.match(val) or "T" in val and not _is_timestamp(val):
         raise oql_error("OQL_BAD_DATE",
                        f'"{val}" is not a date (YYYY-MM-DD) for "{fld.oql}"',
                        "e.g. date is (2020-05-17)", pos)
@@ -1078,7 +1091,7 @@ def match_field(toks: List[Tok], i: int) -> Optional[Tuple[str, "Field", int]]:
 _REGISTRY_FALLBACK_CACHE: Optional[Dict[str, "Field"]] = None
 
 
-def _registry_kind(prop, *, surface_rich_kinds: bool) -> Optional[str]:
+def _registry_kind(prop, *, surface_rich_kinds: bool) -> str:
     """THE kind-derivation rule for registry-synthesized Fields (oxjob #567) —
     the single function both fallback doors call. (Curated `_f(...)` rows carry
     an explicit hand-picked kind and never come through here.)
@@ -1089,16 +1102,19 @@ def _registry_kind(prop, *, surface_rich_kinds: bool) -> Optional[str]:
     operators) from verbatim strings — never id/enum/bool.
 
     surface_rich_kinds=True is the entity-fallback door: `id` for entity
-    references (carries `entity_type`), None for booleans (an uncurated bool
-    has no render phrasing, so the caller must skip it), `num` for
-    numbers/ranges, else verbatim `string`.
+    references (carries `entity_type`), `bool` for booleans (an ordinary
+    `<name> is true|false` clause since #363, the form the renderer prints; oxjob
+    #3262), `date` for dates and moments, `num` for numbers/ranges, else verbatim
+    `string`.
     """
     ops = set(getattr(prop, "operators", []) or [])
     if not surface_rich_kinds:
         return "num" if "range" in ops else "string"
     ptype = getattr(prop, "type", None)
     if ptype == "boolean":
-        return None
+        return "bool"
+    if ptype in ("date", "datetime"):
+        return "date"     # `latest start date first`, `start date > 2020-01-01` (oxjob #3262)
     if getattr(prop, "entity_type", None):
         return "id"
     if ptype == "number" or "range" in ops:
@@ -1168,10 +1184,39 @@ def _registry_fallback_field(word: str) -> Optional["Field"]:
 _ENTITY_WORD_INDEX_CACHE: Dict[str, Dict[str, str]] = {}
 
 
+def entity_named(word: str) -> bool:
+    """`word` (`clinical trials` or `clinical-trials`) names an entity this caller may query: a public one, or one
+    hidden until its launch (core.properties.HIDDEN_ENTITY_FIELDS_MODULES) for a caller who may see it; everyone else
+    gets the unknown-entity answer they got before it existed. The gate is asked only for a hidden name (oxjob #3262)."""
+    if word in ENTITY_TYPES:
+        return True
+    try:
+        from core.properties import ENTITY_FIELDS_MODULES, HIDDEN_ENTITY_FIELDS_MODULES
+    except ModuleNotFoundError as e:
+        if e.name != "core":
+            raise
+        return False
+    slug = word.replace(" ", "-")
+    return slug in HIDDEN_ENTITY_FIELDS_MODULES and slug in ENTITY_FIELDS_MODULES
+
+
+def _hidden(entity: Optional[str]) -> bool:
+    """An entity hidden from this caller: the per-entity caches below answer it as unknown, whoever filled them."""
+    try:
+        from core import properties
+    except ModuleNotFoundError as e:
+        if e.name != "core":
+            raise         # a broken install, not a lightweight context
+        return False      # lightweight contexts: without the registry nothing fills these caches
+    return bool(entity) and properties._hidden_from_caller(entity)
+
+
 def _entity_word_index(entity: str) -> Dict[str, str]:
     """{display_name/alias (lower) -> column_id} for one entity, from the registry.
     Empty dict if the entity/registry is unavailable (keeps oql_lang importable in
     lightweight contexts without the engine properties registry)."""
+    if _hidden(entity):
+        return {}
     if entity in _ENTITY_WORD_INDEX_CACHE:
         return _ENTITY_WORD_INDEX_CACHE[entity]
     try:
@@ -1255,8 +1300,8 @@ def _entity_resolve_field(fld: "Field", entity: Optional[str],
 # Jason's GUI-parity lens), synthesized from the registry's own metadata
 # so the friendly word == the engine `display_name`. Parsed by display_name, alias,
 # OR raw column_id (oxurl-fluent users), greedily (multi-word labels like "works
-# count"). Booleans are EXCLUDED — their OQL render needs a curated sentence
-# template, so they're surfaced via `_FIELDS` _f(...) entries, not here.
+# count"). An uncurated boolean reads as `<name> is true|false` on every entity but
+# works, which keeps rendering its raw column id.
 _ENTITY_FALLBACK_CACHE: Dict[str, Dict[str, "Field"]] = {}
 
 
@@ -1280,7 +1325,9 @@ def _build_entity_fallback(entity: str) -> Dict[str, "Field"]:
     for cid in sorted(props):
         prop = props[cid]
         surfaces = getattr(prop, "supported_by", None) or frozenset()
-        allowed = bool(surfaces) if is_works else ("gui" in surfaces)
+        # clinical trials: every filter the schema contract documents (SCHEMA § 10), before and after launch; the
+        # GUI's trial facets come from the same contract (oxjob #3262)
+        allowed = bool(surfaces) if is_works else ("gui" in surfaces or entity == "clinical-trials")
         if not allowed:
             continue
         ops = set(getattr(prop, "operators", []) or [])
@@ -1294,8 +1341,8 @@ def _build_entity_fallback(entity: str) -> Dict[str, "Field"]:
             fld = curated
         else:
             kind = _registry_kind(prop, surface_rich_kinds=True)
-            if kind is None:
-                continue              # uncurated bool needs phrasing -> not surfaced here
+            if kind == "bool" and is_works:
+                continue              # works keeps its raw-id render for an uncurated bool
             dn0 = getattr(prop, "display_name", None)
             if not dn0:
                 continue
@@ -1344,6 +1391,8 @@ def _build_entity_fallback(entity: str) -> Dict[str, "Field"]:
 
 
 def _entity_fallback(entity: str) -> Dict[str, "Field"]:
+    if _hidden(entity):
+        return {}
     if entity not in _ENTITY_FALLBACK_CACHE:
         _ENTITY_FALLBACK_CACHE[entity] = _build_entity_fallback(entity)
     return _ENTITY_FALLBACK_CACHE[entity]
@@ -2497,11 +2546,11 @@ class _Parser:
         two = None
         if self.peek(1) and self.peek(1).kind == "WORD":
             two = f"{t.val} {self.peek(1).val}".lower()
-        if two in ENTITY_TYPES:
+        if two and entity_named(two):
             self.i += 2
             return two.replace(" ", "-")
         one = t.val.lower()
-        if one in ENTITY_TYPES:
+        if entity_named(one):
             self.next()
             return one
         if self._ctx_mode:
@@ -6201,8 +6250,8 @@ _KEEP_CURATED_WORDS = {"last known institution", "exact last known institution",
 _ENTITY_WORD_CACHE: Dict[Tuple[str, str], Optional[str]] = {}
 
 
-def _word_column(entity: str, word: str) -> Optional[str]:
-    """The column `word` names on `entity`, read the way `_parse_field` reads it."""
+def _word_field(entity: str, word: str) -> Optional["Field"]:
+    """The Field `word` names on `entity`, read the way `_parse_field` reads it."""
     toks = [Tok("WORD", w, 0) for w in word.split()]
     m = match_field(toks, 0)
     em = match_entity_fallback(toks, 0, entity)
@@ -6210,7 +6259,13 @@ def _word_column(entity: str, word: str) -> Optional[str]:
         m = em
     if m is None or m[2] != len(toks):
         return None
-    return _entity_resolve_field(m[1], entity, word=word if m is em else None).column
+    return _entity_resolve_field(m[1], entity, word=word if m is em else None)
+
+
+def _word_column(entity: str, word: str) -> Optional[str]:
+    """The column `word` names on `entity`, read the way `_parse_field` reads it."""
+    fld = _word_field(entity, word)
+    return fld.column if fld is not None else None
 
 
 def _entity_word(entity: str, cid: str) -> Optional[str]:
@@ -6218,6 +6273,8 @@ def _entity_word(entity: str, cid: str) -> Optional[str]:
     back as that column and no better curated word does; else None (the entity-blind
     word stands)."""
     key = (entity, cid)
+    if _hidden(entity):
+        return None
     if key not in _ENTITY_WORD_CACHE:
         word = None
         try:

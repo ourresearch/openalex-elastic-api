@@ -154,8 +154,12 @@ def _contract_fields():
         if not (row["filter"] or row["sort"]):   # a sort-only row (display_name) filters exactly too, as on works
             continue
         f = _field_for(row)
-        if f is not None:
-            out.append(f)
+        if f is None:
+            continue
+        if row["search"] and not row["group_by"]:
+            # indexed as text for search, so it has no groups (a group_by there was a 500)
+            f.group_by_refusal = "it is free text, one value per trial; filter by it or search it instead"
+        out.append(f)
     for key in REGISTRY_KEYS:
         out.append(TrialTermField(param=f"ids.{key}", sortable=False,
                                   docstring=f"The trial's number in the {key} registry, as the registry prints it"))

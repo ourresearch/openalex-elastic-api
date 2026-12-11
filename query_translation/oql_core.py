@@ -796,8 +796,9 @@ def _sort_words(entity: str, s: SortBy) -> Optional[str]:
         return ORDERS[(s.column_id, s.direction)]
     if s.column_id in OWN_FIELDS:
         return f"{'highest' if desc else 'lowest'} {OWN_FIELDS[s.column_id][1]} first"
-    word, fld = _column_word(entity, s.column_id), L._BY_COLUMN.get(s.column_id)
-    if word is None or fld is None:
+    word = _column_word(entity, s.column_id)
+    fld = L._word_field(entity, word) if word else None     # the Field the words read back as
+    if fld is None or fld.column != s.column_id:
         return None
     if fld.kind == "num":
         return f"{'highest' if desc else 'lowest'} {word} first"
@@ -861,7 +862,7 @@ def _things_list(oqo, resolver):
             parts.append(f"in {THING_IN_KEYS[f.column_id]} {_link(f.value, f.column_id, resolver)}")
         elif (text := _own_place(f, noun, resolver)) is not None:
             parts.append(text)
-        elif _is_own_threshold(f):
+        elif _is_own_threshold(f) and oqo.get_rows in NOUN_THINGS:     # the words core reads back for things
             thresholds.append(f)
         else:
             left.append(f)
@@ -1572,9 +1573,8 @@ def _order(t, s: str, entity: str = "works") -> Tuple[str, List[SortBy]]:
     def col_of(word: str, kinds) -> Optional[str]:
         if word in OWN_FIELD_BY_WORD and "num" in kinds:
             return OWN_FIELD_BY_WORD[word]
-        col = L._word_column(entity, word)
-        fld = L._BY_COLUMN.get(col) if col else None
-        return col if fld is not None and fld.kind in kinds else None
+        fld = L._word_field(entity, word)
+        return fld.column if fld is not None and fld.kind in kinds else None
 
     patterns = ((r", (highest|lowest) ([^,]+?) first$", ("num",), "highest"),
                 (r", (latest|earliest) ([^,]+?) first$", ("date",), "latest"),
@@ -1660,13 +1660,22 @@ def _parse_core(text: str, collection_type: Optional[Callable] = None) -> OQO:
     return oqo
 
 
+def _list_noun(noun: str) -> bool:
+    """A noun `get <noun>` lists: a thing, or any other entity the API lists (awards, keywords, clinical trials
+    for a caller who may see them), so `get awards, highest amount first`, the words the renderer writes, reads
+    back (oxjob #3262)."""
+    return noun in NOUN_THING_TYPES or noun != "works" and L.entity_named(noun)
+
+
 def _parse_get(t, s, collection_type):
+    two = re.match(r"(\S+)\s+([^\s,]+)", s)
+    if two and "-" not in two.group(1) and L.entity_named(f"{two.group(1)} {two.group(2)}".lower()):
+        s = f"{two.group(1)}-{two.group(2)}".lower() + s[two.end():]     # `clinical trials`: the noun's one-word form
     noun = (re.findall(r"[^\s,]+", s) or [""])[0].lower()
-    entity = noun if noun in NOUN_THINGS else NOUN_THING_TYPES[noun][0] \
-        if noun in NOUN_THING_TYPES else "works"
+    entity = NOUN_THING_TYPES[noun][0] if noun in NOUN_THING_TYPES else noun if _list_noun(noun) else "works"
     body, sort = _order(t, s, entity)
     first = body.split()[0].lower() if body.split() else ""
-    if first in NOUN_THINGS or first in NOUN_THING_TYPES:
+    if _list_noun(first):
         oqo = _parse_things_list(t, body)
     else:
         oqo = OQO(get_rows="works", filter_rows=_parse_works(t, body, collection_type))
@@ -1785,7 +1794,7 @@ def _parse_things_list(t, s) -> OQO:
         inner = _parse_things_list(t, base + s[len(noun):])
         inner.filter_rows.insert(0, LeafFilter("type", typ))
         return inner
-    entity = noun if noun in NOUN_THINGS else None
+    entity = noun if _list_noun(noun) else None
     if entity is None:
         raise NotCore(f"a list of {noun}")
     rows: List = []
