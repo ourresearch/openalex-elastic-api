@@ -36,6 +36,7 @@ from core.display_names import resolve_display_name
 from core.fields import Property, SearchField
 from core.oxurl_documented import OXURL_DOCUMENTED_WORKS_COLUMNS
 from core.property_categories import resolve_category
+from core.release_gate import GatedDict
 from core.validate import group_by_rejection
 
 # The action/capability vocabulary (#450): which clauses may target a property.
@@ -628,35 +629,18 @@ ENTITY_FIELDS_MODULES = {
 HIDDEN_ENTITY_FIELDS_MODULES = {"clinical-trials": "clinical_trials.fields"}
 
 
-class GatedEntities(dict):
-    """The public entities, plus hidden ones that a lookup by name finds for a caller who may see them.
+def _trials_visible():
+    from core.release_gate import trials_visible   # read per call, so a stub of the gate is seen
+    return trials_visible()
 
-    shortcut: only `in`, [] and get() see hidden entities (`key in d.keys()` and iteration don't), and the one
-    predicate is release_gate.trials_visible; once trials are public they sit in the public dict and this is a plain
-    dict in effect."""
+
+class GatedEntities(GatedDict):
+    """The public entities, plus hidden ones that a lookup by name finds for a caller who may see trials
+    (release_gate.trials_visible); once trials are public they sit in the public dict and this is a plain dict in
+    effect."""
 
     def __init__(self, public, hidden):
-        super().__init__(public)
-        self.hidden = {k: v for k, v in hidden.items() if k not in public}
-
-    def _shows(self, key):
-        if key not in self.hidden:
-            return False
-        from core.release_gate import trials_visible   # lazy: asks only when a hidden entity is named
-        return trials_visible()
-
-    def __contains__(self, key):
-        return dict.__contains__(self, key) or self._shows(key)
-
-    def __getitem__(self, key):
-        if dict.__contains__(self, key):
-            return dict.__getitem__(self, key)
-        if self._shows(key):
-            return self.hidden[key]
-        raise KeyError(key)
-
-    def get(self, key, default=None):
-        return self[key] if key in self else default
+        super().__init__(public, hidden, _trials_visible)
 
 
 def _hidden_from_caller(entity_type):
@@ -1226,6 +1210,7 @@ def get_selectable_fields(entity_type):
     declared = getattr(nested, "_declared_fields", None)
     if declared is None:
         return None
-    fields = set(declared.keys())
+    # select_names leave out result fields hidden until their launch (works' clinical trials, oxjob #3262)
+    fields = set(getattr(nested, "select_names", declared))
     _SELECTABLE_CACHE[entity_type] = fields
     return fields

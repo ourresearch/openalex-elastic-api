@@ -17,9 +17,11 @@ from core.fields import (
 )
 from elasticsearch_dsl import Q
 
+from clinical_trials.id_fields import TrialIdField
 from core.alternate_names import ALTERNATE_NAMES
 from core.exceptions import APIQueryParamsError
-from settings import MAX_JOIN_IDS
+from core.release_gate import GatedDict, works_trials_visible
+from settings import CLINICAL_TRIALS_WORKS_PUBLIC, MAX_JOIN_IDS
 from core.work_type_classes import TRADITIONAL_TYPES
 
 PARENT_WORKS_DOCS = "https://help.openalex.org/data/relationships/"
@@ -1384,18 +1386,60 @@ fields = [
               docstring="The city of an institution an author is affiliated with on the work"),
 ]
 
+# oxjob #3262 (Launch B): a work's links to clinical trials, `clinical_trials` [{id, registration_numbers, link_type}],
+# and `cited_by_clinical_trial_count` (SCHEMA § 9). Stored only on works that have them: no list means none, no count
+# means 0. ES maps the list as nested with include_in_root, so plain dotted paths read it, each string keyword + `lower`.
+# Gated by core.release_gate until CLINICAL_TRIALS_WORKS_PUBLIC: hidden entries of fields_dict, which iteration (and so
+# /properties, the OQL and the generated docs) never lists.
+TRIALS_DOCS = "https://help.openalex.org/data/clinical-trials/"
+clinical_trial_fields = [
+    TrialIdField(
+        param="clinical_trials.id",
+        entity_type="clinical-trials",
+        docstring="A clinical trial the work is linked to (its results, protocol or registration, or a citation of "
+                  "it), by the trial's OpenAlex ID (R...)",
+        documentation_link=TRIALS_DOCS,
+    ),
+    TermField(
+        param="clinical_trials.link_type",
+        docstring="How the work is linked to a clinical trial: results, protocol, registration or citation",
+        documentation_link=TRIALS_DOCS,
+    ),
+    TermField(
+        param="clinical_trials.registration_numbers",
+        docstring="A registry number of a clinical trial the work is linked to, as papers print it (NCT04381936, "
+                  "ISRCTN50189673, 2020-001113-21)",
+        documentation_link=TRIALS_DOCS,
+    ),
+    BooleanField(
+        param="has_clinical_trials",
+        custom_es_field="clinical_trials.link_type",
+        exists=True,
+        sortable=False,
+        docstring="The work is linked to any clinical trial",
+        documentation_link=TRIALS_DOCS,
+    ),
+    ZeroWhenMissingRangeField(
+        param="cited_by_clinical_trial_count",
+        docstring="The number of clinical trials whose registry records cite this work",
+        documentation_link=TRIALS_DOCS,
+    ),
+]
+if CLINICAL_TRIALS_WORKS_PUBLIC:
+    fields += clinical_trial_fields
+
 # Cross-type collection filter (#266): annotate Field.entity_type for fields
 # whose param has unambiguous entity-ID semantics. Endpoint-specific ID fields
 # (works' canonical id) are also tagged below.
-annotate_entity_types(fields)
+annotate_entity_types(fields + clinical_trial_fields)   # the gated ones too, so they go live as admins saw them
 for f in fields:
     if f.param in ("ids.openalex", "openalex", "openalex_id") and f.entity_type is None:
         f.entity_type = "works"
 
 # Every works search field builds with the works citation boost (oxjob #1521), so
 # each must know its index; some entries above predate the index argument.
-for f in fields:
+for f in fields + clinical_trial_fields:
     if isinstance(f, SearchField) and not f.index:
         f.index = "works"
 
-fields_dict = {f.param: f for f in fields}
+fields_dict = GatedDict({f.param: f for f in fields}, {f.param: f for f in clinical_trial_fields}, works_trials_visible)

@@ -45,6 +45,9 @@ CLINICAL_TRIALS_INDEX = "clinical-trials"  # alias: the scratch index, then clin
 # Clinical trials stay hidden until launch (oxjob #3262): unset, /clinical-trials and its vocabularies answer only admin
 # API keys and 404 for everyone else, and trials are left out of /properties and the OQO. "1" makes them public.
 CLINICAL_TRIALS_PUBLIC = os.environ.get("CLINICAL_TRIALS_PUBLIC", "") == "1"
+# The works side of clinical trials (`clinical_trials`, `cited_by_clinical_trial_count`) has its own gate (oxjob #3262,
+# Launch B; core.release_gate): unset, works answer as before trials existed, whatever ES holds. "1" serves them.
+CLINICAL_TRIALS_WORKS_PUBLIC = os.environ.get("CLINICAL_TRIALS_WORKS_PUBLIC", "") == "1"
 # The build steps that have run over every trial (fields.json `fills`): only their fields are served, each on every
 # record, so "not processed yet" never shows (SCHEMA § 3.11). Add matching, links or later as each one finishes.
 CLINICAL_TRIALS_FILLED_STEPS = frozenset(

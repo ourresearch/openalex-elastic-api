@@ -32,6 +32,17 @@ class FalseWhenMissing(fields.Bool):
         return bool(super()._serialize(value, attr, obj, **kwargs))
 
 
+class EmptyWhenMissing(fields.Nested):
+    """A list of objects the index stores only where it isn't empty (works clinical_trials, oxjob #3262): a doc without
+    it, or with a null, serves []."""
+
+    def __init__(self, nested, **kwargs):
+        super().__init__(nested, many=True, dump_default=list, **kwargs)
+
+    def _serialize(self, nested_obj, attr, obj, **kwargs):
+        return super()._serialize(nested_obj, attr, obj, **kwargs) if nested_obj else []
+
+
 class DoiUrl(fields.Str):
     """A DOI served as works serve theirs: https://doi.org/10.x/y, lower case (Casey 11-12). The index holds it bare
     (10.13039/100000002) or in an older URL form (http://dx.doi.org/10.3030/777483); a value with no DOI in it is

@@ -5,7 +5,7 @@ from elasticsearch_dsl import Q, Search
 from flask import request, url_for
 
 from core.exceptions import APIQueryParamsError
-from core.utils import check_select_field, normalize_openalex_id, select_fields
+from core.utils import check_select_fields, normalize_openalex_id, select_fields
 
 
 def is_openalex_id(openalex_id):
@@ -426,11 +426,9 @@ def normalize_scopus_id(scopus_id):
 
 
 def process_id_only_fields(request, schema):
-    schema_fields = [f for f in schema._declared_fields]
     only_fields = select_fields(request)  # None for an empty select= (oxjob #1913)
     if only_fields:
-        for field in only_fields:
-            check_select_field(field, schema_fields)
+        check_select_fields(only_fields, schema)
     return only_fields
 
 

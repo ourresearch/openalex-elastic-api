@@ -4,8 +4,10 @@ import logging
 from marshmallow import fields, INCLUDE, missing, Schema, post_dump, pre_dump
 from marshmallow.utils import get_value
 
+from core import release_gate
 from core.schemas import (
     CountsByYearSchema,
+    EmptyWhenMissing,
     FalseWhenMissing,
     GroupBySchema,
     GroupBysSchema,
@@ -406,6 +408,19 @@ class PullNoticeWorkSchema(Schema):
         ordered = True
 
 
+class ClinicalTrialLinkSchema(Schema):
+    """One of a work's links to a clinical trial (oxjob #3262, SCHEMA § 9): the trial's id (null while OpenAlex doesn't
+    hold the trial), the registry numbers the link rests on, and the link type (results, protocol, registration or
+    citation). No title: trial titles change, and the work would re-stamp each time."""
+
+    id = fields.String(dump_default=None)
+    registration_numbers = fields.Function(lambda link: list(get_value(link, "registration_numbers", None) or []))
+    link_type = fields.String()
+
+    class Meta:
+        ordered = True
+
+
 class CitedByPercentileYearSchema(Schema):
     min = fields.Integer()
     max = fields.Integer()
@@ -478,6 +493,8 @@ class WorksSchema(Schema):
     # oxjob #2481: the works that review this one. Stored only on works that have a review link, like
     # child_works_count, so every other work serves 0.
     reviewed_by_count = fields.Method("get_reviewed_by_count")
+    # oxjob #3262: how many clinical trials' registry records cite this work; 0 when not stored (gated: __init__)
+    cited_by_clinical_trial_count = fields.Method("get_cited_by_clinical_trial_count")
     citation_normalized_percentile = fields.Nested(CitationNormalizedPercentileSchema)
     cited_by_percentile_year = fields.Nested(CitedByPercentileYearSchema)
     biblio = fields.Nested(BiblioSchema)
@@ -500,6 +517,8 @@ class WorksSchema(Schema):
     study_designs = fields.Nested(StudyDesignSchema, many=True, dump_default=[])
     awards = fields.Nested(AwardsSchema, many=True)
     funders = fields.Nested(FundersSchema, many=True)
+    # oxjob #3262: the work's links to clinical trials, one per (trial, link type); [] when not stored (gated: __init__)
+    clinical_trials = EmptyWhenMissing(ClinicalTrialLinkSchema)
     datasets = fields.List(fields.Str())
     versions = fields.List(fields.Str())
     has_content = fields.Nested(HasContentSchema)
@@ -521,6 +540,13 @@ class WorksSchema(Schema):
     counts_by_year = fields.List(fields.Nested(CountsByYearSchema))
     updated_date = fields.Str()
     created_date = fields.Str(dump_default=None)
+
+    def __init__(self, *args, exclude=(), **kwargs):
+        """Every works answer is dumped by this schema, built while the request is answered: the works side of
+        clinical trials stays out unless core.release_gate.works_trials_shown()."""
+        if not release_gate.works_trials_shown():
+            exclude = tuple(exclude) + release_gate.WORKS_TRIAL_FIELDS
+        super().__init__(*args, exclude=exclude, **kwargs)
 
     @pre_dump
     def pre_dump(self, data, **kwargs):
@@ -609,6 +635,10 @@ class WorksSchema(Schema):
         return zero_when_missing(obj, "reviewed_by_count")
 
     @staticmethod
+    def get_cited_by_clinical_trial_count(obj):
+        return zero_when_missing(obj, "cited_by_clinical_trial_count")
+
+    @staticmethod
     def get_is_traditional(obj):
         return type_is_traditional(getattr(obj, "type", None))
 
@@ -665,6 +695,10 @@ class WorksSchema(Schema):
 
     class Meta:
         ordered = True
+
+
+# the names ?select= takes (core.utils.check_select_fields, core.properties.get_selectable_fields), gated (oxjob #3262)
+WorksSchema.select_names = release_gate.works_select_names(WorksSchema._declared_fields)
 
 
 class MessageSchema(Schema):

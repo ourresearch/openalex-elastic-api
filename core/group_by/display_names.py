@@ -4,6 +4,7 @@ from iso4217 import Currency
 
 from core.utils import get_index_name_by_id, normalize_openalex_id
 from settings import (
+    CLINICAL_TRIALS_INDEX,
     DOMAINS_INDEX,
     FIELDS_INDEX,
     KEYWORDS_INDEX,
@@ -83,6 +84,17 @@ def get_id_display_names(ids, connection='default'):
     for item in response:
         results[item.id] = item.display_name
     return results
+
+
+def get_display_names_clinical_trials(ids, connection='default'):
+    """Names of the trials a works group_by on clinical_trials.id lists (oxjob #3262): R ids, which the shared ID
+    pattern doesn't read, from the clinical-trials index. A key with no trial (unknown) keeps no name."""
+    ids = [i for i in ids or () if i and i != "unknown"]
+    if not ids:
+        return {}
+    s = Search(index=CLINICAL_TRIALS_INDEX, using="walden").filter("terms", id=ids)   # trials live on walden only
+    s = s.source(["id", "display_name"]).extra(size=len(ids))
+    return {hit.id: getattr(hit, "display_name", None) for hit in s.execute()}
 
 
 def get_display_names_repositories(ids, connection='default'):
@@ -213,7 +225,8 @@ def get_relationship_display_name(key, entity_type="relationships"):
 # group_by key -> the vocabulary its rows are named from
 # parent_works.relationship is the old name of parent_works.link_type and reads the same field (oxjob #2481)
 LINK_TYPE_GROUP_BYS = {"parent_works.relationship": "link-types", "parent_works.link_type": "link-types",
-                       "pull_notice_works.link_type": "link-types"}  # oxjob #2264
+                       "pull_notice_works.link_type": "link-types",  # oxjob #2264
+                       "clinical_trials.link_type": "link-types"}  # oxjob #3262
 
 
 def get_key_display_name(b, group_by):
@@ -253,6 +266,7 @@ def get_key_display_name(b, group_by):
 
 def get_display_name_mapping(keys, group_by, connection='default'):
     display_name_functions = {
+        "clinical_trials.id": get_display_names_clinical_trials,   # works' trial links (oxjob #3262)
         "host_organization": get_display_names_host_organization,
         "host_organization_lineage": get_display_names_host_organization,
         "domain.id": get_display_names_keywords_licenses_topics,

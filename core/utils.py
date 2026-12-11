@@ -274,12 +274,19 @@ def check_select_field(field, schema_fields):
     )
 
 
+def check_select_fields(only_fields, schema):
+    """Raise the 400 for the first ?select= name `schema` doesn't take: its declared fields, or its select_names when
+    a release gate hides some of them (works, oxjob #3262: a GatedDict, asked only when a select names a hidden one)."""
+    names = getattr(schema, "select_names", None)
+    names = list(schema._declared_fields) if names is None else names
+    for field in only_fields:
+        check_select_field(field, names)
+
+
 def process_only_fields(request, schema):
-    schema_fields = [f for f in schema._declared_fields]
     only_fields = select_fields(request)
     if only_fields:
-        for field in only_fields:
-            check_select_field(field, schema_fields)
+        check_select_fields(only_fields, schema)
         only_fields = [f"results.{field}" for field in only_fields]
         # add back meta and group_by fields
         only_fields.insert(0, "meta")

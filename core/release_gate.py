@@ -13,6 +13,15 @@ path; trials are unlisted until launch, not secret). An admin's answer carries C
 The new /link-types and /contributor-roles values stay out of the walden indexes until launch night (oxjob #3261
 publishes them right after the flip); until then the lists leave them out too, in case they arrive early.
 
+The works side (Launch B) has its own gate, settings.CLINICAL_TRIALS_WORKS_PUBLIC, flipped after the trials themselves
+are public and ES works docs carry the fields. Until then a work's `clinical_trials` and `cited_by_clinical_trial_count`,
+their filters, sorts and group_bys answer as fields that don't exist, whatever ES holds: the works serializer
+(works/schemas.py) dumps only the fields it declares, every works answer goes through it, and it leaves these two out;
+?select=, filter=, sort= and group_by= resolve names from WorksSchema.select_names and works.fields.fields_dict, which
+find them only for a caller this gate lets see them (GatedDict). An admin key sees them by naming one (in select, filter, sort or
+group_by), so a plain works request never asks users-api; once one is named and allowed, the answer carries both
+fields. Before the works flip, /properties and the OQL never list them, for admins too.
+
 The check is lazy: only a request that reaches a trial surface asks whether its key is an admin's (users-api
 /users/me, the key the proxy forwards as a Bearer token), once per request, cached 5 minutes a key. Ordinary traffic
 never calls users-api, a worker starts at most a few lookups a second, and any failure reads as "not an admin",
@@ -126,16 +135,71 @@ def _pause_lookups():
         _down_until = time.time() + _FAILURE_TTL_SECONDS
 
 
-def trials_visible():
-    """May this request see clinical trials? Everyone after launch; before it, admin keys only. Asking marks the
-    answer as one that must not be cached."""
-    if settings.CLINICAL_TRIALS_PUBLIC:
+def _admin_gate(public, memo):
+    """Everyone once `public`; before that, admin keys only, asked once a request and remembered in g.<memo> (which
+    marks the answer as one that must not be cached). Outside a request, never: boot-time catalogs (/properties, the
+    OQL registry) don't list what a gate hides."""
+    if public:
         return True
     if not has_request_context():
-        return False           # boot-time catalogs (/properties, the OQO registry) never list trials before launch
-    if "trials_visible" not in g:
-        g.trials_visible = _is_admin(_request_key())
-    return g.trials_visible
+        return False
+    if memo not in g:
+        setattr(g, memo, _is_admin(_request_key()))
+    return getattr(g, memo)
+
+
+def trials_visible():
+    """May this request see clinical trials? Everyone after launch; before it, admin keys only."""
+    return _admin_gate(settings.CLINICAL_TRIALS_PUBLIC, "trials_visible")
+
+
+# The works side of clinical trials (SCHEMA § 9): result fields hidden until settings.CLINICAL_TRIALS_WORKS_PUBLIC
+WORKS_TRIAL_FIELDS = ("clinical_trials", "cited_by_clinical_trial_count")
+
+
+def works_trials_visible():
+    """May this request see the works side of clinical trials? Asked only when a request names one of its fields."""
+    return _admin_gate(settings.CLINICAL_TRIALS_WORKS_PUBLIC, "works_trials_visible")
+
+
+def works_trials_shown():
+    """Does this works answer carry the works side? Every answer once public; before that, only one whose request named
+    one of its fields and was let see it. Never asks users-api itself."""
+    return settings.CLINICAL_TRIALS_WORKS_PUBLIC or (has_request_context() and g.get("works_trials_visible", False))
+
+
+def works_select_names(declared):
+    """WorksSchema's ?select= names, in declared order: the works side only for a caller this gate lets see it."""
+    hidden = () if settings.CLINICAL_TRIALS_WORKS_PUBLIC else WORKS_TRIAL_FIELDS
+    return GatedDict({n: None for n in declared if n not in hidden}, dict.fromkeys(hidden), works_trials_visible)
+
+
+class GatedDict(dict):
+    """The public entries, plus hidden ones that a lookup by name finds for a caller `visible()` lets see.
+
+    shortcut: only `in`, [] and get() see hidden entries (`key in d.keys()`, len and iteration don't), and the gate
+    is asked only when a hidden key is named, so a lookup of any public key never calls users-api."""
+
+    def __init__(self, public, hidden, visible):
+        super().__init__(public)
+        self.hidden = {k: v for k, v in hidden.items() if k not in public}
+        self._visible = visible
+
+    def _shows(self, key):
+        return key in self.hidden and self._visible()
+
+    def __contains__(self, key):
+        return dict.__contains__(self, key) or self._shows(key)
+
+    def __getitem__(self, key):
+        if dict.__contains__(self, key):
+            return dict.__getitem__(self, key)
+        if self._shows(key):
+            return self.hidden[key]
+        raise KeyError(key)
+
+    def get(self, key, default=None):
+        return self[key] if key in self else default
 
 
 def gate_trial_endpoints():
@@ -168,7 +232,7 @@ def hidden_vocab_member(namespace, value):
 def no_store_when_gated(response):
     """after_request: an answer an admin's key opened is never cached (by the proxy, Cloudflare or a browser). Other
     answers keep the headers they had before trials existed."""
-    if g.get("trials_visible") and not settings.CLINICAL_TRIALS_PUBLIC:
+    if g.get("trials_visible") or g.get("works_trials_visible"):   # set only while their gate is shut
         response.headers["Cache-Control"] = "private, no-store"
     return response
 
