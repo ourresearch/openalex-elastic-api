@@ -166,7 +166,9 @@ def attach_x_query(result, request, index_name):
         from query_translation.url_parser import parse_url_to_oqo
         from query_translation.x_query import build_x_query
 
-        entity_type = index_name.split("-")[0]
+        # shortcut: an index's first word names its entity, which cuts hyphenated ones (link-types reads as
+        # "link"); clinical trials name theirs here (oxjob #3262). A map for every hyphenated entity is the fix.
+        entity_type = {settings.CLINICAL_TRIALS_INDEX: "clinical-trials"}.get(index_name) or index_name.split("-")[0]
         if not entity_type:
             return
         group_by_string = (

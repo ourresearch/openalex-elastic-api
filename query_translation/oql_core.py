@@ -735,7 +735,8 @@ def _is_age_adjusted(sort_by) -> bool:
 # things whose default order isn't most works: awards, newest start year first (oxjob #2168;
 # the engine's list with its tie-breaks is awards.views.DEFAULT_SORT, which
 # execution._resolve_entity reads); locations go by work, which has no words
-_THINGS_DEFAULT_SORT = {"awards": SortBy("start_year", "desc"), "locations": None}
+_THINGS_DEFAULT_SORT = {"awards": SortBy("start_year", "desc"), "locations": None,
+                        "clinical-trials": SortBy("cited_by_count", "desc")}   # oxjob #3262: most cited first
 
 
 def _is_default_order(sort_by, entity: str, has_search: bool) -> bool:
