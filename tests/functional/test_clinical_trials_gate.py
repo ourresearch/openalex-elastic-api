@@ -174,7 +174,22 @@ def test_every_contract_filter_has_a_field():
 
 def test_contract_sorts_are_sortable():
     sortable = {param_of(r["path"]) for r in FIELDS if r.get("sort")}
-    assert {p for p in sortable if p in fields_dict and not fields_dict[p].sortable} == set()
+    assert {p for p in sortable if p not in fields_dict or not fields_dict[p].sortable} == set()
+
+
+def test_contract_group_bys_are_groupable():
+    from core.validate import group_by_rejection
+
+    groupable = {param_of(r["path"]) for r in FIELDS if r.get("group_by")}
+    refused = {p: (group_by_rejection(fields_dict[p]) if p in fields_dict else "no field") for p in groupable}
+    assert {p: why for p, why in refused.items() if why} == {}
+
+
+@pytest.mark.parametrize("param", ["status.id", "registrations.status.id", "last_known_status.id"])
+def test_vocab_filters_take_the_slug(param):
+    field = fields_dict[param]
+    field.value = "completed"
+    assert "https://openalex.org/trial-statuses/completed" in str(field.build_query().to_dict())
 
 
 def test_virtual_filters_exist():

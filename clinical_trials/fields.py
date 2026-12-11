@@ -24,13 +24,11 @@ from core.fields import (
 
 # Closed vocabularies whose ids the index holds as full URLs (https://openalex.org/<segment>/<slug>): the filter takes
 # the slug, the short id or the full URL, as works' study_designs.id does.
+# Every filter whose contract enum holds such URLs (registrations.status.id as well as status.id).
 VOCAB_SEGMENTS = {
-    "study_designs.id": "study-designs",
-    "phases.id": "trial-phases",
-    "status.id": "trial-statuses",
-    "last_known_status.id": "trial-statuses",
-    "interventions.type.id": "intervention-types",
-    "investigators.contributor_roles.id": "contributor-roles",
+    param_of(row["path"]): row["enum"][0].split("/")[-2]
+    for row in FIELDS
+    if row["filter"] and row.get("enum") and str(row["enum"][0]).startswith("https://openalex.org/")
 }
 
 # Fields holding other entities' OpenAlex ids, by the entity they name.
@@ -116,6 +114,10 @@ def _field_for(row):
     path, kind = row["path"], row["type"]
     param = param_of(path)
     common = dict(docstring=_docstring(row), sortable=bool(row["sort"]))
+    if kind in ("integer", "number") and row["group_by"] and not _entity_of(param) and param not in VOCAB_SEGMENTS:
+        field = RangeField(param=param, **common)
+        field.groupable = True   # a year or count the contract groups by (core.validate.group_by_rejection)
+        return field
     if path == "id":
         return TrialIdField(param="id", custom_es_field="id", entity_type="clinical-trials", **common)
     if path == "ids.<registry>":
@@ -149,7 +151,7 @@ def _field_for(row):
 def _contract_fields():
     out = []
     for row in FIELDS:
-        if not row["filter"]:
+        if not (row["filter"] or row["sort"]):   # a sort-only row (display_name) filters exactly too, as on works
             continue
         f = _field_for(row)
         if f is not None:
