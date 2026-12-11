@@ -1,5 +1,5 @@
-"""The clinical-trials vocabularies (oxjob #3262, SCHEMA § 4): /trial-phases, /trial-statuses, /intervention-types,
-and the investigator roles added to /contributor-roles.
+"""The clinical-trials vocabularies (oxjob #3262, SCHEMA § 4): /trial-statuses, /intervention-types, and the
+investigator roles added to /contributor-roles. Phases are numbers 0-4, not a vocabulary (contract v2, SCHEMA § 14).
 
 Their ids are the contract's enums; names, descriptions, standard_terms and dates are in vocabularies.json, copied
 from the schema contract by scripts/sync_clinical_trials_contract.py. Each list is
@@ -23,7 +23,7 @@ VALUES = {vocab: {row["id"].rsplit("/", 1)[-1]: row for row in rows}
           for vocab, rows in _DATA.items() if not vocab.startswith("_")}
 
 # The trials field each vocabulary counts on, and the contract row whose enum lists its ids
-COUNTED_BY = {"trial-phases": "phases.id", "trial-statuses": "status.id", "intervention-types": "interventions.type.id",
+COUNTED_BY = {"trial-statuses": "status.id", "intervention-types": "interventions.type.id",
               "contributor-roles": "investigators.contributor_roles.id"}
 _ENUMS = {param_of(row["path"]): row.get("enum") for row in FIELDS if row.get("enum")}
 
@@ -45,7 +45,7 @@ def display_names(ids):
 
 
 _COUNTS_TTL_SECONDS = 600
-_counts_cache = {}   # vocab -> (counts, expires_at); four keys
+_counts_cache = {}   # vocab -> (counts, expires_at); three keys
 
 
 def _counts(vocab):
@@ -90,7 +90,7 @@ def _one(vocab, id):
     return _record(vocab, slug, _counts(vocab))
 
 
-for _vocab in ("trial-phases", "trial-statuses", "intervention-types"):
+for _vocab in ("trial-statuses", "intervention-types"):
     _name = _vocab.replace("-", "_")
     blueprint.add_url_rule(f"/{_vocab}", f"{_name}_list", lambda v=_vocab: _list(v))
     blueprint.add_url_rule(f"/{_vocab}/<path:id>", f"{_name}_one", lambda id, v=_vocab: _one(v, id))

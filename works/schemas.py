@@ -410,8 +410,7 @@ class PullNoticeWorkSchema(Schema):
 
 class ClinicalTrialLinkSchema(Schema):
     """One of a work's links to a clinical trial (oxjob #3262, SCHEMA § 9): the trial's id (null while OpenAlex doesn't
-    hold the trial), the registry numbers the link rests on, and the link type (results, protocol, registration or
-    citation). No title: trial titles change, and the work would re-stamp each time."""
+    hold the trial), the registry numbers the link rests on, and the link type (results, protocol or citation). No title: trial titles change, and the work would re-stamp each time."""
 
     id = fields.String(dump_default=None)
     registration_numbers = fields.Function(lambda link: list(get_value(link, "registration_numbers", None) or []))

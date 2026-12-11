@@ -17,7 +17,7 @@ NOT_RECOGNIZED = {"message": "OpenAlex ID format not recognized"}
 
 # Each answered {"message": "OpenAlex ID format not recognized"} 404 on api.openalex.org on 2026-12-10
 HIDDEN_PATHS = [
-    "/clinical-trials", "/clinical-trials?filter=phases.id:phase-3", "/clinical-trials/R1",
+    "/clinical-trials", "/clinical-trials?filter=phases:3", "/clinical-trials/R1",
     "/clinical-trials/nct:NCT01131676", "/clinical-trials/NCT01131676", "/clinical-trials/random", "/R1", "/r12345",
     "/https://openalex.org/R12345", "/openalex:R7", "/trial-phases", "/trial-phases/phase-3", "/trial-statuses",
     "/intervention-types/drug", "/autocomplete/clinical-trials?q=empa", "/v2/clinical-trials", "/CLINICAL-TRIALS/R1",
@@ -79,7 +79,7 @@ def test_admin_passes_the_gate_and_is_never_cached(client, hidden):
     with client.application.test_request_context("/clinical-trials/R1", headers={"Authorization": "Bearer admin-key"}):
         assert release_gate.gate_trial_endpoints() is None
     from flask import Response
-    with client.application.test_request_context("/trial-phases", headers={"Authorization": "Bearer admin-key"}):
+    with client.application.test_request_context("/trial-statuses", headers={"Authorization": "Bearer admin-key"}):
         assert release_gate.trials_visible()
         assert release_gate.no_store_when_gated(Response("{}")).headers["Cache-Control"] == "private, no-store"
 
@@ -113,7 +113,7 @@ def test_public_turns_the_gate_off(app_ctx, monkeypatch):
 
 def test_hidden_values_left_out_of_lists_until_launch(monkeypatch):
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
-    assert release_gate.hidden_values_filter("link-types") == [{"id": "!results|protocol|registration"}]
+    assert release_gate.hidden_values_filter("link-types") == [{"id": "!results|protocol"}]
     roles = release_gate.hidden_values_filter("contributor-roles")[0]["id"]
     assert roles.startswith("!principal-investigator|") and "editor" not in roles
 
@@ -188,23 +188,14 @@ def test_contract_group_bys_are_groupable():
     assert {p: why for p, why in refused.items() if why} == {}
 
 
-def test_fields_the_contract_added_later_wait_for_their_own_step():
-    """The copy names the build that fills them, so CLINICAL_TRIALS_FILLED_STEPS serves them once it has run."""
-    from scripts.sync_clinical_trials_contract import LATER_STEPS, root
-
-    held = [r for r in FIELDS if "contract_fills" in r]
-    assert {root(r["path"]) for r in held} == set(LATER_STEPS)
-    assert all(r["fills"] == LATER_STEPS[root(r["path"])] and r["contract_fills"] == "day-one" for r in held)
-
-
 def test_every_contract_search_has_a_field():
     searched = {param_of(r["path"]) for r in FIELDS if r.get("search") and not r["path"].endswith("[]")}
     assert {p for p in searched if f"{p}.search" not in fields_dict} == set()
 
 
 @pytest.mark.parametrize("param", [
-    "investigators.raw_author_name", "investigators.raw_affiliation_strings", "lead_sponsor.raw_institution_name",
-    "collaborators.raw_institution_name", "sites.raw_institution_name"])
+    "investigators.raw_author_name", "investigators.raw_affiliation_strings", "sponsors.raw_institution_name",
+    "sites.raw_institution_name", "secondary_ids"])
 def test_printed_names_are_searched_as_text(param):
     """A person's or an institution's trials, matched or not (SCHEMA § 13): every word, the phrase boosted, as works'
     raw_author_name.search; never a nested query, so it ANDs with a same-entry filter on the root copies."""
@@ -286,12 +277,12 @@ def test_catalog_never_lists_trials_before_launch(app_ctx, hidden):
         assert ENTITY_PROPERTIES.get("clinical-trials") is None
     with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
         assert "clinical-trials" in ENTITY_PROPERTIES
-        assert "phases.id" in ENTITY_PROPERTIES["clinical-trials"]
+        assert "phases" in ENTITY_PROPERTIES["clinical-trials"]
     assert "clinical-trials" not in ENTITY_PROPERTIES      # no request: boot-time catalogs
 
 
 def test_oqo_answers_non_admins_as_an_unknown_entity(client, hidden):
-    body = {"oqo": {"get_rows": "clinical-trials", "filter_rows": [{"column_id": "phases.id", "value": "phase-3",
+    body = {"oqo": {"get_rows": "clinical-trials", "filter_rows": [{"column_id": "phases", "value": 3,
                                                                    "operator": "is"}]}}
     r = client.post("/", json=body)
     assert r.status_code == 400
@@ -412,21 +403,24 @@ def test_a_field_is_served_once_its_step_has_run_on_every_trial(monkeypatch):
         first = dump({"day-one", "build"}, {"id": "https://openalex.org/R1", "display_name": "A trial"})
         assert first["sites"] == [] and first["acronym"] is None and first["ids"] == {}
         assert not {"institutions", "cited_by_count", "awards", "topics"} & set(first)
-        assert "id" not in first["lead_sponsor"] if first["lead_sponsor"] else True
-        later = dump({"day-one", "build", "matching", "links"}, {"id": "https://openalex.org/R1"})
+        # contract v2 (SCHEMA §§ 3, 12): day-one numbers and lists on every record, empty when the trial has none
+        assert (first["phases"], first["masking"], first["secondary_ids"], first["sponsors"]) == ([], None, [], [])
+        assert first["conditions_mesh"] == []
+        assert not {"lead_sponsor", "collaborators", "design_details", "registration_works"} & set(first)
+        assert not {"has_content", "content_urls"} & set(first)       # until content.openalex.org serves them
+        lead = {"institution": {"id": "https://openalex.org/I1", "display_name": "Boehringer Ingelheim",
+                                "type": "company"}, "raw_institution_name": "Boehringer Ingelheim", "is_lead": True,
+                "role": "x"}
+        v2 = dump({"day-one", "build"}, {"id": "https://openalex.org/R1", "phases": [3], "masking": 2,
+                                         "secondary_ids": ["1245.25", "2009-016178-33"], "sponsors": [lead]})
+        assert (v2["phases"], v2["masking"], v2["secondary_ids"]) == ([3], 2, ["1245.25", "2009-016178-33"])
+        assert v2["sponsors"] == [{"institution": {"display_name": "Boehringer Ingelheim", "country_code": None,
+                                                   "type": "company"},
+                                   "raw_institution_name": "Boehringer Ingelheim", "is_lead": True}]
+        later = dump({"day-one", "build", "matching", "links"}, {"id": "https://openalex.org/R1", "sponsors": [lead]})
         assert later["institutions"] == [] and later["awards"] == [] and later["cited_by_count"] is None
+        assert later["sponsors"][0]["institution"]["id"] == "https://openalex.org/I1"     # matched: served now
         assert "topics" not in later
-        # day-one fields the contract added later (SCHEMA § 13) wait for the build that fills them
-        assert not {"secondary_ids", "design_details", "conditions_mesh"} & set(later)
-        added = dump({"day-one", "build", "day-one-additions"}, {
-            "id": "https://openalex.org/R1",
-            "secondary_ids": [{"id": "1245.25", "type": "sponsor-protocol", "domain": None, "extra": "x"}],
-            "design_details": {"allocation": "randomized", "masking": "double"}})
-        assert added["secondary_ids"] == [{"id": "1245.25", "type": "sponsor-protocol", "domain": None}]
-        assert added["design_details"] == {"allocation": "randomized", "intervention_model": None,
-                                           "primary_purpose": None, "masking": "double",
-                                           "observational_model": None, "time_perspective": None}
-        assert added["conditions_mesh"] == []
     finally:
         monkeypatch.undo()
         schemas.__dict__.clear()
@@ -443,7 +437,7 @@ def _parse(text):
 def test_oql_noun_reads_for_admins_only(app_ctx, hidden):
     from query_translation.oql_parser import OQLParseError
 
-    text = "get clinical-trials where phases.id is phase-3, highest enrollment first"
+    text = "get clinical-trials where phases is 3, highest enrollment first"
     with app_ctx("/", headers={"Authorization": "Bearer viewer-key"}):     # first, so a cache it fills can't leak
         for t in (text, "get clinical trials where start_year > 2019"):
             with pytest.raises(OQLParseError) as e:
@@ -453,7 +447,7 @@ def test_oql_noun_reads_for_admins_only(app_ctx, hidden):
         oqo = _parse(text)
         assert oqo.get_rows == "clinical-trials"
         assert [(s.column_id, s.direction) for s in oqo.sort_by] == [("enrollment", "desc")]
-        assert [(f.column_id, f.value) for f in oqo.filter_rows] == [("phases.id", "phase-3")]
+        assert [(f.column_id, f.value) for f in oqo.filter_rows] == [("phases", 3)]
         assert _parse("get clinical trials where start_year > 2019").get_rows == "clinical-trials"
         spaced = _parse("get clinical trials, highest enrollment first")
         assert (spaced.get_rows, [(s.column_id, s.direction) for s in spaced.sort_by]) == (
@@ -535,7 +529,7 @@ def test_text_fields_refuse_group_by(param):
     assert group_by_rejection(fields_dict[param])     # a group_by there reached ES and answered 500
 
 
-TRIAL_OQL = "get clinical-trials where enrollment > 100 and phases.id is phase-3, highest enrollment first"
+TRIAL_OQL = "get clinical-trials where enrollment > 100 and phases is 3, highest enrollment first"
 EDITOR_PATHS = ["/validate?q=", "/parse-context?q=", "/oql-phrases?q=", "/query/orders?q="]
 
 

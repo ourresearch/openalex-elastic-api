@@ -76,7 +76,11 @@ ENTRY_KEY = "entry"
 
 
 def entry_filter(fields_dict, field, params):
-    """The query an entry of the group's list must match, or None when the request filters the list on no other field."""
+    """The query an entry of the group's list must match, or None when the request filters the list on no other field.
+    A field that names its own entries (`entry_query`: the lead sponsor) counts those alone; its filters never join
+    the list's others (clinical_trials.fields), so neither does its group."""
+    if field.entry_query is not None:
+        return field.entry_query
     if not field.nested_path:
         return None
     from core.filter import list_filters   # core.filter imports this package's neighbours
@@ -131,9 +135,14 @@ def create_group_by_buckets(fields_dict, group_by, include_unknown, s, params, s
     size = group_list_size(field, per_page)
     scope = scope_filter(field)
     # within one entry; a cursor's composite agg can't sit under a nested one, and a metric is of the records
-    entry = None if cursor or _has_metric_sort(sort_params) else entry_filter(fields_dict, field, params)
+    over_records = cursor or _has_metric_sort(sort_params)
+    if field.entry_query is not None and over_records:
+        raise APIQueryParamsError(f"group_by={group_by} counts one entry of each record, so it can't page with a "
+                                  "cursor or sort by a metric; drop the cursor or the metric sort")
+    entry = None if over_records else entry_filter(fields_dict, field, params)
     if entry is not None:
-        target = _AggTarget(s.aggs.bucket(scope_bucket_key(group_by), "nested", path=field.nested_path)
+        path = field.nested_path or field.entry_path
+        target = _AggTarget(s.aggs.bucket(scope_bucket_key(group_by), "nested", path=path)
                             .bucket(ENTRY_KEY, "filter", filter=entry))
     elif scoped and scope is not None and not cursor:
         target = _AggTarget(
@@ -371,6 +380,7 @@ def _reject_unsupported_nested_field(field):
         is_boolean_field(field)
         or is_custom_group_by(field)
         or field.param in topic_hierarchy_fields
+        or field.entry_query is not None     # one kind of entry (the lead sponsor): its own nested agg, not nestable
     ):
         raise APIQueryParamsError(
             f"Field '{field.param}' is not supported in a multi-dimensional "

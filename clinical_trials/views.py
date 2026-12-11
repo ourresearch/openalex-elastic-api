@@ -13,15 +13,21 @@ from autocomplete.validate import validate_entity_autocomplete_params
 from clinical_trials.contract import TRIAL_ID, registry_lookup
 from clinical_trials.fields import fields_dict
 from clinical_trials.schemas import ClinicalTrialsSchema, MessageSchema
-from clinical_trials.search import registry_term
+from clinical_trials.search import registry_term, trial_text_query
 from core.filter import filter_records
+from core.rerank import Breaker
 from core.shared_view import shared_view
 from core.utils import map_filter_params, process_only_fields
 from ids.utils import id_location, process_id_only_fields
 
 blueprint = Blueprint("clinical_trials", __name__)
 CONNECTION = "walden"
-MERGE_INDEX = "merge-clinical-trials"    # {id, merge_into_id} per merged-away trial, as merge-awards
+# {id, merge_into_id} per merged-away trial, as merge-awards; also per number a registry itself retired for the trial
+# (ClinicalTrials.gov's nctIdAliases), keyed `<ids key>:<number in capitals>` (`nct:NCT00000123`), SCHEMA § 3.1
+MERGE_INDEX = "merge-clinical-trials"
+# A work that was only a copy of a trial's registry record leaves works for its trial (SCHEMA § 1, as grants left works
+# for awards): one doc per removed work, keyed by its URL, {id: W URL, clinical_trial_id: R URL} (written by oxjob #3317)
+REGISTRY_COPIES_INDEX = "clinical-trials-registry-copies"
 
 # The default order: most cited first, as works; then the newest registered, so the order means something before
 # paper links fill cited_by_count; then id (oxjob #3262). The OQO execution path reads this list.
@@ -52,18 +58,63 @@ def _location(short_id):
     return id_location("clinical_trials.clinical_trials_id_get", short_id)
 
 
-def _redirect_target(full_id):
-    """The surviving trial a merged-away id redirects to (short id), or None."""
-    try:
-        response = Search(index=MERGE_INDEX, using=CONNECTION).filter(
-            Q("ids", values=[full_id]) | Q("term", id=full_id)).execute()   # doc _id or its `id` field
-    except NotFoundError:
-        return None            # no merges yet: the merge index is made with the first one
+def _trial_named(index, keys, target_field):
+    """The trial (short R id) that `index`'s doc for one of `keys` (its _id or its `id` field) names in
+    `target_field`."""
+    response = Search(index=index, using=CONNECTION).filter(
+        Q("ids", values=keys) | Q("terms", id=keys)).params(request_timeout=1).execute()
     for hit in response:
-        target = getattr(hit, "merge_into_id", None)
-        if isinstance(target, str) and re.fullmatch(r"https://openalex\.org/R\d+", target) and target != full_id:
+        target = getattr(hit, target_field, None)
+        if isinstance(target, str) and re.fullmatch(r"https://openalex\.org/R\d+", target) and target not in keys:
             return target.rsplit("/", 1)[-1]
     return None
+
+
+def _redirect_target(*keys):
+    """The trial a merged-away id or a registry's own retired number redirects to (short id), or None."""
+    try:
+        return _trial_named(MERGE_INDEX, list(keys), "merge_into_id")
+    except NotFoundError:
+        return None            # no merges yet: the merge index is made with the first one
+
+
+CANDIDATES = 25
+
+
+def _citing_trials(id, number):
+    """A number of no registration OpenAlex holds, which trials only cite (SCHEMA § 3.1: a claim, not an alias): a
+    404 listing those trials as search candidates, never a redirect; the plain 404 when none cites it."""
+    search = fields_dict["secondary_ids.search"]
+    response = Search(index=settings.CLINICAL_TRIALS_INDEX, using=CONNECTION).filter(
+        trial_text_query(number, search.search_fields)).source(["id", "display_name"]).extra(
+        size=CANDIDATES, track_total_hits=True).execute()
+    if not response:
+        abort(404)
+    count = response.hits.total.value
+    return {"error": "Not Found",
+            "message": f"{id} isn't the number of a registration OpenAlex holds. {count} clinical "
+                       f"{'trial cites' if count == 1 else 'trials cite'} it: candidates, not a match. "
+                       f"https://api.openalex.org/clinical-trials?filter=secondary_ids.search:{number} lists them",
+            "candidates": [{"id": hit.id, "display_name": getattr(hit, "display_name", None)} for hit in response],
+            }, 404
+
+
+# every work-id miss asks: after repeated failures (no index before the first removal, walden slow), skip a minute
+_copies_breaker = Breaker(failures=3, window_s=30, open_s=60)
+
+
+def trial_of_registry_copy(work_short_id):
+    """The trial (short R id) a removed registry-copy work became, or None. Asked only when a work lookup misses, so
+    a failure answers the plain 404."""
+    if not _copies_breaker.allow():
+        return None
+    try:
+        trial = _trial_named(REGISTRY_COPIES_INDEX, [f"https://openalex.org/{work_short_id}"], "clinical_trial_id")
+    except Exception:
+        _copies_breaker.record(False)
+        return None
+    _copies_breaker.record(True)
+    return trial
 
 
 @blueprint.route("/clinical-trials/<path:id>")
@@ -84,7 +135,10 @@ def clinical_trials_id_get(id):
         if len(response) > 1:
             abort(404, description=f"{id} names more than one clinical trial; "
                                    f"/clinical-trials?filter=ids.{key}:{number} lists them")
-        abort(404)
+        target = _redirect_target(f"{key}:{number}", f"{key}:{number.upper()}")
+        if target:
+            return redirect(_location(target))   # the registry's own alias, as a merged trial's id (SCHEMA § 3.1)
+        return _citing_trials(id, number)
 
     m = TRIAL_ID.fullmatch(id.strip())
     if not m:
@@ -102,16 +156,18 @@ def clinical_trials_id_get(id):
     abort(404)
 
 
-AUTOCOMPLETE_SOURCE = ["id", "display_name", "registration_number", "cited_by_count", "lead_sponsor", "phases",
-                       "start_year"]
+AUTOCOMPLETE_SOURCE = ["id", "display_name", "registration_number", "cited_by_count", "sponsors.is_lead",
+                       "sponsors.institution.display_name", "sponsors.raw_institution_name", "phases", "start_year"]
 
 
 def _hint(hit):
-    """The lead sponsor, the phases and the start year (SCHEMA § 10): "Boehringer Ingelheim · Phase 3 · 2010"."""
-    sponsor = getattr(hit, "lead_sponsor", None)
-    parts = [getattr(getattr(sponsor, "institution", None), "display_name", None)
-             or getattr(sponsor, "raw_institution_name", None),
-             "/".join(p.display_name for p in (getattr(hit, "phases", None) or []) if getattr(p, "display_name", None)),
+    """The lead sponsor, the phases and the start year (SCHEMA § 10): "Boehringer Ingelheim · Phase 3 · 2010".
+    Phases are numbers 0-4 (0: ClinicalTrials.gov's Early Phase 1); a combined phase reads "Phase 1/2"."""
+    lead = next((sp for sp in (getattr(hit, "sponsors", None) or []) if getattr(sp, "is_lead", False)), None)
+    phases = [str(p) for p in (getattr(hit, "phases", None) or []) if isinstance(p, int)]
+    parts = [getattr(getattr(lead, "institution", None), "display_name", None)
+             or getattr(lead, "raw_institution_name", None),
+             "Phase " + "/".join(phases) if phases else None,
              getattr(hit, "start_year", None)]
     return " · ".join(str(p) for p in parts if p) or None
 

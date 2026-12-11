@@ -42,13 +42,13 @@ from clinical_trials.vocabularies import VALUES
 logger = logging.getLogger(__name__)
 
 TRIAL_BLUEPRINTS = ("clinical_trials", "trial_vocabularies")
-TRIAL_NAMES = ("clinical-trials", "trial-phases", "trial-statuses", "intervention-types")   # in not-found messages
+TRIAL_NAMES = ("clinical-trials", "trial-statuses", "intervention-types")   # in not-found messages
 NOT_RECOGNIZED = {"message": "OpenAlex ID format not recognized"}   # what these paths answered before trials
 
 # Vocabulary values only clinical trials use (SCHEMA §§ 4-5): lists leave them out until launch, and OQO accepts
 # them as values only from a caller who may see trials. The roles are the trial vocabulary's.
 HIDDEN_VALUES = {
-    "link-types": ("results", "protocol", "registration"),
+    "link-types": ("results", "protocol"),
     "contributor-roles": tuple(VALUES["contributor-roles"]),
 }
 _HIDDEN_LIST_FILTERS = {vocab: [{"id": "!" + "|".join(values)}] for vocab, values in HIDDEN_VALUES.items()}

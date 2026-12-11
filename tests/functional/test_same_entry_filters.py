@@ -56,7 +56,7 @@ def matches(q, doc, entry=None):
     path, rest = field.removesuffix(".lower").split(".", 1)
     rows = [entry] if entry else doc[path]
     held = {str(r.get(rest)) for r in rows}
-    return bool(held & set(value if kind == "terms" else [value]))
+    return bool(held & {str(v) for v in (value if kind == "terms" else [value])})
 
 
 # --- works: the results papers of one trial ------------------------------------------------------------------------
@@ -145,7 +145,7 @@ def test_oql_and_matches_within_one_entry():
 
 def test_oql_trials_investigator_in_a_role():
     q = oql_query("clinical-trials", trial_fields, LeafFilter("investigators.author.id", A),
-                  LeafFilter("investigators.contributor_roles.id", "study-chair"), LeafFilter("phases.id", "phase3"))
+                  LeafFilter("investigators.contributor_roles.id", "study-chair"), LeafFilter("phases", 3))
     assert q["bool"]["must"][1] == nested("investigators", term("investigators.author.id", A),
                                           term("investigators.contributor_roles.id", CHAIR))
     assert "nested" not in str(q["bool"]["must"][0])
@@ -165,8 +165,8 @@ def test_an_oql_or_of_values_on_a_list_is_one_piece_of_it():
 GROUP_KEY = get_bucket_keys("investigators.contributor_roles.id")["default"]
 
 
-def group_aggs(fields_dict, group_by, filters, sort=None, include_unknown=False):
-    params = {"per_page": 200, "cursor": None, "q": None, "sort": sort, "filters": map_filter_params(filters)}
+def group_aggs(fields_dict, group_by, filters, sort=None, include_unknown=False, cursor=None):
+    params = {"per_page": 200, "cursor": cursor, "q": None, "sort": sort, "filters": map_filter_params(filters)}
     return create_group_by_buckets(fields_dict, group_by, include_unknown, Search(), params).to_dict()["aggs"]
 
 
@@ -207,7 +207,7 @@ def test_groups_read_back_as_records():
 
 
 def test_groups_stay_as_before_without_another_field_of_the_list():
-    for filters in (None, "phases.id:phase3", "investigators.contributor_roles.id:study-chair", "sites.country_code:FR"):
+    for filters in (None, "phases:3", "investigators.contributor_roles.id:study-chair", "sites.country_code:FR"):
         aggs = group_aggs(trial_fields, "investigators.contributor_roles.id", filters)
         assert list(aggs) == [GROUP_KEY], filters
     # a metric of the records (a mean of cited_by_count) is not one of the entries: as before

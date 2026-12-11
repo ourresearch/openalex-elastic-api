@@ -275,7 +275,7 @@ NOT_FOUND_NAMES = {
     "types": "Work type", "locations": "Location", "oa-statuses": "OA status",
     "study-designs": "Study design", "source-lists": "Source list", "indexes": "Index",
     "contributor-roles": "Contributor role", "link-types": "Link type", "author-types": "Author type",
-    "clinical-trials": "Clinical trial", "trial-phases": "Trial phase", "trial-statuses": "Trial status",
+    "clinical-trials": "Clinical trial", "trial-statuses": "Trial status",
     "intervention-types": "Intervention type",
 }
 

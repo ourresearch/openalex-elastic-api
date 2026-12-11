@@ -4,10 +4,12 @@ Each contract row the API filters on becomes one Field, its class chosen by the 
 schema change is a re-sync of contract.json. The index (clinical-trials, an alias) maps every filtered string as
 keyword + a `lower` subfield and lists of objects as nested with include_in_root, so each param reads the field of
 the same dotted name, as SCHEMA § 10 writes them. Hand-written here: the works-style aliases, the date bounds, the
-derived yes/no filters and the searches over several fields (SCHEMA § 10); every other searched row gets its own
-`<param>.search`.
+derived yes/no filters, the lead sponsor's filters and the searches over several fields (SCHEMA § 10); every other
+searched row gets its own `<param>.search`.
 """
 import re
+
+from elasticsearch_dsl import Q
 
 from awards.fields import AwardOrcidField
 from clinical_trials.contract import FIELDS, INDEX_LABEL, NESTED_LISTS, REGISTRY_KEYS, param_of
@@ -35,7 +37,7 @@ VOCAB_SEGMENTS = {
 }
 
 # Fields holding other entities' OpenAlex ids, by the entity they name.
-WORK_LISTS = ("results_works", "protocol_works", "registration_works", "referenced_works")
+WORK_LISTS = ("results_works", "protocol_works", "referenced_works")
 ENTITY_ID_TYPES = {"investigators.author.id": "authors", "primary_topic.id": "topics", "topics.id": "topics",
                    "funders.id": "funders", "awards.id": "awards", **{p: "works" for p in WORK_LISTS}}
 
@@ -83,7 +85,8 @@ def _field_for(row):
     path, kind = row["path"], row["type"]
     param = param_of(path)
     common = dict(docstring=_docstring(row), sortable=bool(row["sort"]))
-    if kind in ("integer", "number") and row["group_by"] and not _entity_of(param) and param not in VOCAB_SEGMENTS:
+    numeric = kind in ("integer", "number", "list<integer>")   # phases: numbers 0-4, masking: 0-4 (SCHEMA § 3.2)
+    if numeric and row["group_by"] and not _entity_of(param) and param not in VOCAB_SEGMENTS:
         field = RangeField(param=param, **common)
         field.groupable = True   # a year or count the contract groups by (core.validate.group_by_rejection)
         return field
@@ -96,7 +99,7 @@ def _field_for(row):
     entity = _entity_of(param)
     if entity:
         return OpenAlexIDField(param=param, entity_type=entity, **common)
-    if kind in ("integer", "number"):
+    if numeric:
         return RangeField(param=param, **common)
     if kind == "boolean":
         return BooleanField(param=param, **common)
@@ -171,8 +174,8 @@ _SEARCH_DOCS = {
     "alternate_titles": "The trial's titles in its other registrations",
     "investigators.raw_author_name": "Investigators' names as the registry prints them, matched to an author or not",
     "investigators.raw_affiliation_strings": "Investigators' affiliations as the registry prints them",
-    "lead_sponsor.raw_institution_name": "The lead sponsor's name as the registry prints it, matched or not",
-    "collaborators.raw_institution_name": "Collaborators' names as the registry prints them, matched or not",
+    "sponsors.raw_institution_name": "Sponsors' names as the registry prints them, matched or not",
+    "secondary_ids": "The trial's other identifiers as the registry prints them (sponsor protocol and grant numbers)",
     "sites.raw_institution_name": "Sites' names as the registry prints them, matched or not",
     **{f"{kind}_outcomes": f"The trial's {kind} outcome measures" for kind in ("primary", "secondary", "other")},
 }
@@ -217,7 +220,53 @@ _ALIASES = [
                  docstring="Whether results were posted to a registry"),
 ]
 
+# The lead sponsor (SCHEMA § 10): `lead_sponsor.id` and `lead_sponsor.type` read the sponsors entry with is_lead, as
+# works have no first-author field. sponsors is nested, so the lead and the value match in one entry; a trial has one
+# lead, so these never join other sponsors.* filters in a same-entry query (sponsors.* means any sponsor).
+LEAD_SPONSOR = Q("term", **{"sponsors.is_lead": True})
+
+
+class _LeadSponsorField:
+    entry_path = "sponsors"        # a group counts the lead entry alone (core.group_by.buckets.entry_filter)
+    entry_query = LEAD_SPONSOR
+
+    def _on_lead(self, q):
+        return Q("nested", path=self.entry_path, query=Q("bool", filter=[self.entry_query, q]))
+
+    def build_query(self):
+        """A NOT is of the lead's value (`!company`: not industry-led, a trial with no lead sponsor too), as OQL's
+        "is not" reads; `null` is a lead with no value, or no lead."""
+        value = self.value.strip()
+        if value in ("null", "!null"):
+            has_one = self._on_lead(Q("exists", field=self.alias))
+            return ~has_one if value == "null" else has_one
+        if value.startswith("!"):
+            self.value = value[1:]
+            return ~self._on_lead(super().build_query())
+        return self._on_lead(super().build_query())
+
+    def build_terms_query(self, values):
+        return self._on_lead(super().build_terms_query(values))
+
+
+class LeadSponsorIdField(_LeadSponsorField, OpenAlexIDField):
+    pass
+
+
+class LeadSponsorTypeField(_LeadSponsorField, TrialTermField):
+    pass
+
+
+_LEAD_SPONSOR_FIELDS = [
+    LeadSponsorIdField(param="lead_sponsor.id", alias="sponsors.institution.id", entity_type="institutions",
+                       sortable=False, docstring="The OpenAlex ID of the trial's lead sponsor"),
+    LeadSponsorTypeField(param="lead_sponsor.type", alias="sponsors.institution.type", entity_type="institution-types",
+                         sortable=False,
+                         docstring="The lead sponsor's institution type (company: industry-led trials)"),
+]
+
 fields = _contract_fields() + _date_bounds() + _SEARCHES + _ALIASES
 mark_nested_lists(fields, NESTED_LISTS)   # investigators.author.id with .contributor_roles.id: one investigator
+fields += _LEAD_SPONSOR_FIELDS
 fields_dict = {f.param: f for f in fields}
 

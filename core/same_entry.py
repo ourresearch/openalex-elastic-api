@@ -17,9 +17,10 @@ from core.fields import BooleanField
 
 def mark_nested_lists(fields, lists):
     """Set `nested_path` on each filter that reads a field of one of `lists` (the index's nested lists): not a search
-    (it scores) and not a yes/no about the list as a whole (has_clinical_trials)."""
+    (it scores) and not a yes/no about the list as a whole (has_clinical_trials); an entry's own yes/no
+    (sponsors.is_lead) is one of its fields."""
     for f in fields:
-        if "search" in f.param or isinstance(f, BooleanField):
+        if "search" in f.param or (isinstance(f, BooleanField) and (f.exists or f.true_when_in)):
             continue
         top = entry_key(f).split(".")[0]
         if top in lists:

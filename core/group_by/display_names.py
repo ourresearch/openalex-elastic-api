@@ -173,7 +173,7 @@ def get_display_names_contributor_roles(ids, connection='default'):
 
 
 def get_display_names_trial_vocabularies(ids, connection='default'):
-    """Trial-phase, trial-status, intervention-type and investigator-role ids (oxjob #3262), named from
+    """Trial-status, intervention-type and investigator-role ids (oxjob #3262), named from
     clinical_trials/vocabularies.json; other contributor roles from config/contributor-roles.yaml."""
     from clinical_trials.vocabularies import display_names
     from core.release_gate import trials_visible
@@ -278,7 +278,6 @@ def get_display_name_mapping(keys, group_by, connection='default'):
         "sustainable_development_goals.id": get_display_names_sdgs,
         "study_designs.id": get_display_names_study_designs,
         # the clinical-trials vocabularies (oxjob #3262); contributor roles: the trial roles, then the rest
-        "phases.id": get_display_names_trial_vocabularies,
         "status.id": get_display_names_trial_vocabularies,
         "interventions.type.id": get_display_names_trial_vocabularies,
         "contributor_roles.id": get_display_names_trial_vocabularies,

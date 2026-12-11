@@ -21,24 +21,6 @@ DEFAULT_SOURCE = os.path.expanduser(
     os.environ.get("TRIALS_CONTRACT", "~/ox/oxjobs/working/clinical-trials-schema/contract/fields.json"))
 KEEP_FIELD_KEYS = ("path", "type", "nullable", "class", "filter", "sort", "group_by", "search", "fills", "twin", "note", "nested", "enum", "list_view_cap")
 
-# Fields the contract added after their step had run over every trial: the API serves them once the build that fills
-# them has (settings.CLINICAL_TRIALS_FILLED_STEPS lists this step; SCHEMA § 3.11, § 13; oxjob #3262).
-LATER_STEPS = dict.fromkeys(("secondary_ids", "design_details", "conditions_mesh"), "day-one-additions")
-
-
-def root(path):
-    """A contract path's top-level field: `secondary_ids[].id` -> `secondary_ids`."""
-    return re.split(r"[.\[]", path, maxsplit=1)[0]
-
-
-def _later_step(row):
-    """The row as the API reads it: a field under LATER_STEPS waits for that step (the contract's own is kept)."""
-    step = LATER_STEPS.get(root(row["path"]))
-    if step and row["fills"] != step:
-        row = {**row, "fills": step, "contract_fills": row["fills"]}
-    return row
-
-
 def registry_keys(fields):
     """The `ids.<registry>` keys, read from that row's note ("keys: nct, eudract, ..."), unless the contract lists them."""
     for f in fields:
@@ -58,11 +40,10 @@ def registry_keys(fields):
 
 def build(source):
     doc = json.load(open(source))
-    fields = [_later_step({k: f.get(k) for k in KEEP_FIELD_KEYS}) for f in doc["fields"]]
+    fields = [{k: f.get(k) for k in KEEP_FIELD_KEYS} for f in doc["fields"]]
     return {
         "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py "
-                 "(oxjob #3262); fields under the script's LATER_STEPS wait for their own build step (`contract_fills` "
-                 "keeps the contract's). Edit upstream, then re-run the script.",
+                 "(oxjob #3262). Edit upstream, then re-run the script.",
         "generated": doc.get("generated"),
         "registry_keys": registry_keys(doc["fields"]),
         "contract_version": doc.get("contract_version"),

@@ -328,6 +328,10 @@ class Field(ABC):
     sort_missing = None
     # The nested list this filter reads a field of (core.same_entry): set where the index maps the list nested
     nested_path = None
+    # A filter on one kind of entry of a nested list (trials' lead_sponsor.*: the sponsors entry with is_lead): the
+    # list, and the query its entries must match; a group on it counts those entries alone (core.group_by.buckets)
+    entry_path = None
+    entry_query = None
 
     def __init__(
         self,

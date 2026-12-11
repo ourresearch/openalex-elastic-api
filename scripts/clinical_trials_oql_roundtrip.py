@@ -4,7 +4,7 @@ For each filter in the schema contract it takes a value from a rich trial (EMPA-
 it plain, negated, in an OR and as a range; it also tries every contract sort (both directions) and group_by. Each
 /clinical-trials answer's meta.x_query.oql goes back as /?oql=, which must give the same count, first ids and groups;
 the OQL path's own echo must read back to itself. Runs in-process against the walden cluster as an admin (trials are
-hidden until launch).
+hidden until launch). TRIALS_INDEX=<index> runs it on another index (a scratch one before an index lands).
 
     PYTHONPATH=. venv/bin/python scripts/clinical_trials_oql_roundtrip.py
 """
@@ -14,6 +14,10 @@ import urllib.parse
 
 # scripts/ids.py would shadow the ids package: import from the repo root, as the app does
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
+
+import settings  # noqa: E402
+
+settings.CLINICAL_TRIALS_INDEX = os.environ.get("TRIALS_INDEX") or settings.CLINICAL_TRIALS_INDEX
 
 from app import create_app  # noqa: E402
 from clinical_trials.contract import FIELDS, param_of  # noqa: E402
@@ -111,9 +115,9 @@ for row in FIELDS:
             skipped[param] = "no field (a list row whose items share the list's param, or a later step)"
         continue
     if row.get("sort"):
-        urls += [f"filter=phases.id:phase-3&sort={param}:desc", f"filter=phases.id:phase-3&sort={param}"]
+        urls += [f"filter=phases:3&sort={param}:desc", f"filter=phases:3&sort={param}"]
     if row.get("group_by"):
-        urls.append(f"filter=phases.id:phase-3&group_by={param}")
+        urls.append(f"filter=phases:3&group_by={param}")
     v = value_for(row) if row["filter"] and not param.endswith(".search") else None
     if v is None and row["filter"] and not param.endswith(".search"):
         v = stand_in(param)        # a field whose step hasn't run: a well-formed value still reads back
@@ -133,11 +137,15 @@ for row in FIELDS:
         if other:
             urls.append(f"filter={param}:{urllib.parse.quote(v)}|{urllib.parse.quote(other)}")
 urls += ["search=empagliflozin", "filter=text.search:covid", "filter=start_year:>2019", "filter=has_doi:true",
-         "filter=phases.id:phase-3,countries:fr", "filter=status.id:!completed"]
+         "filter=phases:3,countries:fr", "filter=status.id:!completed",
+         # the lead sponsor (SCHEMA § 10): virtual, so no contract row
+         "filter=lead_sponsor.type:company", "filter=lead_sponsor.type:!company", "filter=lead_sponsor.id:I1330995197",
+         "filter=lead_sponsor.type:company|government", "group_by=lead_sponsor.type", "group_by=lead_sponsor.id",
+         "filter=phases:3&group_by=lead_sponsor.type"]
 # every named search (SCHEMA § 10), and one beside a same-entry pair
 SEARCH_WORDS = {"registration_number.search": "NCT01131676", "acronym.search": "catt",
                 "investigators.raw_author_name.search": "zinman", "investigators.raw_affiliation_strings.search": "cleveland",
-                "lead_sponsor.raw_institution_name.search": "boehringer", "collaborators.raw_institution_name.search": "lilly",
+                "sponsors.raw_institution_name.search": "boehringer", "secondary_ids.search": "1245.25",
                 "sites.raw_institution_name.search": '"investigational site"'}
 urls += [f"filter={p}:{urllib.parse.quote(SEARCH_WORDS.get(p, 'empagliflozin'))}" for p in fields_dict
          if p.endswith(".search") and p not in ("text.search", "default.search")]
