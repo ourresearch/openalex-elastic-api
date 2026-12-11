@@ -10,6 +10,8 @@ from elasticsearch_dsl import Search
 from clinical_trials.fields import fields_dict as trial_fields
 from core import release_gate
 from core.filter import filter_records
+from core.group_by.buckets import ENTRY_KEY, create_group_by_buckets, scope_bucket_key
+from core.group_by.utils import get_bucket_keys
 from core.utils import map_filter_params
 from query_translation.oqo import OQO, BranchFilter, LeafFilter
 from query_translation.oqo_to_es import oqo_to_q
@@ -156,3 +158,73 @@ def test_an_oql_or_of_values_on_a_list_is_one_piece_of_it():
     q = oql_query("clinical-trials", trial_fields, either, LeafFilter("investigators.author.id", A))
     assert q["nested"]["path"] == "investigators"
     assert len(q["nested"]["query"]["bool"]["filter"]) == 2 and "should" in str(q["nested"]["query"]["bool"]["filter"][0])
+
+
+# --- group_by: a group on a list the request filters counts the entries the filters match ---------------------------
+
+GROUP_KEY = get_bucket_keys("investigators.contributor_roles.id")["default"]
+
+
+def group_aggs(fields_dict, group_by, filters, sort=None, include_unknown=False):
+    params = {"per_page": 200, "cursor": None, "q": None, "sort": sort, "filters": map_filter_params(filters)}
+    return create_group_by_buckets(fields_dict, group_by, include_unknown, Search(), params).to_dict()["aggs"]
+
+
+def role_groups(aggs, docs):
+    """The group_by this aggregation answers on `docs`, as Elasticsearch does: {role: trials}."""
+    within = aggs[scope_bucket_key("investigators.contributor_roles.id")]
+    entry_q = within["aggs"][ENTRY_KEY]["filter"]
+    counts = {}
+    for doc in docs:
+        roles = {e["contributor_roles.id"] for e in doc["investigators"] if matches(entry_q, doc, e)}
+        for role in roles:
+            counts[role] = counts.get(role, 0) + 1
+    return counts
+
+
+def test_a_group_counts_only_the_entries_the_filters_match():
+    aggs = group_aggs(trial_fields, "investigators.contributor_roles.id", "investigators.author.id:A5060633277")
+    within = aggs[scope_bucket_key("investigators.contributor_roles.id")]
+    assert within["nested"] == {"path": "investigators"}
+    assert within["aggs"][ENTRY_KEY]["filter"] == {"bool": {"filter": [term("investigators.author.id", A)]}}
+    terms = within["aggs"][ENTRY_KEY]["aggs"][GROUP_KEY]
+    assert terms["aggs"] == {"inner": {"reverse_nested": {}}}   # trials, not investigators
+    assert terms["terms"]["order"] == [{"inner": "desc"}, {"_key": "asc"}]
+    # live 11 Dec: "study-chair 15" before, while clicking it gave 0 trials; now no study-chair group
+    assert role_groups(aggs, [PI_NOT_CHAIR] * 15) == {PI: 15}
+
+
+def test_groups_read_back_as_records():
+    from elasticsearch_dsl.response import Response
+    from core.group_by.results import get_default_group_by_results
+    s = Search()
+    key = scope_bucket_key("investigators.contributor_roles.id")
+    raw = {"hits": {"total": {"value": 20, "relation": "eq"}, "hits": []}, "took": 1, "aggregations": {key: {
+        "doc_count": 31, ENTRY_KEY: {"doc_count": 25, GROUP_KEY: {"buckets": [
+            {"key": PI, "doc_count": 25, "inner": {"doc_count": 20}}]}}}}}
+    got = get_default_group_by_results("investigators.contributor_roles.id", Response(s, raw), "clinical-trials")
+    assert [(g["key"], g["count"] if "count" in g else g["doc_count"]) for g in got] == [(PI, 20)]
+
+
+def test_groups_stay_as_before_without_another_field_of_the_list():
+    for filters in (None, "phases.id:phase3", "investigators.contributor_roles.id:study-chair", "sites.country_code:FR"):
+        aggs = group_aggs(trial_fields, "investigators.contributor_roles.id", filters)
+        assert list(aggs) == [GROUP_KEY], filters
+    # a metric of the records (a mean of cited_by_count) is not one of the entries: as before
+    aggs = group_aggs(trial_fields, "investigators.contributor_roles.id", "investigators.countries:FR",
+                      sort={"cited_by_count.mean": "desc"})
+    assert list(aggs) == [GROUP_KEY]
+
+
+def test_key_sorts_and_unknown_keep_their_shape_within_entries():
+    aggs = group_aggs(trial_fields, "investigators.contributor_roles.id", "investigators.countries:FR",
+                      sort={"key": "asc"}, include_unknown=True)
+    terms = aggs[scope_bucket_key("investigators.contributor_roles.id")]["aggs"][ENTRY_KEY]["aggs"][
+        GROUP_KEY]
+    assert terms["terms"]["order"] == {"_key": "asc"} and "missing" in terms["terms"]
+
+
+def test_works_clinical_trials_link_types_within_one_trial():
+    aggs = group_aggs(work_fields, "clinical_trials.link_type", "clinical_trials.id:R1000112421")
+    within = aggs[scope_bucket_key("clinical_trials.link_type")]
+    assert within["nested"] == {"path": "clinical_trials"}

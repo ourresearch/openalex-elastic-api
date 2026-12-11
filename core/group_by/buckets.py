@@ -8,6 +8,7 @@ from core.group_by.utils import (get_bucket_keys, group_page_size, is_boolean_fi
                                  is_custom_group_by)
 from core.validate import validate_group_by
 from core.preference import clean_preference
+from core.same_entry import entry_key
 from core.utils import get_field, is_field_class
 
 
@@ -67,6 +68,32 @@ class _AggTarget:
         self.aggs = parent_agg
 
 
+# A group on a field of a nested list (trials' investigators, works' clinical_trials) whose request also filters that
+# list on another field counts only the entries those filters match, as clicking the group filters within one entry
+# (core.same_entry, oxjob #3262): nested -> filter (ENTRY_KEY) -> terms -> reverse_nested `inner`, whose doc_count
+# get_result reads (records, not entries).
+ENTRY_KEY = "entry"
+
+
+def entry_filter(fields_dict, field, params):
+    """The query an entry of the group's list must match, or None when the request filters the list on no other field."""
+    if not field.nested_path:
+        return None
+    from core.filter import list_filters   # core.filter imports this package's neighbours
+    found = list_filters(fields_dict, params.get("filters"), field.nested_path)
+    if not {key for key, _ in found} - {entry_key(field)}:
+        return None
+    return Q("bool", filter=[q for _, q in found])
+
+
+def _count_records(terms):
+    """Count each group's records, not its entries, and order by that count (a count sort's direction kept)."""
+    terms.bucket("inner", "reverse_nested")
+    order = terms._params.get("order") or {"_count": "desc"}
+    if "_count" in order:
+        terms.order = [{"inner": order["_count"]}, {"_key": "asc"}]
+
+
 def scope_bucket_key(group_by):
     """The `filter` aggregation that holds a scoped group's terms aggregation."""
     return get_bucket_keys(group_by)["default"] + "__scope"
@@ -103,7 +130,12 @@ def create_group_by_buckets(fields_dict, group_by, include_unknown, s, params, s
 
     size = group_list_size(field, per_page)
     scope = scope_filter(field)
-    if scoped and scope is not None and not cursor:
+    # within one entry; a cursor's composite agg can't sit under a nested one, and a metric is of the records
+    entry = None if cursor or _has_metric_sort(sort_params) else entry_filter(fields_dict, field, params)
+    if entry is not None:
+        target = _AggTarget(s.aggs.bucket(scope_bucket_key(group_by), "nested", path=field.nested_path)
+                            .bucket(ENTRY_KEY, "filter", filter=entry))
+    elif scoped and scope is not None and not cursor:
         target = _AggTarget(
             s.aggs.bucket(scope_bucket_key(group_by), "filter", filter=scope))
     else:
@@ -140,8 +172,14 @@ def create_group_by_buckets(fields_dict, group_by, include_unknown, s, params, s
             target,
             shard_size,
         )
+    if entry is not None:
+        _count_records(target.aggs[bucket_keys["default"]])
 
     return s
+
+
+def _has_metric_sort(sort_params):
+    return any(parse_metric_sort_key(key)[1] for key in sort_params or {})
 
 
 def create_sorted_group_by_buckets(
@@ -469,8 +507,10 @@ def get_default_buckets(group_by, response):
     bucket_keys = get_bucket_keys(group_by)
     aggregations = response.aggregations
     scope_key = scope_bucket_key(group_by)
-    if scope_key in aggregations:  # a scoped group of `group_bys` (create_group_by_buckets)
+    if scope_key in aggregations:  # a scoped group of `group_bys`, or one within list entries (create_group_by_buckets)
         aggregations = aggregations[scope_key]
+        if ENTRY_KEY in aggregations:
+            aggregations = aggregations[ENTRY_KEY]
     buckets = aggregations[bucket_keys["default"]].buckets
     buckets = transform_paginated_buckets(buckets)
     return buckets

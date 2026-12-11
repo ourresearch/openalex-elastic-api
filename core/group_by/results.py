@@ -410,12 +410,11 @@ def add_zero_values(results, include_unknown, index_name, field, params, connect
 
 def calculate_group_by_count(params, response):
     group_by, _ = parse_group_by(params["group_by"])
-    bucket_keys = get_bucket_keys(group_by)
     # before the "version" test below: has_oa_submitted_version is a yes/no column
     if is_boolean_group_by_response(response, group_by):
         return len(get_boolean_group_by_results(response, group_by))
     try:
-        return len(response.aggregations[bucket_keys["default"]].buckets)
+        return len(get_default_buckets(group_by, response))   # a scoped or within-entry group sits one level down
     except KeyError:
         # no aggregation: a custom group_by (continent, version, best_open_version) builds
         # its groups with searches of its own, so format_response counts the groups it

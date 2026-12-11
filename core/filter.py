@@ -58,6 +58,21 @@ def filter_records(fields_dict, filter_params, s, sample=None):
     return s
 
 
+def list_filters(fields_dict, filter_params, path):
+    """(entry_key, query) of each of the request's filters on a field of nested list `path` (core.same_entry): what a
+    group on that list counts within (core.group_by.buckets.entry_filter)."""
+    found = []
+    for f in filter_params or ():
+        for key, value in f.items():
+            if key in (HIDDEN_PIECES_KEY, HIDDEN_PULLED_KEY, "include_xpac", "include-xpac") \
+                    or _value_has_collection_ref(value):
+                continue
+            field = get_field(fields_dict, key)
+            if field.nested_path == path:
+                found += [(entry_key(field), q) for q in _apply_value(field, fields_dict, _Queries(), value, None)]
+    return found
+
+
 class _Queries(list):
     """Stands in for the Search while one list filter's queries are built (a list filter never scores)."""
 
