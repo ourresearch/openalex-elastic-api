@@ -188,6 +188,56 @@ def test_contract_group_bys_are_groupable():
     assert {p: why for p, why in refused.items() if why} == {}
 
 
+def test_fields_the_contract_added_later_wait_for_their_own_step():
+    """The copy names the build that fills them, so CLINICAL_TRIALS_FILLED_STEPS serves them once it has run."""
+    from scripts.sync_clinical_trials_contract import LATER_STEPS, root
+
+    held = [r for r in FIELDS if "contract_fills" in r]
+    assert {root(r["path"]) for r in held} == set(LATER_STEPS)
+    assert all(r["fills"] == LATER_STEPS[root(r["path"])] and r["contract_fills"] == "day-one" for r in held)
+
+
+def test_every_contract_search_has_a_field():
+    searched = {param_of(r["path"]) for r in FIELDS if r.get("search") and not r["path"].endswith("[]")}
+    assert {p for p in searched if f"{p}.search" not in fields_dict} == set()
+
+
+@pytest.mark.parametrize("param", [
+    "investigators.raw_author_name", "investigators.raw_affiliation_strings", "lead_sponsor.raw_institution_name",
+    "collaborators.raw_institution_name", "sites.raw_institution_name"])
+def test_printed_names_are_searched_as_text(param):
+    """A person's or an institution's trials, matched or not (SCHEMA § 13): every word, the phrase boosted, as works'
+    raw_author_name.search; never a nested query, so it ANDs with a same-entry filter on the root copies."""
+    field = fields_dict[f"{param}.search"]
+    field.value = "cleveland clinic"
+    from tests.unit.test_alias_dois_2957 import _clauses
+
+    q = list(_clauses(field.build_query().to_dict()))
+    assert {"match": {param: {"query": "cleveland clinic", "operator": "and"}}} in q
+    assert {"match_phrase": {param: {"query": "cleveland clinic", "boost": 2}}} in q
+    assert getattr(field, "nested_path", None) is None
+
+
+@pytest.mark.parametrize("index,ranked", [("clinical-trials", True), ("works-v33", False)])
+def test_a_trial_search_filter_ranks_by_relevance(index, ranked):
+    """As its OQL echo does (any `.search` leaf), so the URL and the echo answer in the same order."""
+    from elasticsearch_dsl import Search
+
+    from core.shared_view import apply_sorting
+
+    params = {"filters": [{"investigators.raw_author_name.search": "zinman"}], "search": None, "sort": None,
+              "cursor": None, "sample": None, "group_by": None}
+    s = apply_sorting(params, fields_dict, ["-cited_by_count", "id"], index, Search())
+    assert (s.to_dict().get("sort", [None])[0] == "_score") is ranked
+
+
+def test_an_outcome_list_search_reads_its_measures():
+    field = fields_dict["primary_outcomes.search"]
+    field.value = "mortality"
+    q = str(field.build_query().to_dict())
+    assert "primary_outcomes.measure" in q and "time_frame" not in q and "secondary_outcomes" not in q
+
+
 @pytest.mark.parametrize("param", ["status.id", "registrations.status.id", "last_known_status.id"])
 def test_vocab_filters_take_the_slug(param):
     field = fields_dict[param]
@@ -366,6 +416,17 @@ def test_a_field_is_served_once_its_step_has_run_on_every_trial(monkeypatch):
         later = dump({"day-one", "build", "matching", "links"}, {"id": "https://openalex.org/R1"})
         assert later["institutions"] == [] and later["awards"] == [] and later["cited_by_count"] is None
         assert "topics" not in later
+        # day-one fields the contract added later (SCHEMA § 13) wait for the build that fills them
+        assert not {"secondary_ids", "design_details", "conditions_mesh"} & set(later)
+        added = dump({"day-one", "build", "day-one-additions"}, {
+            "id": "https://openalex.org/R1",
+            "secondary_ids": [{"id": "1245.25", "type": "sponsor-protocol", "domain": None, "extra": "x"}],
+            "design_details": {"allocation": "randomized", "masking": "double"}})
+        assert added["secondary_ids"] == [{"id": "1245.25", "type": "sponsor-protocol", "domain": None}]
+        assert added["design_details"] == {"allocation": "randomized", "intervention_model": None,
+                                           "primary_purpose": None, "masking": "double",
+                                           "observational_model": None, "time_perspective": None}
+        assert added["conditions_mesh"] == []
     finally:
         monkeypatch.undo()
         schemas.__dict__.clear()
@@ -425,6 +486,26 @@ def test_every_trial_sort_reads_back(app_ctx, hidden, direction):
         assert wrong == {}
 
 
+def test_every_trial_search_reads_back(app_ctx, hidden):
+    """Each named search's echo (`investigators raw author name has (…)`) parses to the same search, including the two
+    whose word also names an exact filter: `acronym has (catt)`, `registration number has (…)` (SCHEMA § 10)."""
+    from query_translation.oql_core import render_core
+    from query_translation.url_parser import parse_url_to_oqo
+
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        wrong = {}
+        for p in sorted(p for p in fields_dict if p.endswith(".search") and p != "default.search"):
+            oqo = parse_url_to_oqo("clinical-trials", filter_string=f"{p}:catt")
+            text = render_core(oqo)
+            back = _parse(text)
+            if back.to_dict()["filter_rows"] != oqo.to_dict()["filter_rows"] or render_core(back) != text:
+                wrong[p] = text
+        assert wrong == {}
+        assert "where registration number has NCT01131676" in render_core(
+            parse_url_to_oqo("clinical-trials", filter_string="registration_number.search:NCT01131676"))
+        assert [f.column_id for f in _parse("get clinical-trials where acronym is (CATT)").filter_rows] == ["acronym"]
+
+
 @pytest.mark.parametrize("text,sort", [("get awards, highest amount first", ("amount", "desc")),
                                        ("get keywords, lowest works count first", ("works_count", "asc"))])
 def test_any_list_reads_its_order(app_ctx, text, sort):
@@ -446,7 +527,8 @@ def test_a_timestamp_reads_as_a_date(app_ctx, hidden):
 
 
 @pytest.mark.parametrize("param", ["registration_number", "acronym", "display_name", "text.search",
-                                   "conditions.search"])
+                                   "conditions.search", "investigators.raw_author_name.search",
+                                   "sites.raw_institution_name.search"])
 def test_text_fields_refuse_group_by(param):
     from core.validate import group_by_rejection
 

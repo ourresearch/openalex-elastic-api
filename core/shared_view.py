@@ -652,7 +652,11 @@ def apply_filters(params, fields_dict, s):
 
 
 def apply_sorting(params, fields_dict, default_sort, index_name, s):
-    is_search_query = check_is_search_query(params["filters"], params["search"])
+    is_search_query = check_is_search_query(params["filters"], params["search"]) or (
+        # every clinical-trials `*.search` filter ranks by relevance, as its OQL does (any `.search` leaf,
+        # query_translation.validator._has_search_clause), so the echo answers alike (oxjob #3262)
+        index_name.startswith("clinical-trials")
+        and any(k.endswith(".search") and v != "" for f in params["filters"] or [] for k, v in f.items()))
 
     # do not allow sorting by relevance score without search query
     if not is_search_query and params["sort"] and "relevance_score" in params["sort"]:

@@ -134,6 +134,15 @@ for row in FIELDS:
             urls.append(f"filter={param}:{urllib.parse.quote(v)}|{urllib.parse.quote(other)}")
 urls += ["search=empagliflozin", "filter=text.search:covid", "filter=start_year:>2019", "filter=has_doi:true",
          "filter=phases.id:phase-3,countries:fr", "filter=status.id:!completed"]
+# every named search (SCHEMA § 10), and one beside a same-entry pair
+SEARCH_WORDS = {"registration_number.search": "NCT01131676", "acronym.search": "catt",
+                "investigators.raw_author_name.search": "zinman", "investigators.raw_affiliation_strings.search": "cleveland",
+                "lead_sponsor.raw_institution_name.search": "boehringer", "collaborators.raw_institution_name.search": "lilly",
+                "sites.raw_institution_name.search": '"investigational site"'}
+urls += [f"filter={p}:{urllib.parse.quote(SEARCH_WORDS.get(p, 'empagliflozin'))}" for p in fields_dict
+         if p.endswith(".search") and p not in ("text.search", "default.search")]
+urls += ["filter=investigators.raw_author_name.search:smith,investigators.contributor_roles.id:principal-investigator",
+         "filter=acronym.search:!catt"]
 for q in urls:
     a = client.get(f"/clinical-trials?{q}&per_page=5", headers=H).get_json()
     oql = echo_of(a)

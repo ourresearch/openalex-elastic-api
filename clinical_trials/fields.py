@@ -4,7 +4,8 @@ Each contract row the API filters on becomes one Field, its class chosen by the 
 schema change is a re-sync of contract.json. The index (clinical-trials, an alias) maps every filtered string as
 keyword + a `lower` subfield and lists of objects as nested with include_in_root, so each param reads the field of
 the same dotted name, as SCHEMA § 10 writes them. Hand-written here: the works-style aliases, the date bounds, the
-derived yes/no filters and the searches (SCHEMA § 10).
+derived yes/no filters and the searches over several fields (SCHEMA § 10); every other searched row gets its own
+`<param>.search`.
 """
 import re
 
@@ -161,6 +162,41 @@ _SEARCHES = [
                      search_fields=[("primary_outcomes.measure", 1), ("secondary_outcomes.measure", 1),
                                     ("other_outcomes.measure", 1)]),
 ]
+
+# A searched list of objects searches this leaf of each entry (an outcome: its measure, as outcomes.search).
+_OBJECT_SEARCH_LEAF = dict.fromkeys(("primary_outcomes", "secondary_outcomes", "other_outcomes"), "measure")
+_SEARCH_DOCS = {
+    "registration_number": "The primary registration's number",
+    "scientific_title": "The trial's scientific title",
+    "alternate_titles": "The trial's titles in its other registrations",
+    "investigators.raw_author_name": "Investigators' names as the registry prints them, matched to an author or not",
+    "investigators.raw_affiliation_strings": "Investigators' affiliations as the registry prints them",
+    "lead_sponsor.raw_institution_name": "The lead sponsor's name as the registry prints it, matched or not",
+    "collaborators.raw_institution_name": "Collaborators' names as the registry prints them, matched or not",
+    "sites.raw_institution_name": "Sites' names as the registry prints them, matched or not",
+    **{f"{kind}_outcomes": f"The trial's {kind} outcome measures" for kind in ("primary", "secondary", "other")},
+}
+
+
+def _contract_searches():
+    """`<param>.search` for every searched contract row not hand-written above (SCHEMA § 10)."""
+    written, out = {f.param for f in _SEARCHES}, []
+    for row in FIELDS:
+        param = param_of(row["path"])
+        if not row["search"] or row["path"].endswith("[]") or f"{param}.search" in written:
+            continue
+        if row["type"] == "list<object>":
+            if param not in _OBJECT_SEARCH_LEAF:
+                raise ValueError(f"contract searches {param}, a list of objects: name its text leaf")
+            param_field = f"{param}.{_OBJECT_SEARCH_LEAF[param]}"
+        else:
+            param_field = param
+        out.append(TrialSearchField(param=f"{param}.search", index=INDEX_LABEL, search_fields=[(param_field, 1)],
+                                    docstring=_SEARCH_DOCS.get(param, f"The trial's {param.replace('_', ' ')}")))
+    return out
+
+
+_SEARCHES += _contract_searches()
 
 # Works-style aliases (SCHEMA § 10), so a works query carries over, and the derived yes/no filters.
 _ALIASES = [

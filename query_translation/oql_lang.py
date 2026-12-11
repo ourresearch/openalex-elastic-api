@@ -1390,6 +1390,14 @@ def _build_entity_fallback(entity: str) -> Dict[str, "Field"]:
     return out
 
 
+def _searched_too(entity: Optional[str], column: str) -> bool:
+    """Whether a non-works entity also searches this exactly-filtered column (`<column>.search`)."""
+    if not entity or entity == "works":
+        return False
+    fld = _entity_fallback(entity).get(column + ".search")
+    return fld is not None and fld.kind == "search"
+
+
 def _entity_fallback(entity: str) -> Dict[str, "Field"]:
     if _hidden(entity):
         return {}
@@ -2861,6 +2869,10 @@ class _Parser:
             op = self._parse_operator()
         if self._compare_mode:
             self._compare_prev = (field, fld, op)
+        if fld.kind != "search" and op in ("has", "nhas") and _searched_too(self._entity, fld.column):
+            # `acronym has (catt)`: a field the API filters exactly and also searches (clinical trials' acronym and
+            # registration number) reads `has` as its search, as the echo writes it (oxjob #3262)
+            fld = self._cur_fld = replace(fld, kind="search")
         if fld.kind == "search":
             if op == "similar":
                 return self._parse_semantic(fld)
@@ -6235,6 +6247,10 @@ def _entity_search_word(entity: str, cid: str) -> Optional[str]:
                             and fld.column + ".search" == cid):
                         word = w
                         break
+                # else the exactly-filtered twin's own word: the parser reads `has` on it as this search
+                # (`registration number has (…)`, oxjob #3262)
+                if word is None and base_prop is not None and _searched_too(entity, base):
+                    word = _entity_word(entity, base)
         except Exception:
             pass
         _ENTITY_SEARCH_WORD_CACHE[key] = word
