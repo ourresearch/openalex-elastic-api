@@ -328,3 +328,37 @@ def test_ordinary_vocabulary_names_never_ask(app_ctx, monkeypatch):
         assert _builtin_name("contributor-roles", "principal-investigator") is None
         assert _builtin_name("trial-phases", "phase-3") is None
         assert not get_display_names_trial_vocabularies(["https://openalex.org/trial-phases/phase-3"])
+
+
+def test_a_field_is_served_once_its_step_has_run_on_every_trial(monkeypatch):
+    """SCHEMA § 3.11: a step's fields show on every record once it has run (lists [], else null when the record has
+    none), and not at all before, so "not processed yet" never shows."""
+    import importlib
+
+    import clinical_trials.schemas as schemas
+
+    def dump(steps, doc):
+        monkeypatch.setattr(schemas.settings, "CLINICAL_TRIALS_FILLED_STEPS", frozenset(steps))
+        module = importlib.reload(schemas)
+
+        class Hit(dict):   # as an ES hit: a field the record lacks is missing, not None
+            meta = type("M", (), {"score": None})()
+
+            def __getattr__(self, key):
+                try:
+                    return self[key]
+                except KeyError:
+                    raise AttributeError(key)
+        return module.ClinicalTrialsSchema(context={"display_relevance": False}).dump(Hit(doc))
+
+    try:
+        first = dump({"day-one", "build"}, {"id": "https://openalex.org/R1", "display_name": "A trial"})
+        assert first["sites"] == [] and first["acronym"] is None and first["ids"] == {}
+        assert not {"institutions", "cited_by_count", "awards", "topics"} & set(first)
+        assert "id" not in first["lead_sponsor"] if first["lead_sponsor"] else True
+        later = dump({"day-one", "build", "matching", "links"}, {"id": "https://openalex.org/R1"})
+        assert later["institutions"] == [] and later["awards"] == [] and later["cited_by_count"] is None
+        assert "topics" not in later
+    finally:
+        monkeypatch.undo()
+        importlib.reload(schemas)

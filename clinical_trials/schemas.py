@@ -2,20 +2,20 @@
 
 Every contract path becomes a marshmallow field of its type, in the contract's order, so the API serves exactly the
 schema's fields: fields.json is the serving allowlist, and a value the index holds that it doesn't name is never served
-(CC0, facts only). A field the ClinicalTrials.gov parse or the build fills defaults to [] (lists) or null, as the golden
-records show it; a field a later step fills (matching, links, classifiers) is served only when the record carries it,
-so "not processed yet" never shows as null. A list of trials shows at most each list's `list_view_cap` entries (sites:
+(CC0, facts only). A field is served only once its step (`fills`) has run over every trial, settings
+CLINICAL_TRIALS_FILLED_STEPS, and then on every record: [] for a list, null for anything else when the record has
+none, as the golden records show (SCHEMA § 3.11), so "not processed yet" never shows. A list of trials shows at most each list's `list_view_cap` entries (sites:
 the first 100; `sites_count` says how many); the single record shows them all (SCHEMA § 11, "Long lists").
 """
 from marshmallow import Schema, fields, post_dump, pre_dump
 
+import settings
 from clinical_trials.contract import FIELDS
 from core.schemas import GroupBySchema, GroupBysSchema, MetaSchema, hide_relevance, relevance_score
 
 _SCALARS = {"string": fields.Str, "integer": fields.Int, "number": fields.Float, "boolean": fields.Bool}
 
 
-ALWAYS_FILLED = ("day-one", "build")
 # {top-level list: the most entries a list of trials shows}
 LIST_VIEW_CAPS = {row["path"]: row["list_view_cap"]["cap"] for row in FIELDS
                   if isinstance(row.get("list_view_cap"), dict) and row["list_view_cap"].get("cap")}
@@ -24,9 +24,15 @@ LIST_VIEW_CAPS = {row["path"]: row["list_view_cap"]["cap"] for row in FIELDS
 def _tree():
     """{name: {"type": ..., "fills": ..., "children": {...}}} from the contract's dotted paths. `x[]` describes the
     items of list x, so its children hang off x."""
-    root = {}
+    root, unserved = {}, set()
     for row in FIELDS:
-        *parents, leaf = row["path"].split(".")
+        path = row["path"]
+        prefixes = {".".join(path.split(".")[:i]) for i in range(1, path.count(".") + 1)}
+        prefixes |= {p.removesuffix("[]") for p in prefixes}
+        if row["fills"] not in settings.CLINICAL_TRIALS_FILLED_STEPS or prefixes & unserved:
+            unserved.add(path.removesuffix("[]"))   # not served yet, nor anything inside it
+            continue
+        *parents, leaf = path.split(".")
         node = root
         for part in parents:
             node = node.setdefault(part.removesuffix("[]"), {"type": None, "children": {}})["children"]
@@ -51,9 +57,7 @@ class _RegistryIds(fields.Dict):
 
 def _field(key, spec):
     kind, children = spec["type"] or "object", spec["children"]
-    always = spec.get("fills") in ALWAYS_FILLED
-    empty_list = {"dump_default": list} if always else {}
-    null = {"dump_default": None} if always else {}
+    empty_list, null = {"dump_default": list}, {"dump_default": None}   # every served field, on every record
     if key == "ids":                       # ids.<registry>: one key per registry the trial is in
         return _RegistryIds(keys=fields.Str(), values=fields.Str(allow_none=True), dump_default=dict)
     if kind == "list<object>":
