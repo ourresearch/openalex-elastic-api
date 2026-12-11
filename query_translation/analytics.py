@@ -594,6 +594,9 @@ def build_level(i: int, g: GroupBy, oqo: OQO, fields_dict, index_name: str) -> L
             from core.filter import resolve_collection_for_field
             _etype, ids = resolve_collection_for_field(fld, values[0])
             values = [i_.replace(ID_PREFIX, "") if isinstance(i_, str) else i_ for i_ in ids]
+            # a collection's members come back in id order, which means nothing to a reader:
+            # show them biggest first, like a plain split (oxjob #885)
+            lv.by_count = True
             if len(values) > 100:
                 raise AnalyticsError(
                     "list_too_long",
