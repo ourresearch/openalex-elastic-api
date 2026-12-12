@@ -25,6 +25,7 @@ DESCRIPTIONS = {
     "nonprofit": "Non-governmental organizations like the Max Planck Society that conduct or fund research.",
     "archive": "Museums, libraries, and zoos that steward research and cultural heritage materials.",
     "other": "Organizations like university presses that don't fit the standard ROR categories.",
+    "funder": "Funding bodies that ROR lists as funders and nothing else, like some foundations and corporate research funds.",
 }
 
 
