@@ -712,6 +712,9 @@ class OpenAlexIDField(Field):
     field_type = "openalex_id"
     operators = ["eq", "or", "not", "null"]
 
+    # Filters that match the works on a list the named work holds, by the list's field.
+    LINK_LISTS = {"cited_by": "referenced_works", "related_to": "related_works"}
+
     @staticmethod
     def _id_query(field, value):
         """`term` on `field` for one OpenAlex ID. A merged-away work, author, source, institution, funder or award ID
@@ -753,17 +756,14 @@ class OpenAlexIDField(Field):
                 q = ~self._id_query("locations_full__source__id", self.value[1:])
             elif self.param == "journal":
                 q = ~self._id_query("primary_location__source__id", self.value[1:])
+            elif self.param in self.LINK_LISTS:   # it read a field no work has, so it left nothing out (oxjob #3262)
+                q = ~Q("terms", id=self.get_ids(self.value[1:], self.LINK_LISTS[self.param]))
             else:
                 q = ~self._id_query(self.es_field(), self.value[1:])
             return q
-        elif self.param == "cited_by":
+        elif self.param in self.LINK_LISTS:
             self.validate(self.value)
-            openalex_ids = self.get_ids(self.value, "referenced_works")
-            q = Q("terms", id=openalex_ids)
-        elif self.param == "related_to":
-            self.validate(self.value)
-            openalex_ids = self.get_ids(self.value, "related_works")
-            q = Q("terms", id=openalex_ids)
+            q = Q("terms", id=self.get_ids(self.value, self.LINK_LISTS[self.param]))
         elif self.param == "repository":
             if self.value == "null":
                 q = ~Q("exists", field=self.custom_es_field) & Q(
