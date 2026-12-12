@@ -669,6 +669,8 @@ class DateField(Field):
             q = Q("range", **kwargs)
         elif self.value == "null":
             q = ~Q("exists", field=self.es_field())
+        elif self.value == "!null":   # "has a date", as on every other field type (oxjob #3265)
+            q = Q("exists", field=self.es_field())
         else:
             self.validate(self.value)
             kwargs = {self.es_field(): self.value}

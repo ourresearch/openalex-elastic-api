@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-11T16:31 CT",
+ "generated": "2026-12-12T16:32 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -27,9 +27,14 @@
   "japic",
   "jma",
   "chinadrugtrials",
+  "eclaire",
+  "humres",
+  "renis",
+  "healthcanada",
+  "tfda",
   "utn"
  ],
- "contract_version": "v2.2",
+ "contract_version": "v2.8",
  "fields": [
   {
    "path": "id",
@@ -162,7 +167,7 @@
   {
    "path": "registration_year",
    "type": "integer",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": true,
    "sort": true,
@@ -170,7 +175,7 @@
    "search": false,
    "fills": "day-one",
    "twin": "works.publication_year",
-   "note": "earliest over registrations",
+   "note": "earliest over registrations; null when no registry prints a date (the Swiss, Canadian, French and Taiwanese registers)",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -178,7 +183,7 @@
   {
    "path": "registration_date",
    "type": "string",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": true,
    "sort": true,
@@ -186,7 +191,7 @@
    "search": false,
    "fills": "day-one",
    "twin": "works.publication_date",
-   "note": "earliest over registrations",
+   "note": "earliest over registrations; null when no registry prints a date (the Swiss, Canadian, French and Taiwanese registers)",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -250,7 +255,7 @@
    "search": false,
    "fills": "day-one",
    "twin": null,
-   "note": "keys: nct, eudract, ctis, isrctn, chictr, anzctr, drks, ctri, jrct, umin, irct, ntr (NTR and NL numbers), omon (NL-OMON), pactr, rebec, cris, tctr, slctr, repec, lbctr, itmctr, rpcec, japic (JapicCTI), jma (JMACCT), chinadrugtrials (CDE's CTR numbers), utn; filter ids.nct etc. CTIS numbers keep their suffix (2020-001113-21-00)",
+   "note": "keys: nct, eudract, ctis, isrctn, chictr, anzctr, drks, ctri, jrct, umin, irct, ntr (NTR and NL numbers), omon (NL-OMON), pactr, rebec, cris, tctr, slctr, repec, lbctr, itmctr, rpcec, japic (JapicCTI), jma (JMACCT), chinadrugtrials (CDE's CTR numbers), eclaire (France), humres (Switzerland), renis (Argentina), healthcanada (control number), tfda (Taiwan), utn; filter ids.nct etc. CTIS numbers keep their suffix (2020-001113-21-00)",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -266,7 +271,7 @@
    "search": true,
    "fills": "day-one",
    "twin": null,
-   "note": "every identifier the registry lists besides its own number, as printed: the sponsor's protocol number first (EMPA-REG 1245.25), then the registry's secondary IDs in its order; registry numbers also appear, normalised, in ids; filter and search secondary_ids",
+   "note": "every identifier the registry lists besides its own number, as printed: the sponsor's protocol number first (EMPA-REG 1245.25), then the registry's secondary IDs in its order; ids holds only registrations OpenAlex holds; filter and search secondary_ids",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -450,7 +455,7 @@
   {
    "path": "primary_registration.registration_date",
    "type": "string",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": false,
    "sort": false,
@@ -4115,7 +4120,7 @@
   {
    "path": "registrations[].registration_date",
    "type": "string",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": false,
    "sort": false,

@@ -41,6 +41,7 @@ SELF_PREFIXED_NUMBERS = [
     (re.compile(r"RBR-[0-9a-z]+", re.I), "rebec"),
     (re.compile(r"KCT\d{7}", re.I), "cris"),
     (re.compile(r"TCTR\d{11}", re.I), "tctr"),
+    (re.compile(r"SNCTP\d{9}", re.I), "humres"),
     (re.compile(r"U\d{4}-\d{4}-\d{4}", re.I), "utn"),
     # The EU numbers name their register by their form: CTIS keeps its two-digit suffix, EudraCT has none
     (re.compile(r"\d{4}-\d{6}-\d{2}-\d{2}"), "ctis"),
