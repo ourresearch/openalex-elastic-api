@@ -9,6 +9,7 @@ from core.fields import (CollectionField, OpenAlexIDField, OpenAlexURLTermField,
 from core.collection_resolver import (
     MAX_RESOLVED_IDS_PER_REQUEST,
     check_collection_reference_count,
+    list_too_big_message,
     look_up_together,
     resolve_collection,
 )
@@ -72,7 +73,8 @@ def list_filters(fields_dict, filter_params, path):
                 field = fields_dict.get(key) or fields_dict.get(key.replace("-", "_"))
                 if field is not None and field.nested_path == path:
                     # filter_records has checked the clause and resolved its collections (kept for the request)
-                    q, _ = _collection_clause(field, fields_dict, *_read_collection_list(key, value))
+                    negated, collections, plain = _read_collection_list(key, value)
+                    q = _collection_clause(field, negated, collections, _plain_values_queries(field, fields_dict, plain))
                     found += [(entry_key(field), q)] if q is not None else []
                 continue
             field = get_field(fields_dict, key)
@@ -596,7 +598,7 @@ def _read_collection_list(param, value):
             )
         if read != operand and _is_collection_id(read):  # quoted, it would be a plain value that matches nothing
             raise APIQueryParamsError(f"Write a collection without quotes in the `{param}` filter: {operand}")
-        if not read or read != read.strip() or read == "null" or '"' in read or _value_has_collection_ref(read):
+        if not read or read != read.strip() or read.lower() == "null" or '"' in read or _value_has_collection_ref(read):
             raise APIQueryParamsError(
                 f"'{value}' can't be read. A filter value can join collections and plain values with | (OR), with no "
                 f"spaces around them and no empty or null value, like {param}:col_abc123|col_def456. For anything else "
@@ -628,20 +630,19 @@ def _plain_values_queries(field, fields_dict, plain):
     return handle_or_query(field, fields_dict, _Queries(), value, None)
 
 
-def _collection_clause(field, fields_dict, negated, collections, plain, count_members=None):
-    """(the clause of one filter that names collections, how many members they hold). The clause is None when it
-    leaves nothing out: `!` before collections that are all empty. `count_members(n)` is told of each collection."""
-    queries, members = _plain_values_queries(field, fields_dict, plain), 0
+def _collection_clause(field, negated, collections, plain_queries, count_members=lambda n: None):
+    """The clause of one filter that names collections, or None when it leaves nothing out: `!` before collections
+    that are all empty. `count_members(n)` is told each collection's size."""
+    queries, members = list(plain_queries), 0
     for collection_id in dict.fromkeys(collections):
         _etype, ids = resolve_collection_for_field(field, collection_id)
         members += len(ids)
-        if count_members:
-            count_members(len(ids))
+        count_members(len(ids))
         queries.append(collection_members_query(field, ids))
-    if negated and not members and not plain:
-        return None, members
+    if negated and not members and not plain_queries:
+        return None
     q = _any_of(queries)
-    return (~Q("bool", must=q) if negated else q), members
+    return ~Q("bool", must=q) if negated else q
 
 
 def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists=None, used=None):
@@ -727,11 +728,7 @@ def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists
         nonlocal total_ids
         total_ids += n
         if ors and total_ids > OR_LIST_MEMBER_LIMIT:
-            raise CollectionTooBigToFilterError(
-                f"Too big to filter live: a request that joins a collection to other values with | takes collections "
-                f"of up to {OR_LIST_MEMBER_LIMIT:,} members in all. Filter by one collection that holds them all, or "
-                f"use OQL, which is slow for big ones: {OQL_HELP}"
-            )
+            raise CollectionTooBigToFilterError(list_too_big_message(OR_LIST_MEMBER_LIMIT))
         if total_ids > MAX_RESOLVED_IDS_PER_REQUEST:
             raise APIQueryParamsError(
                 f"cross-type collection filters resolved to too many entities "
@@ -739,12 +736,13 @@ def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists
             )
 
     # before any collection is resolved, so a bad plain value costs no call
-    for field, _, _, plain in cross:
-        _plain_values_queries(field, fields_dict, plain)
-    look_up_together(c for _, _, collections, _ in cross for c in collections)
+    plain_queries = [_plain_values_queries(field, fields_dict, plain) for field, _, _, plain in cross]
+    if ors:
+        count_members(0)   # `collection:` alone may be over it
+        look_up_together([c for _, _, collections, _ in cross for c in collections], OR_LIST_MEMBER_LIMIT)
 
-    for field, negated, collections, plain in cross:
-        q, _ = _collection_clause(field, fields_dict, negated, collections, plain, count_members)
+    for (field, negated, collections, _), queries in zip(cross, plain_queries):
+        q = _collection_clause(field, negated, collections, queries, count_members)
         if q is None:
             continue
         if on_lists is not None and field.nested_path:
