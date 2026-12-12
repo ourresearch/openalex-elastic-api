@@ -158,8 +158,9 @@ DIAGNOSTICS: Dict[str, DiagnosticSpec] = {
               "supply a value for the field"),
         _spec("OQL_MISSING_ENTITY_ID", ERROR, PARSE,
               "an entity value has a display name but no authoritative ID",
-              "write it as a link, the ID in parentheses after the name: "
-              "institution is [Harvard University](I136199984)"),
+              "write it as a link, the ID in parentheses after the name, for example "
+              "institution is [Harvard University](I136199984) or funder is "
+              "[National Institutes of Health](F4320332161); look the ID up first"),
         _spec("OQL_BAD_SET_PHRASE", ERROR, PARSE,
               "a set in parentheses doesn't name works or things of works",
               "e.g. in the set (authors of works where title has (kelp))"),

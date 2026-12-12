@@ -78,6 +78,12 @@ def map_sort_params(param):
             # parse params and set asc as default
             for param in params:
                 key, value = param.split(":") if ":" in param else (param, "asc")
+                if key.startswith("-"):
+                    # sort=-cited_by_count is another API's convention; say ours (oxjob #3353)
+                    raise APIQueryParamsError(
+                        f"To sort by {key[1:]} highest first, write sort={key[1:]}:desc. "
+                        f"A leading '-' isn't a sort direction here."
+                    )
                 key = key.replace("-", "_")
                 # any other direction was dropped silently (`:DESC`, `:descending`; oxjob #2140)
                 value = value.strip().lower() or "asc"

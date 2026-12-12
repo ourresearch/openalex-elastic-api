@@ -31,7 +31,7 @@ fields = [
         entity_type="fields",
     ),
     TermField(param="domain.id"),
-    RangeField(param="subfields.id", entity_type="subfields"),
+    TermField(param="subfields.id"),
     RangeField(param="works_count"),
     SearchField(param="text.search", index="fields"),
     SearchField(param="default.search", index="fields", alternate_of="text.search"),

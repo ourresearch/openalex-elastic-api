@@ -826,7 +826,13 @@ def _echo_oqo(oqo: OQO) -> OQO:
     """The query as written, for `meta.x_query`: a walk's OQO, not the resolved one
     it ran as (oxjob #1535)."""
     from flask import g
-    return getattr(g, "oql_echo_oqo", None) or oqo
+    echo = getattr(g, "oql_echo_oqo", None) or oqo
+    # include_xpac=true runs the query on all corpora (_effective_corpus); say so in the echo, or
+    # running the echoed OQL back returns only the core (oxjob #3353)
+    if (echo.get_rows == "works" and echo.corpus in (None, "core")
+            and not _oqo_mentions_column(echo.filter_rows, "is_xpac") and xpac_controls(request)[0]):
+        echo = replace(echo, corpus="all")
+    return echo
 
 
 def _extra_qs(oqo, connection):

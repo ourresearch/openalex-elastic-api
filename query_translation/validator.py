@@ -469,6 +469,21 @@ class OQOValidator:
                     message="Sample must be a positive integer",
                     location="sample",
                 ))
+            elif oqo.calculates:
+                # the free check says what running it would (execution.py refuses it too; oxjob #3353)
+                errors.append(ValidationError(
+                    type="invalid_sample",
+                    message="Calculations and the new splits don't combine with sample yet. "
+                            "Drop it, or run the calculation on the whole set.",
+                    location="sample",
+                ))
+            elif oqo.sample > 10000:
+                # the same cap as /works?sample= (core/validate.py; oxjob #3353)
+                errors.append(ValidationError(
+                    type="invalid_sample",
+                    message="Sample size must be less than or equal to 10,000",
+                    location="sample",
+                ))
 
         # Corpus selection (#481). Enum-gated; only `works` has an expansion
         # corpus, so a non-core corpus on any other entity is a no-op we warn on

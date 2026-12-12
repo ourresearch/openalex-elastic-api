@@ -146,9 +146,11 @@ ENTITY_ID_PARAM_TYPES = {
     "primary_topic.domain.id": "domains",
     "topics.domain.id": "domains",
     "field.id": "fields",
+    "fields.id": "fields",
     "primary_topic.field.id": "fields",
     "topics.field.id": "fields",
     "subfield.id": "subfields",
+    "subfields.id": "subfields",
     "primary_topic.subfield.id": "subfields",
     "topics.subfield.id": "subfields",
     # awards (native G-prefixed IDs)
@@ -1635,6 +1637,7 @@ class TermField(Field):
             self.param == "topics.field.id"
             or self.param == "primary_topic.field.id"
             or self.param == "field.id"
+            or self.param == "fields.id"  # a domain's fields (oxjob #3353)
         ):
             if self.value.startswith("https://openalex.org/fields/"):
                 return self.value
@@ -1646,6 +1649,7 @@ class TermField(Field):
             self.param == "topics.subfield.id"
             or self.param == "primary_topic.subfield.id"
             or self.param == "subfield.id"
+            or self.param == "subfields.id"  # a field's subfields (oxjob #3353)
         ):
             if self.value.startswith("https://openalex.org/subfields/"):
                 return self.value
@@ -1787,6 +1791,8 @@ class TermField(Field):
                 self.param == "topics.field.id"
                 or self.param == "primary_topic.field.id"
                 or self.param == "field.id"
+                or self.param == "fields.id"
+            or self.param == "fields.id"  # a domain's fields (oxjob #3353)
             ):
                 formatted_version = f"https://openalex.org/fields/{query}"
                 kwargs_new_format = {self.es_field(): formatted_version}
@@ -1796,6 +1802,8 @@ class TermField(Field):
                 self.param == "topics.subfield.id"
                 or self.param == "primary_topic.subfield.id"
                 or self.param == "subfield.id"
+                or self.param == "subfields.id"
+            or self.param == "subfields.id"  # a field's subfields (oxjob #3353)
             ):
                 formatted_version = f"https://openalex.org/subfields/{query}"
                 kwargs_new_format = {self.es_field(): formatted_version}
@@ -1842,6 +1850,7 @@ class TermField(Field):
             self.param == "topics.field.id"
             or self.param == "primary_topic.field.id"
             or self.param == "field.id"
+            or self.param == "fields.id"  # a domain's fields (oxjob #3353)
         ):
             formatted_version = f"https://openalex.org/fields/{self.value}"
             kwargs_new_format = {self.es_field(): formatted_version}
@@ -1851,6 +1860,7 @@ class TermField(Field):
             self.param == "topics.subfield.id"
             or self.param == "primary_topic.subfield.id"
             or self.param == "subfield.id"
+            or self.param == "subfields.id"  # a field's subfields (oxjob #3353)
         ):
             formatted_version = f"https://openalex.org/subfields/{self.value}"
             kwargs_new_format = {self.es_field(): formatted_version}
