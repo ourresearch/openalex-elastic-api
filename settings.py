@@ -133,6 +133,7 @@ DO_NOT_GROUP_BY = [
     "biblio.first_page",
     "biblio.last_page",
     "cited_by",
+    "cited_by_clinical_trial",
     "display_name",
     "doi",
     "ids.mag",

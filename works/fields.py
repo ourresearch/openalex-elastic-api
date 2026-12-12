@@ -18,7 +18,7 @@ from core.fields import (
 from elasticsearch_dsl import Q
 
 from clinical_trials.contract import WORKS_NESTED_LISTS
-from clinical_trials.id_fields import TrialIdField
+from clinical_trials.id_fields import CitedByTrialField, TrialIdField
 from core.alternate_names import ALTERNATE_NAMES
 from core.exceptions import APIQueryParamsError
 from core.release_gate import GatedDict, works_trials_visible
@@ -1424,6 +1424,11 @@ clinical_trial_fields = [
     ZeroWhenMissingRangeField(
         param="cited_by_clinical_trial_count",
         docstring="The number of clinical trials whose registry records cite this work",
+        documentation_link=TRIALS_DOCS,
+    ),
+    CitedByTrialField(
+        param="cited_by_clinical_trial",
+        docstring="The works a clinical trial's registry records cite, by the trial's OpenAlex ID (R...)",
         documentation_link=TRIALS_DOCS,
     ),
 ]

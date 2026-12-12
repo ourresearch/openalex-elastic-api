@@ -5,7 +5,11 @@ Their own module, importing only core.fields and the contract, so works.fields c
 """
 import re
 
+from elasticsearch_dsl import Q, Search
+
+import settings
 from clinical_trials.contract import TRIAL_ID
+from core.exceptions import APIQueryParamsError
 from core.fields import TermField
 
 
@@ -42,3 +46,25 @@ class TrialIdField(_NormalizedTermField):
     def normalize(self, bare):
         m = TRIAL_ID.fullmatch(bare)
         return f"https://openalex.org/R{int(m.group(1))}" if m else bare
+
+
+class CitedByTrialField(TrialIdField):
+    """/works?filter=cited_by_clinical_trial:R, the works trial R's registry records cite (SCHEMA § 9): its
+    referenced_works, read from the trials index at query time, as cited_by:W reads W's reference list."""
+    operators = ["eq", "or", "not"]
+    sortable = False
+
+    def build_query(self):
+        value = self.value.strip()
+        q = self.build_terms_query([value.removeprefix("!")])
+        return ~q if value.startswith("!") else q
+
+    def build_terms_query(self, values):
+        ids = [self._stored(v) for v in values]
+        for given, stored in zip(values, ids):
+            if not TRIAL_ID.fullmatch(stored):
+                raise APIQueryParamsError(f"'{given}' is not a valid clinical trial ID; {self.param} takes the "
+                                          f"OpenAlex ID of a clinical trial (R...).")
+        trials = Search(index=settings.CLINICAL_TRIALS_INDEX, using="walden").filter("terms", id=ids).source(
+            ["referenced_works"]).extra(size=len(ids)).execute()
+        return Q("terms", id=sorted({w for trial in trials for w in getattr(trial, "referenced_works", None) or []}))

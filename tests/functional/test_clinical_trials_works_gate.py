@@ -108,6 +108,7 @@ def _unknown_answer(client, template, name, headers):
     ("/works?filter={}:NCT01131676", "clinical_trials.registration_numbers"),
     ("/works?filter={}:true", "has_clinical_trials"),
     ("/works?filter={}:>0", "cited_by_clinical_trial_count"),
+    ("/works?filter={}:R1000112421", "cited_by_clinical_trial"),
     ("/works?group_by={}", "clinical_trials.link_type"),
     ("/works?group_by={}", "clinical_trials.id"),
     ("/works?sort={}:desc", "cited_by_clinical_trial_count"),
@@ -228,6 +229,38 @@ def test_the_trial_filters_query_the_mapped_fields():
     zero = _query("cited_by_clinical_trial_count", "0")   # a work with no stored count has 0
     assert {"bool": {"must_not": [{"exists": {"field": "cited_by_clinical_trial_count"}}]}} in zero["bool"]["should"]
     assert "should" not in str(_query("cited_by_clinical_trial_count", ">0"))
+
+
+def test_cited_by_clinical_trial_reads_the_trials_reference_lists(monkeypatch):
+    """cited_by_clinical_trial:R is the works R's registry records cite, as cited_by:W is W's reference list."""
+    import elasticsearch_dsl
+    from core.exceptions import APIQueryParamsError
+    refs = {R: ["https://openalex.org/W1", "https://openalex.org/W2"], R + "9": ["https://openalex.org/W2"], R + "8": None}
+    asked = []
+
+    def execute(self, *a, **k):
+        asked.append((self._index, self.to_dict()))
+        return [AttrDict({"referenced_works": refs[i]}) for i in asked[-1][1]["query"]["bool"]["filter"][0]["terms"]["id"]
+                if i in refs]
+    monkeypatch.setattr(elasticsearch_dsl.Search, "execute", execute)
+    both = {"terms": {"id": ["https://openalex.org/W1", "https://openalex.org/W2"]}}
+    assert _query("cited_by_clinical_trial", "R1000112421") == both
+    assert asked[0][0] == [release_gate.settings.CLINICAL_TRIALS_INDEX] and asked[0][1]["_source"] == ["referenced_works"]
+    assert _query("cited_by_clinical_trial", "https://openalex.org/clinical-trials/r1000112421") == both
+    assert _query("cited_by_clinical_trial", "!R1000112421") == {"bool": {"must_not": [both]}}
+    for none in ("R10001124218", "R77"):        # a trial that cites nothing, and no trial: no work, never every work
+        assert _query("cited_by_clinical_trial", none) == {"terms": {"id": []}}
+    field = copy.copy(next(f for f in clinical_trial_fields if f.param == "cited_by_clinical_trial"))
+    assert field.build_terms_query(["R10001124219", "R1000112421"]) == elasticsearch_dsl.Q(both)
+    assert asked[-1][1]["size"] == 2
+    for bad in ("W2741809807", "null", "!null", "col_abc", ""):
+        with pytest.raises(APIQueryParamsError, match="not a valid clinical trial ID"):
+            _query("cited_by_clinical_trial", bad)
+
+
+def test_cited_by_clinical_trial_has_no_values_to_group_or_sort_by(client, hidden):
+    for ask in ("group_by=cited_by_clinical_trial", "sort=cited_by_clinical_trial:desc"):
+        assert client.get(f"/works?{ask}", headers={"Authorization": "Bearer admin-key"}).status_code == 400
 
 
 def test_group_by_names_trials_from_the_trials_index_and_link_types_from_the_vocabulary(monkeypatch):
