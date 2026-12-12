@@ -50,6 +50,13 @@ const countryCodeLookup = { byIso: () => null, byCountry: () => null };
 // uninvoked extractFn closure. Trivial stubs keep the harness from crashing.
 const collectionFilterLabel = (name) => name;
 const continentForCountryCode = () => null;
+// Imports added since (oxjob #2788 repaired the harness): the clinical-trials facets stay out, as the GUI hides that entity
+// behind its flag (isEntityTypeVisible); the other two are read only inside closures this harness never calls.
+const isEntityTypeVisible = (c) => c.name !== "clinical-trials";
+const clinicalTrialFacetConfigs = () => [];
+const worksClinicalTrialFacetConfigs = () => [];
+const globalSouthCountryCodes = new Set();
+const listedInLabel = (name) => name;
 // #424: label lookup into the GUI's committed /meta snapshot (see above).
 const __snapshotProps = ${JSON.stringify(metaSnapshot.properties)};
 const __entityMap = ${JSON.stringify(GUI_TO_SERVER_ENTITY)};

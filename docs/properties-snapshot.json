@@ -1,7 +1,7 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "a85888b3c7ebd1ee9b4764d3031067f202f6203270944997e929380f21962165",
+    "fingerprint": "3a86477ce605808dd17c8baa2bd5d79322b61334edaa6d393401fe3e786ec9f4",
     "property_count": 1057,
     "version": "25.4.0"
   },
@@ -19268,6 +19268,7 @@
           "null"
         ],
         "supported_by": [
+          "gui",
           "oxurl"
         ],
         "type": "boolean"

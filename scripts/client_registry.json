@@ -1671,6 +1671,36 @@
       "isId": false,
       "hasExport": true
     },
+    "has_ai_disclosure": {
+      "key": "has_ai_disclosure",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "has AI disclosure",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column",
+        "group_by"
+      ],
+      "actionsPopular": null,
+      "isId": false,
+      "hasExport": true
+    },
+    "ai_disclosure": {
+      "key": "ai_disclosure",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "AI disclosure",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": null,
+      "isId": false,
+      "hasExport": true
+    },
     "raw_affiliation_strings.search.exact": {
       "key": "raw_affiliation_strings.search.exact",
       "entityToFilter": "works",
