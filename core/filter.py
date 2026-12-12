@@ -549,11 +549,10 @@ def collection_type_for(field):
     return field.entity_type or ("works" if field.param in _WORK_ID_PARAMS else None)
 
 
-# A filter that ORs a collection with anything else (`authorships.countries:col_x|US`, oxjob #3331) takes
-# collections of up to this many members in all. Elasticsearch's time grows with the members, and this is how many
-# answer in under 2 s at the 95th percentile (measured 12 Dec 2026: 20,000 in 5 collections, results list and
-# group_by). Raising it later breaks nobody; lowering it would. One collection alone keeps its own live limit.
-OR_LIST_MEMBER_LIMIT = 20_000
+# Members a request may name when a filter joins collections to other values with |. Lower than a collection's own
+# limit: 15,000 answered under 2 s at the 95th percentile in every run, 20,000 didn't, 300,000 timed out (oxjob #3331,
+# 12 Dec 2026, work/speed_dyno.sh). Raising it breaks nobody; lowering it breaks saved URLs.
+OR_LIST_MEMBER_LIMIT = 15_000
 
 OQL_HELP = "https://help.openalex.org/api/oql/"
 
