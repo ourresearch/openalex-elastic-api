@@ -1,4 +1,5 @@
 import hashlib
+import json
 
 
 def _hash_preference(value):
@@ -78,3 +79,33 @@ def set_preference_for_filter_search(filter_params, s):
     if preference:
         s = s.params(preference=clean_preference(preference))
     return s
+
+
+def paged_list_key(cursor, page, query):
+    """The shard-routing key of a request that pages, or None (`cursor`, `page`: as asked, None when not given).
+
+    `query` is the list as the request wrote it (its filter and sort, or its OQO), never the cursor or page and never
+    the Elasticsearch query it becomes: a collection or a joined filter is looked up again on every page, and its ids
+    coming back in another order would change the key mid-walk."""
+    return json.dumps(query, sort_keys=True, default=str) if cursor or page else None
+
+
+def pin_paged_list(s, params):
+    """Send every page of one list to the same copy of each shard (oxjob #3344).
+
+    The works index has two copies of each shard, each refreshing hourly on its own clock, and the nightly
+    metrics sync changes `cited_by_percentile_year`, the first key of the default order. Until both copies have
+    refreshed, one work can hold two percentiles, so pages served by different copies put it in two places:
+    cursor walks of a 2,731-work filter returned 2,729 works, others twice (12 Dec 2026, 8 of 18 walks short).
+    Searches were pinned already (PREFERENCE_SEARCH_FILTERS); this covers the rest, on every entity.
+
+    Only requests that page (a cursor, or `page` in the request) are pinned. A preference switches off
+    Elasticsearch's choice of the less busy copy (on a test cluster, one choice a shard took p95 from 116 to 213 ms,
+    #2855 EXPLORE 25), and paged filter lists are 14% of list time where unpaged ones (count probes, ID lookups)
+    are 38% (10 Dec 2026). So a first page asked for without `page=` may still come from the other copy than the
+    page=2 after it. A walk that is open while its own copy refreshes can still skip a work.
+    """
+    key = params.get("paged_list_key")
+    if not key or params.get("group_by") or params.get("sample") or s._params.get("preference"):
+        return s
+    return s.params(preference=clean_preference(key))

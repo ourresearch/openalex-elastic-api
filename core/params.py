@@ -1,4 +1,5 @@
 from core.paginate import get_per_page
+from core.preference import paged_list_key
 from core.utils import map_filter_params, map_sort_params, set_number_param
 from core.validate import validate_export_format, validate_params, validate_sample_view
 
@@ -24,6 +25,8 @@ def parse_params(request, extra_valid_params=()):
         "group_by": request.args.get("group_by") or request.args.get("group-by"),
         "group_bys": request.args.get("group_bys") or request.args.get("group-bys"),
         "page": set_number_param(request, "page", 1),
+        "paged_list_key": paged_list_key(
+            request.args.get("cursor"), request.args.get("page"), [request.args.get("filter"), request.args.get("sort")]),
         "per_page": get_per_page(request),
         "sample": request.args.get("sample", type=int),
         "seed": request.args.get("seed"),

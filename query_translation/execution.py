@@ -28,7 +28,13 @@ import settings
 from core.cursor import handle_cursor
 from core.exceptions import APIError, APIQueryParamsError
 from core.paginate import get_per_page
-from core.preference import PREFERENCE_SEARCH_FILTERS, clean_preference, combine_preferences
+from core.preference import (
+    PREFERENCE_SEARCH_FILTERS,
+    clean_preference,
+    combine_preferences,
+    paged_list_key,
+    pin_paged_list,
+)
 from core.shared_view import (
     add_semantic_search,
     apply_grouping,
@@ -267,6 +273,9 @@ def _build_params_from_oqo(oqo: OQO, request):
         "group_by": group_by,
         "group_bys": None,
         "page": page,
+        "paged_list_key": paged_list_key(
+            cursor, oqo.page or request.args.get("page"),
+            replace(_echo_oqo(oqo), cursor=None, page=None, per_page=None).to_dict()),
         "per_page": per_page,
         "sample": oqo.sample,
         "seed": seed,
@@ -651,7 +660,7 @@ def _execute_oqo(oqo_or_dict, view_params=None):
             s = s.filter(extra)
         s = _apply_search_preference(oqo, s)
         s = apply_sorting(p, fields_dict, default_sort, index_name, s)
-        return s
+        return pin_paged_list(s, p)
 
     # rerank=true (oxjob #1521), the same feature as the /works URL door (core/rerank.py):
     # a query-string `rerank=` (GET) or the POST body's `rerank` key (stashed on flask.g by
@@ -1372,7 +1381,8 @@ def _apply_search_preference(oqo, s):
     the search string) and the OQO path route to different shards → divergent score
     tie-breaks among near-equal-relevance docs. Mirror legacy: single search clause →
     clean_preference(value); multiple → combine_preferences (legacy's multi-search
-    path). No eligible search clause → no preference (matches legacy filter-only).
+    path). No eligible search clause → no preference here: pin_paged_list pins such a list when
+    it is paged, in both doors (oxjob #3344).
     """
     values = _collect_preference_search_values(oqo.filter_rows)
     if len(values) == 1:

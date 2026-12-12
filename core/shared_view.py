@@ -32,7 +32,12 @@ from core.group_by.buckets import (
 from core.knn import KNNQueryWithFilter
 from core.paginate import get_pagination
 from core.params import parse_params
-from core.preference import clean_preference, combine_preferences, set_preference_for_filter_search
+from core.preference import (
+    clean_preference,
+    combine_preferences,
+    pin_paged_list,
+    set_preference_for_filter_search,
+)
 from core.search import SearchOpenAlex, check_is_search_query, full_search_query, full_search_query_exact, scoped_search_query, works_citation_scaling, works_keyword_search_query, wildcard_chars_as_punctuation, strip_singleton_wildcard_quotes, validate_search_terms, validate_top_level_search_wildcard
 from core.semantic_search import embed_query, VECTOR_FIELD
 from core.sort import (
@@ -758,6 +763,7 @@ def execute_search(s, params):
     # Soft/best-effort ES timeout: returns partial results with timed_out=true rather
     # than hard-cancelling. Applies to both search and group_by aggregations below.
     s = s.params(timeout='5s')
+    s = pin_paged_list(s, params)
 
     # A repeat of the same ES request within a few minutes can come from Redis (oxjob #1682).
     if params["group_by"]:
