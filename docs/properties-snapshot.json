@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "693a5718b7656b7c924ac1b184a4219693f3d0861cfee276878b4cef1d81790e",
-    "property_count": 1055,
-    "version": "25.3.0"
+    "fingerprint": "a85888b3c7ebd1ee9b4764d3031067f202f6203270944997e929380f21962165",
+    "property_count": 1057,
+    "version": "25.4.0"
   },
   "properties": {
     "author-types": {
@@ -17115,6 +17115,22 @@
         "supported_by": [],
         "type": null
       },
+      "ai_disclosure": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "other",
+        "display_name": "AI disclosure",
+        "entity_type": null,
+        "name": "ai_disclosure",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
       "alternate_titles": {
         "actions": [
           "column"
@@ -19229,6 +19245,30 @@
         ],
         "supported_by": [
           "gui"
+        ],
+        "type": "boolean"
+      },
+      "has_ai_disclosure": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "other",
+        "display_name": "has AI disclosure",
+        "entity_type": null,
+        "name": "has_ai_disclosure",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [
+          "oxurl"
         ],
         "type": "boolean"
       },
