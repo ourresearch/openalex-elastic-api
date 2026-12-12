@@ -98,11 +98,11 @@ curl -G "https://api.openalex.org/" \
 
 ```json
 {
-  "meta": {"count": 92151, "groups_count": 7, "more_groups": false,
+  "meta": {"count": 103320, "groups_count": 8, "more_groups": false,
            "measures": [{"key": "count", "oql": "count"}, {"key": "mean_fwci", "oql": "mean FWCI"}],
            "splits": [{"oql": "year", "column_id": "publication_year"}], "…": "…"},
-  "summary": {"all": {"key": "all", "key_display_name": "all works", "count": 92151, "mean_fwci": 1.8348}},
-  "group_by": [{"key": "2020", "key_display_name": "2020", "count": 11395, "mean_fwci": 1.9919}, "…"]
+  "summary": {"all": {"key": "all", "key_display_name": "all works", "count": 103320, "mean_fwci": 1.6113}},
+  "group_by": [{"key": "2020", "key_display_name": "2020", "count": 11688, "mean_fwci": 1.7321}, "…"]
 }
 ```
 
@@ -122,7 +122,7 @@ The paging and view parameters work alongside `oql`:
 | `cursor` | yes | deep paging; start with `cursor=*`, follow `meta.next_cursor` |
 | `sort` | yes | classic `sort=column:direction`, e.g. `sort=cited_by_count:desc`. It's written into the query: `meta.x_query.oql` comes back with the order phrase (`, most cited first`). |
 | `select` | yes | classic `select=field,field` to project a subset of fields |
-| `rerank` | yes | `rerank=true` reorders the top 100 of a relevance-sorted works search by relevance; result 101 onward is unchanged. Adds 10 credits. See [Rerank](https://help.openalex.org/api/searching/#rerank) |
+| `rerank` | yes | `rerank=true` reorders the top 100 of a relevance-sorted works search by relevance; result 101 onward is unchanged. Adds 10 credits to a page it reranks. See [Rerank](https://help.openalex.org/api/searching/#rerank) |
 | `format` | yes | `format=csv` on a table of groups returns its groups as one flat CSV: one row per group, a column per split, a column per number. A single split by a field pages: add `cursor=*` and follow the `X-Next-Cursor` header (10,000 groups a page); without a cursor it holds the first 10,000. Costs the query's price for every 100 rows |
 | `table` | yes | with `format=csv`: `table=summary` returns the summary instead: `all-works.csv` (the whole set, one row), and with two splits a zip of it plus `by-<split>.csv` for each split's groups on their own. Default `groups` |
 | `api_key` | yes | or send `Authorization: Bearer <key>` (see Auth below) |
@@ -186,7 +186,8 @@ Rules of the road:
   names also works in the body), `page`/`per_page` integers, `cursor` a string. Body siblings
   win over query-string siblings, which win over the order inside the OQO.
 - `sample`/`seed` belong **inside the OQO**: they change which rows you get, not how
-  they're presented; `{"oql": "…", "sample": 5}` is rejected.
+  they're presented; `{"oql": "…", "sample": 5}` is rejected. A sample comes back in random order, so a
+  `sort` beside it (or a `sort_by` in the OQO) is a **400** that says so, as on `/works?sample=`.
 
 ### Errors
 
@@ -215,8 +216,9 @@ curl -G "https://api.openalex.org/" --data-urlencode "oql=get works where yearx 
 }
 ```
 
-`type` is one of `parse_error`, `bad_request`, `invalid_entity`, `invalid_body`,
-`invalid_column`, `invalid_measure`, `query_too_slow`. Parse errors include the character `position` and the
+`type` names the kind of error, for example `parse_error`, `invalid_value`, `invalid_column`,
+`invalid_measure`, `invalid_body`, `invalid_sample` or `query_too_slow`; the list is open and
+grows, so handle a type you don't know by reading the `message`. Parse errors include the character `position` and the
 offending `context`, and the `message` usually ends with a concrete `Fix:` in OQL's own
 words (`unknown split by FWCI  Fix: a table splits by author, company, …`).
 
@@ -229,8 +231,9 @@ table of groups, and anything in OQL's general form, is priced from what it does
 works costs what a list costs (1 credit, or 10 with a search), plus 1 for each lookup of the
 groups' own records and 10 for each compared search (see
 [Example costs](https://help.openalex.org/access/example-costs/#what-an-oql-calculation-costs)).
-The response's `meta.cost` shows what each call cost. `/query` is free and shows a query's
-price before you run it (`check.cost`). Authenticate with either form:
+The response's `meta.cost` shows what each call cost. `/query` is free and, for a table of
+groups or the general form, shows the price before you run it (`check.cost`); a list costs what
+its URL costs. Authenticate with either form:
 
 ```
 curl -G "https://api.openalex.org/" \
@@ -346,7 +349,9 @@ What it's for:
 - **Learn OQL from queries you already have**: hit any classic URL and read the `oql`
   field back.
 - **Round-trip**: feed `x_query.oqo` back to `POST /` (or `x_query.oql` to `?oql=`) and
-  get the same results; modify it programmatically along the way.
+  get the same results; modify it programmatically along the way. One exception for now:
+  `include_pulled=true` and `include_parts=true` beside the query widen the results but
+  aren't written into `x_query` yet, so send them again when you re-run the echo.
 - **Interoperate**: a tool that stores `x_query.oqo` can rebuild the query in whichever
   surface it wants: OQL text, a classic URL, or the website.
 
@@ -372,14 +377,15 @@ The full, formal shape is the JSON Schema on the **OQO schema** page (served at
 | `filter_rows` | array of filter nodes | the filters; top-level entries are AND-ed |
 | `corpus` | `core` \| `expansion` \| `all` | which works corpus (works only; default `core`) |
 | `sort_by` | array of `{column_id, direction}` | the order (`, most cited first` is `[{"column_id": "cited_by_count", "direction": "desc"}]`) |
-| `group_by` | array of `{column_id}`, each with an optional `where` | the splits of a table of groups; `where` holds a count floor (`Only …`) |
+| `group_by` | array of `{column_id}`, each with an optional `where` or `same_authorship` | the splits of a table of groups; `where` holds a count floor (`Only …`) or a condition on the groups' own records (`by author with an h-index above 40`, `by author at [X] since 2022`); `same_authorship` keeps each person's works where they themselves meet the conditions (`by author listing [X] on the work`) |
+| `walks` | array of steps | the general form's walk: `[{"column_id": "authorships.author.id", "each": true}, {"to": "works"}]` is `then, get each author of those works; then, get all that author's works` |
 | `calculate` | array of `{measure, column_id}` | the numbers of a table (`count`, `mean` of `fwci`, `value` of a group's own field such as `summary_stats.h_index`) |
-| `sample` | int | random sample of n results (optional `seed`, a string, for reproducibility) |
+| `sample` | int | random sample of n results (1 to 10,000), in random order (optional `seed`, a string, for reproducibility; no `sort_by`) |
 
 Projection and paging are **sibling request params** (`select`, `page`, `per_page`,
 `cursor`: see "Rules of the road" above), not OQO keys.
 
-A **filter node** is either a leaf or a branch:
+A **filter node** is a leaf, a branch, or one of three special conditions:
 
 ```json
 {"column_id": "publication_year", "value": 2020, "operator": ">="}
@@ -391,10 +397,38 @@ A **filter node** is either a leaf or a branch:
 ```
 
 - A **leaf** is `{column_id, value}` plus optional `operator` (default `is`; also `>`,
-  `>=`, `<`, `<=`, `has` for text search, `in collection`) and `is_negated: true` for
-  negation.
+  `>=`, `<`, `<=`, `has` for text search, `in collection`, `in` for a set) and
+  `is_negated: true` for negation.
 - A **branch** is `{join: "and"|"or", filters: […]}`, nesting to any depth: this is where
   OQO exceeds the classic URL syntax, which can't nest.
+
+The three special conditions:
+
+**A set** is a leaf whose `value` is itself an OQO and whose `operator` is `in`.
+`author is in the set (authors of works where title-abstract has kelp)` is:
+
+```json
+{"column_id": "authorships.author.id", "operator": "in",
+ "value": {"get_rows": "works",
+           "filter_rows": [{"column_id": "title_and_abstract.search", "value": "kelp", "operator": "has"}],
+           "walks": [{"column_id": "authorships.author.id", "each": false}]}}
+```
+
+**A same-person condition** holds conditions that one author on the work must meet together.
+`with [Jason R Priem](A5023888391) in the role [Software](software)` is:
+
+```json
+{"same_authorship": [{"column_id": "authorships.author.id", "value": "A5023888391"},
+                     {"column_id": "authorships.contributor_roles.id", "value": "software"}]}
+```
+
+**An author-record condition** reads the institutions on an author's own profile, with years,
+in a list of authors' `filter_rows` or in a `group_by` entry's `where`.
+`at [University of British Columbia](I141945490) since 2022` is:
+
+```json
+{"affiliation": "affiliations.institution.lineage", "value": "I141945490", "since": 2022}
+```
 
 A table of groups, `get the count and mean FWCI of works about kelp by country, highest mean
 FWCI first. Only countries with at least 50 works about kelp.`, is:
@@ -449,9 +483,9 @@ query in OQL, translate it, and read the `oqo`.
 | `GET /properties`, `/properties/<entity>` | the registry of every queryable column, its operators, and its OQL name |
 | `GET /query/spec` | index of the spec artifacts (cheat sheet, guide, spec, OQO schema, grammar) that power these docs pages |
 
-And the rest of the story lives in the sibling pages here under **`/query`**: the **Cheat
-sheet** and **Guide** teach the OQL language itself, the **Spec** is the normative
-reference, and the **OQO schema** page renders the full JSON Schema.
+And the rest of the story lives in the sibling pages: the [OQL overview](/access/oql/)
+teaches the language itself, the [Specification](/access/oql-spec/) is the formal
+reference, and the [OQO](https://api.openalex.org/query/spec/schema) page renders the full JSON Schema.
 
 OQL and its API are under active development: tell us what's confusing, what's missing,
 and what you wish you could do.
