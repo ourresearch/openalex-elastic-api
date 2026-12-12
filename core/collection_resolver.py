@@ -72,6 +72,15 @@ def too_big_message(entity_type, member_count):
     )
 
 
+def list_too_big_message(limit):
+    """What a filter that joins collections to other values says over its own, lower limit (core.filter)."""
+    return (
+        f"Too big to filter live: a request that joins a collection to other values with | takes collections of up to "
+        f"{limit:,} members in all. Filter by one collection that holds them all, or use OQL, which is slow for big "
+        f"ones: https://help.openalex.org/api/oql/"
+    )
+
+
 def _forwarded_headers():
     # Forward the current request's Authorization header so users-api can decide
     # access for THIS caller: the owner reads a private collection, anyone reads one
@@ -88,12 +97,13 @@ def _forwarded_headers():
     return fwd_headers
 
 
-def _ask_users_api(collection_id, headers):
-    """users-api's reply for one collection, or the RequestException that stopped it."""
+def _ask_users_api(collection_id, headers, max_members=LIVE_FILTER_LIMIT):
+    """users-api's reply for one collection, or the RequestException that stopped it. Over `max_members` the reply
+    holds the count and no IDs."""
     try:
         return requests.get(
             f"{settings.USERS_API_URL.rstrip('/')}/collections/{collection_id}/member-ids",
-            params={"max": LIVE_FILTER_LIMIT},
+            params={"max": max_members},
             headers=headers,
             timeout=HTTP_TIMEOUT,
         )
@@ -101,19 +111,21 @@ def _ask_users_api(collection_id, headers):
         return e
 
 
-def look_up_together(collection_ids):
+def look_up_together(collection_ids, max_members):
     """Ask users-api for several collections at once, so a filter that joins five waits for the slowest, not for all
     five in turn (oxjob #3331: 1.1 s of a 2.4 s request from desk). Only the waiting moves here: resolve_collection
-    still reads each reply and makes every check, in the order the request names them."""
+    still reads each reply and makes every check, in the order the request names them. `max_members`: the limit on the
+    list, so a bigger collection sends its count alone, not its IDs."""
     state = _request_state()
     if state is None or not settings.USERS_API_URL:
         return
     ids = [c for c in dict.fromkeys(collection_ids) if c not in state["resolved"]][:MAX_COLLECTIONS_PER_REQUEST]
-    if len(ids) < 2:
+    if not ids:
         return
     headers = _forwarded_headers()   # read here: a thread has no request
     with ThreadPoolExecutor(len(ids)) as pool:
-        state["replies"].update(zip(ids, pool.map(lambda c: _ask_users_api(c, headers), ids)))
+        state["replies"].update(zip(ids, pool.map(lambda c: _ask_users_api(c, headers, max_members), ids)))
+    state["list_limit"] = max_members
 
 
 def resolve_collection(collection_id):
@@ -185,6 +197,8 @@ def resolve_collection(collection_id):
         # its name rides on the same reply (users-api 810b69b, oxjob #1587), so the
         # echo's link costs no second call (collection_display_name reads it)
         state.setdefault("names", {})[collection_id] = payload.get("display_name") or None
+    if entity_ids is None and reply is not None and member_count <= live_filter_limit(entity_type):
+        raise CollectionTooBigToFilterError(list_too_big_message(state["list_limit"]))
     if entity_ids is None or member_count > live_filter_limit(entity_type):
         raise CollectionTooBigToFilterError(too_big_message(entity_type, member_count))
 

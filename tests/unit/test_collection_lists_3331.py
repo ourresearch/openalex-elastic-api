@@ -24,7 +24,7 @@ from query_translation.url_renderer import render_oqo_to_url
 from works.fields import fields_dict as works_fields
 
 COLLECTIONS = {
-    "col_eu": ("countries", ["FR", "DE"]), "col_asia": ("countries", ["JP", "CN"]), "col_none": ("countries", []),
+    "col_eu": ("countries", ["FR", "DE"]), "col_asia": ("countries", ["JP", "CN"]), "col_none": ("countries", []), "col_none2": ("countries", []),
     "col_js": ("sources", ["S11", "S12"]), "col_js2": ("sources", ["S12", "S13"]),
     "col_wrong": ("works", ["W11"]), "col_types": ("source-types", ["journal"]),
     "col_people": ("authors", ["A11", "A12"]), "col_inst": ("institutions", ["I11"]),
@@ -77,6 +77,7 @@ def codes(clause):
     ("col_eu|col_asia", {"FR", "DE", "JP", "CN"}),
     ("col_eu|col_asia|CN|US", {"FR", "DE", "JP", "CN", "US"}),
     ("col_none|US", {"US"}),                 # an empty collection adds nothing
+    ("col_none|col_none2", set()),           # and empty ones alone match nothing
     ('col_eu|"US"', {"FR", "DE", "US"}),     # a plain value may be quoted, as in any list
 ])
 def test_a_list_is_one_or_clause(value, want):
@@ -97,7 +98,7 @@ def test_a_leading_bang_negates_the_whole_list(value):
     assert codes(inside) == {"FR", "DE", "US"}
 
 
-@pytest.mark.parametrize("value", ["!col_none", "!col_none|col_none"])
+@pytest.mark.parametrize("value", ["!col_none", "!col_none|col_none", "!col_none|col_none2"])
 def test_leaving_out_empty_collections_leaves_out_nothing(value):
     assert clauses(f"{COUNTRY}:{value}") == []
 
@@ -121,7 +122,7 @@ def test_the_null_author_placeholder_is_left_out_as_in_a_plain_list():
 @pytest.mark.parametrize("value", [
     "col_eu US", "col_eu|US CN col_asia", "col_eu| US", " col_eu|US", "col_eu|col_asia ",   # spaces: AND, or stray
     "col_eu|", "|col_eu", "col_eu||US",                                                       # empty values
-    "col_eu|null",
+    "col_eu|null", "col_eu|NULL",
 ])
 def test_spaces_empty_values_and_null_are_refused(value, resolver):
     with pytest.raises(APIQueryParamsError) as e:
@@ -290,10 +291,9 @@ def users_api(monkeypatch):
 
     from flask import Flask
 
-    import settings
     from core import collection_resolver
-    calls, replies, most, live, lock = [], {}, [0], [0], threading.Lock()
-    monkeypatch.setattr(settings, "USERS_API_URL", "http://users-api.test")
+    calls, replies, most, live, lock, asked_max = [], {}, [0], [0], threading.Lock(), []
+    monkeypatch.setattr(collection_resolver.settings, "USERS_API_URL", "http://users-api.test")
     monkeypatch.setattr(core.filter, "resolve_collection", collection_resolver.resolve_collection)
     together = threading.Barrier(2, timeout=0.5)
 
@@ -321,15 +321,18 @@ def users_api(monkeypatch):
             raise found
         if found is None:
             return Reply(404)
+        asked_max.append(params["max"])
+        if len(found[1]) > params["max"]:
+            return Reply(200, {"entity_type": found[0], "member_count": len(found[1]), "member_ids": None})
         return Reply(200, {"entity_type": found[0], "member_count": len(found[1]), "member_ids": found[1]})
 
     monkeypatch.setattr(collection_resolver.requests, "get", get)
     with Flask("t").test_request_context(headers={"Authorization": "Bearer caller"}):
-        yield calls, replies, most
+        yield calls, replies, most, asked_max
 
 
 def test_a_lists_collections_are_asked_for_at_once_as_the_caller_and_once_each(users_api):
-    calls, _, most = users_api
+    calls, _, most, _ = users_api
     (clause,) = clauses(f"{COUNTRY}:col_eu|col_asia|col_eu|US")
     assert codes(clause) == {"FR", "DE", "JP", "CN", "US"}
     assert sorted(calls) == [("col_asia", "Bearer caller"), ("col_eu", "Bearer caller")] and most[0] == 2
@@ -341,13 +344,24 @@ def test_looking_up_at_once_keeps_every_check(users_api):
     import requests
 
     from core.exceptions import CollectionResolutionUnavailableError
-    _, replies, _ = users_api
+    _, replies, _, _ = users_api
     refused(f"{COUNTRY}:col_eu|col_private|US", error=CollectionNotFoundError)
     assert "is type 'works'" in refused(f"{COUNTRY}:col_wrong|col_gone")   # the first problem named, as one by one
     replies["col_asia"] = requests.ConnectionError("down")
     refused(f"{COUNTRY}:col_eu|col_asia", error=CollectionResolutionUnavailableError)
 
 
-def test_one_collection_is_one_plain_call(users_api):
-    calls, _, _ = users_api
-    assert len(clauses(f"{COUNTRY}:col_eu")) == 1 and calls == [("col_eu", "Bearer caller")]
+def test_a_collection_over_the_list_limit_sends_its_count_not_its_ids(users_api):
+    _, replies, _, asked_max = users_api
+    replies["col_big"] = ("sources", [f"S{n}" for n in range(10, 11 + OR_LIST_MEMBER_LIMIT)])
+    for asked in (f"{SOURCE}:col_big|S19", f"{SOURCE}:col_js|col_big"):
+        assert f"up to {OR_LIST_MEMBER_LIMIT:,} members" in refused(asked, error=CollectionTooBigToFilterError)
+    assert set(asked_max) == {OR_LIST_MEMBER_LIMIT}
+    assert len(clauses(f"{SOURCE}:col_big")) == 1   # alone it keeps its own limit
+    assert asked_max[-1] == MAX_RESOLVED_IDS_PER_REQUEST
+
+
+def test_filters_without_a_list_are_looked_up_one_by_one_as_before(users_api):
+    calls, _, most, _ = users_api
+    assert len(clauses(f"{COUNTRY}:col_eu,{SOURCE}:col_js")) == 2
+    assert [c for c, _ in calls] == ["col_eu", "col_js"] and most[0] == 1
