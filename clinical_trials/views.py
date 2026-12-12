@@ -26,7 +26,8 @@ CONNECTION = "walden"
 # (ClinicalTrials.gov's nctIdAliases), keyed `<ids key>:<number in capitals>` (`nct:NCT00000123`), SCHEMA § 3.1
 MERGE_INDEX = "merge-clinical-trials"
 # A work that was only a copy of a trial's registry record leaves works for its trial (SCHEMA § 1, as grants left works
-# for awards): one doc per removed work, keyed by its URL, {id: W URL, clinical_trial_id: R URL} (written by oxjob #3317)
+# for awards): one doc per removed work, keyed by its URL, and one per copy's DOI, keyed by its https://doi.org/ URL in
+# lower case, each {clinical_trial_id: R URL} (written by oxjob #3317)
 REGISTRY_COPIES_INDEX = "clinical-trials-registry-copies"
 
 # The default order: most cited first, as works; then the newest registered, so the order means something before
@@ -99,17 +100,18 @@ def _citing_trials(id, number):
             }, 404
 
 
-# every work-id miss asks: after repeated failures (no index before the first removal, walden slow), skip a minute
+# every work-id and DOI miss asks: after repeated failures (no index before the first removal, walden slow), skip a
+# minute
 _copies_breaker = Breaker(failures=3, window_s=30, open_s=60)
 
 
-def trial_of_registry_copy(work_short_id):
-    """The trial (short R id) a removed registry-copy work became, or None. Asked only when a work lookup misses, so
-    a failure answers the plain 404."""
+def trial_of_registry_copy(url):
+    """The trial (short R id) a removed registry-copy work became, by the work's URL or its DOI's, or None. Asked only
+    when a work lookup misses, so a failure answers the plain 404."""
     if not _copies_breaker.allow():
         return None
     try:
-        trial = _trial_named(REGISTRY_COPIES_INDEX, [f"https://openalex.org/{work_short_id}"], "clinical_trial_id")
+        trial = _trial_named(REGISTRY_COPIES_INDEX, [url], "clinical_trial_id")
     except Exception:
         _copies_breaker.record(False)
         return None

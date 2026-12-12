@@ -175,20 +175,21 @@ def works_references_get(id):
     return Response(doc or EMPTY_REFERENCES, mimetype="application/json")
 
 
-def registry_copy_answer(work_short_id):
+def registry_copy_answer(url):
     """A 404 naming the clinical trial a removed registry-copy work became (SCHEMA § 1: a copy of a trial's registry
-    record isn't a work, it is the trial), or None. Like the retired grant type, the answer says where it went rather
-    than serving a trial where a work was asked for; hidden with the trials until launch."""
+    record isn't a work, it is the trial), or None; `url` is the work's id or its DOI. Like the retired grant type, the
+    answer says where it went rather than serving a trial where a work was asked for; hidden with the trials until
+    launch."""
     from clinical_trials.views import trial_of_registry_copy   # it imports works' serializer chain
     from core.release_gate import _request_key
     if not (settings.CLINICAL_TRIALS_PUBLIC or _request_key()):
         return None                  # before launch only an admin's key sees trials: a keyless miss never asks
-    trial = trial_of_registry_copy(work_short_id)
+    trial = trial_of_registry_copy(url)
     if not trial or not trials_visible():
         return None
     location = f"https://api.openalex.org/clinical-trials/{trial}"   # the public name, as the grant type's message
     return {"error": "Not Found",
-            "message": f"{work_short_id} isn't a work: it was a copy of a clinical trial's registry record, and is now "
+            "message": f"{url.split('/', 3)[3]} isn't a work: it was a copy of a clinical trial's registry record, and is now "
                        f"the clinical trial {trial}. Find it at {location}",
             "clinical_trial_id": f"https://openalex.org/{trial}"}, 404
 
@@ -293,7 +294,8 @@ def works_id_get(id):
             merged = redirect_if_merged("ids.works_id_get", merged_lookup_id, connection)
             if merged:
                 return merged
-            became_trial = registry_copy_answer(merged_lookup_id)
+        if merged_lookup_id or doi_as_typed:
+            became_trial = registry_copy_answer(full_openalex_id if merged_lookup_id else full_doi)
             if became_trial:
                 return became_trial
         # No work has the DOI as typed: try it without the punctuation a sentence left on its end

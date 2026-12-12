@@ -156,7 +156,9 @@ def copy_became(monkeypatch):
     from clinical_trials import views
     from ids import views as ids_views
 
-    monkeypatch.setattr(views, "trial_of_registry_copy", lambda w: "R1000112421" if w == "W4211063877" else None)
+    monkeypatch.setattr(views, "trial_of_registry_copy", {"https://openalex.org/W4211063877": "R1000112421",
+                                                           "https://doi.org/10.31525/ct1-nct01131676": "R1000112421",
+                                                           }.get)
     monkeypatch.setattr(ids_views, "Search", FakeSearch)
     monkeypatch.setattr(ids_views, "redirect_if_merged", lambda *a: None)
     monkeypatch.setattr(ids_views.lakebase, "should_route", lambda request: False)
@@ -171,6 +173,8 @@ class FakeSearch:
 
     def filter(self, *args, **kwargs):
         return self
+
+    query = sort = filter
 
     def params(self, **kwargs):
         return self
@@ -192,9 +196,21 @@ def test_a_removed_registry_copy_names_its_trial(client, monkeypatch, copy_becam
     assert "https://api.openalex.org/clinical-trials/R1000112421" in body["message"]
 
 
-def test_a_work_never_copied_is_the_plain_404(client, monkeypatch, copy_became):
+@pytest.mark.parametrize("form", ["doi:10.31525/ct1-nct01131676", "https://doi.org/10.31525/CT1-NCT01131676",
+                                  "10.31525/ct1-nct01131676", "doi:10.31525/ct1-nct01131676,"])
+def test_a_registry_copys_doi_names_its_trial(client, monkeypatch, copy_became, form):
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", True)
-    r = client.get("/works/W1")
+    r = client.get(f"/works/{form}")
+    assert r.status_code == 404
+    body = r.get_json()
+    assert body["clinical_trial_id"] == "https://openalex.org/R1000112421"
+    assert body["message"].startswith("10.31525/ct1-nct01131676 isn't a work")
+
+
+@pytest.mark.parametrize("form", ["W1", "doi:10.1186/isrctn00000000", "pmid:123", "arxiv:2305.18290"])
+def test_a_work_never_copied_is_the_plain_404(client, monkeypatch, copy_became, form):
+    monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", True)
+    r = client.get(f"/works/{form}")
     assert r.status_code == 404 and "clinical_trial_id" not in r.get_json()
 
 
@@ -219,7 +235,7 @@ def test_the_lookup_fails_to_the_plain_404(monkeypatch):
     monkeypatch.setattr(views, "Search", type("Broken", (FakeSearch,), {"error": RuntimeError("index_not_found")}))
     monkeypatch.setattr(views, "_copies_breaker", views.Breaker(failures=3, window_s=30, open_s=60))
     for _ in range(3):
-        assert views.trial_of_registry_copy("W4211063877") is None
+        assert views.trial_of_registry_copy("https://openalex.org/W4211063877") is None
     assert not views._copies_breaker.allow()            # then a minute without asking
 
 
