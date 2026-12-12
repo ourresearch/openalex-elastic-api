@@ -342,6 +342,7 @@ def _pop_corpus_clause(params):
     # nor is_pulled (oxjob #2264), so a filter on it, and the default view's hidden pulled works, are checked on the
     # works index too
     corpus = [f for f in filters if "is_xpac" in f or HIDDEN_PIECES_KEY in f or "is_pulled" in f
+              or "has_ai_disclosure" in f  # oxjob #2788
               or HIDDEN_PULLED_KEY in f]
     if not corpus:
         return None

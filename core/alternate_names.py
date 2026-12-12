@@ -10,6 +10,7 @@ ALTERNATE_NAMES = {
     "is_published": ["publish", "peer", "review"],
     "has_doi": ["identifier", "crossref", "doi"],
     "has_fulltext": ["full", "text", "search", "ngrams", "pdf"],
+    "has_ai_disclosure": ["ai", "artificial", "intelligence", "chatgpt", "generative", "llm"],  # oxjob #2788
     "has_pmid": ["pubmed"],
     "has_pmcid": ["pubmed", "central"],
     "has_arxiv": ["arxiv", "preprint"],

@@ -500,6 +500,10 @@ class WorksSchema(Schema):
     is_retracted = fields.Bool()
     # oxjob #2264: false on a doc walden hasn't re-stamped since the field shipped (only pulled works change hash)
     is_pulled = fields.Bool(dump_default=False)
+    # oxjob #2788: the work's own statement that AI was used to make it, word for word, first 100 words. A doc without the
+    # fields has none we found: false and null
+    has_ai_disclosure = fields.Bool(dump_default=False)
+    ai_disclosure = fields.Str(dump_default=None)
     is_paratext = fields.Bool()
     is_xpac = fields.Bool()
     primary_topic = fields.Nested(TopicSchema)

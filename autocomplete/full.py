@@ -73,6 +73,13 @@ def get_filter_results(q):
             ],
         },
         {
+            "name": "has_ai_disclosure",  # oxjob #2788
+            "matches": [
+                {"query": "has ai disclosure", "min_len": 6, "value": True},
+                {"query": "no ai disclosure", "min_len": 5, "value": False},
+            ],
+        },
+        {
             "name": "has_orcid",
             "matches": [
                 {"query": "has orcid", "min_len": 5, "value": True},
