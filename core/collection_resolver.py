@@ -7,6 +7,7 @@ module, which then becomes a `terms` clause in the ES query.
 """
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from flask import g, request, has_request_context
@@ -71,6 +72,50 @@ def too_big_message(entity_type, member_count):
     )
 
 
+def _forwarded_headers():
+    # Forward the current request's Authorization header so users-api can decide
+    # access for THIS caller: the owner reads a private collection, anyone reads one
+    # shared by link (oxjob #646). Without a request context (e.g. unit tests calling
+    # this directly), forward nothing, which reads as a logged-out caller.
+    auth_header = ""
+    if has_request_context():
+        auth_header = request.headers.get("Authorization", "") or ""
+    fwd_headers = {"Authorization": auth_header} if auth_header else {}
+    # Skip users-api's per-IP read limit: this traffic comes from Heroku's shared
+    # egress IPs and is already metered per caller at the proxy. Grants no access.
+    if settings.COLLECTION_RESOLVER_KEY:
+        fwd_headers["X-Collection-Resolver-Key"] = settings.COLLECTION_RESOLVER_KEY
+    return fwd_headers
+
+
+def _ask_users_api(collection_id, headers):
+    """users-api's reply for one collection, or the RequestException that stopped it."""
+    try:
+        return requests.get(
+            f"{settings.USERS_API_URL.rstrip('/')}/collections/{collection_id}/member-ids",
+            params={"max": LIVE_FILTER_LIMIT},
+            headers=headers,
+            timeout=HTTP_TIMEOUT,
+        )
+    except requests.RequestException as e:
+        return e
+
+
+def look_up_together(collection_ids):
+    """Ask users-api for several collections at once, so a filter that joins five waits for the slowest, not for all
+    five in turn (oxjob #3331: 1.1 s of a 2.4 s request from desk). Only the waiting moves here: resolve_collection
+    still reads each reply and makes every check, in the order the request names them."""
+    state = _request_state()
+    if state is None or not settings.USERS_API_URL:
+        return
+    ids = [c for c in dict.fromkeys(collection_ids) if c not in state["resolved"]][:MAX_COLLECTIONS_PER_REQUEST]
+    if len(ids) < 2:
+        return
+    headers = _forwarded_headers()   # read here: a thread has no request
+    with ThreadPoolExecutor(len(ids)) as pool:
+        state["replies"].update(zip(ids, pool.map(lambda c: _ask_users_api(c, headers), ids)))
+
+
 def resolve_collection(collection_id):
     """Look up a collection by ID and return (entity_type, [entity_ids]).
 
@@ -102,32 +147,11 @@ def resolve_collection(collection_id):
             f"A request can use at most {MAX_COLLECTIONS_PER_REQUEST} different collections."
         )
 
-    base = settings.USERS_API_URL.rstrip("/")
-
-    # Forward the current request's Authorization header so users-api can decide
-    # access for THIS caller: the owner reads a private collection, anyone reads one
-    # shared by link (oxjob #646). Without a request context (e.g. unit tests calling
-    # this directly), forward nothing, which reads as a logged-out caller.
-    auth_header = ""
-    if has_request_context():
-        auth_header = request.headers.get("Authorization", "") or ""
-    fwd_headers = {"Authorization": auth_header} if auth_header else {}
-    # Skip users-api's per-IP read limit: this traffic comes from Heroku's shared
-    # egress IPs and is already metered per caller at the proxy. Grants no access.
-    if settings.COLLECTION_RESOLVER_KEY:
-        fwd_headers["X-Collection-Resolver-Key"] = settings.COLLECTION_RESOLVER_KEY
-
-    url = f"{base}/collections/{collection_id}/member-ids"
-    try:
-        resp = requests.get(
-            url,
-            params={"max": LIVE_FILTER_LIMIT},
-            headers=fwd_headers,
-            timeout=HTTP_TIMEOUT,
-        )
-    except requests.RequestException as e:
+    reply = state["replies"].pop(collection_id, None) if state is not None else None
+    resp = reply if reply is not None else _ask_users_api(collection_id, _forwarded_headers())
+    if isinstance(resp, requests.RequestException):
         logger.warning(
-            "collection resolver request failed for %s: %s", collection_id, e,
+            "collection resolver request failed for %s: %s", collection_id, resp,
         )
         raise CollectionResolutionUnavailableError(_UNAVAILABLE_MSG)
 
@@ -261,7 +285,7 @@ def _request_state():
     if not has_request_context():
         return None
     if not hasattr(g, "_collection_resolver"):
-        g._collection_resolver = {"resolved": {}, "ids": 0}
+        g._collection_resolver = {"resolved": {}, "ids": 0, "replies": {}}
     return g._collection_resolver
 
 
