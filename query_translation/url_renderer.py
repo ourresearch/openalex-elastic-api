@@ -7,7 +7,7 @@ Generates the traditional query parameter syntax:
 
 import re
 from typing import Dict, List, Optional, Tuple, Any
-from query_translation.oqo import OQO, LeafFilter, BranchFilter, FilterType, SortBy
+from query_translation.oqo import OQO, LeafFilter, BranchFilter, FilterType, SortBy, is_collection_id
 from query_translation.oql_lang import split_exact_words
 
 # K-ary list proximity `"a"~N~"b"~"c"[...]` (3+ operands, oxjob #514) — an OQL-only
@@ -167,14 +167,17 @@ def render_filters(filters: List[FilterType]) -> Optional[str]:
     # clause `col:a-b` (oxjob #378 S4). The OQO canonicalizer represents a bounded
     # range as two leaves; without this, meta.x_query.url shows two clauses and the
     # GUI hydrates two bound chips instead of one range chip (#378 V1 gate).
-    collapsed_range_at, consumed = _bounded_range_collapse(filters)
+    collapsed_at, consumed = _bounded_range_collapse(filters)
+    excluded_at, folded = _excluded_collections_fold(filters)
+    collapsed_at.update(excluded_at)
+    consumed |= folded
 
     parts = []
     for i, f in enumerate(filters):
-        if i in collapsed_range_at:
-            parts.append(collapsed_range_at[i])
+        if i in collapsed_at:
+            parts.append(collapsed_at[i])
         elif i in consumed:
-            continue  # the other half of an already-emitted collapsed range
+            continue  # folded into a clause already emitted
         else:
             rendered = render_single_filter(f)
             if rendered:
@@ -216,6 +219,21 @@ def _bounded_range_collapse(filters: List[FilterType]):
         consumed.add(gi)
         consumed.add(li)
     return collapsed_range_at, consumed
+
+
+def _excluded_collections_fold(filters: List[FilterType]):
+    """`country is not in [A](col_a) and country is not in [B](col_b)` -> the one clause `col:!col_a|col_b`, which
+    parses back to the same two leaves. A filter URL takes one clause with collections per field (core/filter.py), so
+    as two clauses the echoed URL answered a 400 (oxjob #3331).
+
+    Returns ({index of the first leaf: clause}, indices folded), as _bounded_range_collapse does."""
+    by_column: Dict[str, List[int]] = {}
+    for i, f in enumerate(filters):
+        if isinstance(f, LeafFilter) and f.is_negated and f.operator == "in collection" and f.column_id != "collection":
+            by_column.setdefault(f.column_id, []).append(i)
+    several = {col: at for col, at in by_column.items() if len(at) > 1}
+    return ({at[0]: f"{col}:!" + "|".join(str(filters[i].value) for i in at) for col, at in several.items()},
+            {i for at in several.values() for i in at})
 
 
 def render_single_filter(f: FilterType, depth: int = 0) -> str:
@@ -397,6 +415,8 @@ def render_or_branch(f: BranchFilter) -> str:
             )
         values = positives + [v for v in values if v.startswith("!")]
 
+    if any(is_collection_id(v) for v in values):  # a collection is never read inside quotes (oxjob #3331)
+        return f"{field}:" + "|".join(_quote_if_needed(field, v) for v in values)
     pipe_joined = "|".join(values)
     return f"{field}:{_quote_if_needed(field, pipe_joined)}"
 

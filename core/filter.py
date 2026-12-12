@@ -3,7 +3,7 @@ import re
 from elasticsearch_dsl import Q
 
 from core import merged_ids
-from core.exceptions import APIQueryParamsError
+from core.exceptions import APIQueryParamsError, CollectionTooBigToFilterError
 from core.fields import (CollectionField, OpenAlexIDField, OpenAlexURLTermField, TermField, any_of_terms,
                          collection_ids_query)
 from core.collection_resolver import (
@@ -22,13 +22,15 @@ from settings import MAX_IDS_IN_FILTER
 
 
 def filter_records(fields_dict, filter_params, s, sample=None):
+    on_lists = []   # (nested list, entry_key, query) of filters on a nested list's fields (core.same_entry)
     if filter_params:
         # one merge-index lookup for every author / source / funder ID in the request (oxjob #1124)
         merged_ids.prefetch([v for f in filter_params for k, v in f.items()
                              if type(fields_dict.get(k)) in (OpenAlexIDField, OpenAlexURLTermField)])
+        asked = len(filter_params)
         s, filter_params = _apply_collection_filters(fields_dict, filter_params, s)
-        s, filter_params = _apply_cross_type_collection_filters(fields_dict, filter_params, s)
-    on_lists = []   # (nested list, entry_key, query) of filters on a nested list's fields (core.same_entry)
+        s, filter_params = _apply_cross_type_collection_filters(
+            fields_dict, filter_params, s, on_lists, other_references=asked - len(filter_params))
     for filter in filter_params:
         for key, value in filter.items():
             if key == HIDDEN_PIECES_KEY:
@@ -492,12 +494,7 @@ def _apply_collection_filters(fields_dict, filter_params, s):
 def _value_has_collection_ref(value):
     """True if `value` contains a `col_xxx` segment anywhere."""
     parts = re.split(r"[ |]", value or "")
-    return any(CollectionField.COLLECTION_ID_RE.match(p) for p in parts)
-
-
-def _value_is_pure_collection_ref(value):
-    """True iff value is exactly a single `col_xxx` or `!col_xxx`."""
-    return bool(CollectionField.COLLECTION_ID_RE.match(value or ""))
+    return any(CollectionField.COLLECTION_ID_RE.match(p.lstrip("!")) for p in parts)
 
 
 def resolve_collection_for_field(field, collection_id):
@@ -536,32 +533,109 @@ _WORK_ID_PARAMS = {"referenced_works", "cites", "cited_by"}
 
 def collection_type_for(field):
     """The entity type a `col_...` on this filter must hold, or None when it takes none."""
+    if not hasattr(field, "build_terms_query"):  # /keywords `id`: it answered a 500 (oxjob #3331)
+        return None
     return field.entity_type or ("works" if field.param in _WORK_ID_PARAMS else None)
 
 
-def _apply_cross_type_collection_filters(fields_dict, filter_params, s):
+# A filter that ORs a collection with anything else (`authorships.countries:col_x|US`, oxjob #3331) takes
+# collections of up to this many members in all. Elasticsearch's time grows with the members, and this is how many
+# answer in under 2 s at the 95th percentile (measured 12 Dec 2026: 20,000 in 5 collections, results list and
+# group_by). Raising it later breaks nobody; lowering it would. One collection alone keeps its own live limit.
+OR_LIST_MEMBER_LIMIT = 20_000
+
+OQL_HELP = "https://help.openalex.org/api/oql/"
+
+
+def _check_takes_a_list(field, fields_dict):
+    """Refuse a list with a collection on an alias OQL runs as a different filter, so no list works in URLs alone:
+    `journal` (OQL's source is any source, not only journals), and an alias whose OQL name takes another type of
+    collection, or none (`...host_institution_lineage`, authors' `concepts.id`)."""
+    oql_name = field.alternate_of or field.param
+    same_type = collection_type_for(fields_dict.get(oql_name, field)) == collection_type_for(field)
+    if field.param == "journal" or not same_type:
+        raise APIQueryParamsError(
+            f"The `{field.param}` filter takes one collection (col_...) on its own, not in a list."
+            + (f" For a list, use `{oql_name}`." if same_type else "")
+        )
+
+
+def _read_collection_list(param, value):
+    """`col_a|col_b|US` -> (negated, ["col_a", "col_b"], ["US"]). A leading `!` negates the whole list, as it does
+    for plain values.
+
+    Takes only what OQL runs and its echo reads back: no space beside a value (a space means AND), no empty value,
+    no `null`, and no `!` past the start."""
+    negated = value.startswith("!")
+    operands = value.split("|")
+    if negated:
+        operands = [o.removeprefix("!") for o in operands]
+    collections = [o for o in operands if _is_collection_id(o)]
+    plain = [o for o in operands if not _is_collection_id(o)]
+    if len(operands) > MAX_IDS_IN_FILTER:
+        raise APIQueryParamsError(
+            f"Maximum number of values exceeded for {param}. Decrease values to {MAX_IDS_IN_FILTER} or below."
+        )
+    example = f"{param}:col_abc123|col_def456"
+    for operand in plain:
+        if operand.startswith("!"):
+            raise APIQueryParamsError(
+                f"The ! operator can only be used once, at the beginning of a list, like {param}:!col_abc123|col_def456, "
+                f"meaning in none of them. Problem value: {operand}"
+            )
+        if not operand or operand != operand.strip() or operand == "null" or _value_has_collection_ref(operand):
+            raise APIQueryParamsError(
+                f"'{value}' can't be read. A filter value can join collections and plain values with | (OR), with no "
+                f"spaces around them and no empty or null value, like {example}. For anything else use OQL: {OQL_HELP}"
+            )
+    return negated, collections, plain
+
+
+def _is_collection_id(value):
+    """True iff value is exactly one `col_xxx`, with no `!`."""
+    return not value.startswith("!") and bool(CollectionField.COLLECTION_ID_RE.fullmatch(value))
+
+
+def _plain_values_queries(field, fields_dict, plain):
+    """The plain values ORed beside a collection, with the checks and the clause of a list without one
+    (no query at all when every value is the null-author placeholder handle_or_query leaves out)."""
+    value, _ = unquote_filter_value("|".join(plain))
+    if _value_has_collection_ref(value):  # `"col_a"|col_b`: quoted, it would match nothing
+        raise APIQueryParamsError(f"Write a collection without quotes in the `{field.param}` filter: {value}")
+    # is_quoted: a space inside one value of an OR list is part of the value
+    check_work_type_filter(field, value, is_quoted=True)
+    check_country_filter(field, value, is_quoted=True)
+    return handle_or_query(field, fields_dict, _Queries(), value, None)
+
+
+def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists=None, other_references=0):
     """Pre-pass: resolve `<entity-id-field>:col_xxx` filters into terms clauses on
     the target field. Runs after `_apply_collection_filters`.
 
-    Detection: any filter clause whose value is exactly `col_xxx` or `!col_xxx`,
-    against a Field instance with a non-None `entity_type`.
+    Detection: any filter clause whose value names a collection, against a Field instance with a non-None
+    `entity_type`. One value may OR collections and plain values (`col_a|col_b|US`, oxjob #3331): filter URLs take
+    a part of what OQL runs, never more, and answer the same count (query_translation/oqo_to_es resolves each
+    collection with the same `resolve_collection_for_field`).
 
-    Rejects (Phase 0 decisions, oxjob #266):
-    - `col_xxx` mixed with literal IDs or other refs via `|` / ` ` in one value
-    - Multiple `col_xxx` entries on the same field across filter clauses (v1)
+    Rejects:
+    - Two clauses with a collection on the same field (an AND, which OQL runs; oxjob #266)
     - `col_xxx` on a field with no `entity_type` (defense)
     - `col_xxx` whose resolved entity_type doesn't match the field's
+    - more collections or members than a request takes
 
     Behavior:
     - Unreadable collection (missing, deleted, private) → 404 "not found or not
       shared", positive or negated (oxjob #646; it used to match zero silently)
-    - Empty collection → positive: match zero; negation: no-op
+    - Empty collection → adds nothing to its list; alone, it matches zero, and negated alone it's a no-op
     - Negation `!col_xxx` → wrap the resolved terms clause in `bool.must_not`
+    - A clause on a nested list's field goes to `on_lists`, so it and the request's other filters on that list
+      match within one entry (core.same_entry), as in OQL
     - Type check happens before the budget consumes IDs
 
+    `other_references`: collections the request already named in `collection:`.
     Returns (search, remaining filter_params).
     """
-    cross = []         # (field, raw_value)
+    cross = []         # (field, negated, collection ids, plain values)
     remaining = []
 
     for f in filter_params:
@@ -575,12 +649,6 @@ def _apply_cross_type_collection_filters(fields_dict, filter_params, s):
         if not _value_has_collection_ref(value):
             remaining.append(f)
             continue
-        if not _value_is_pure_collection_ref(value):
-            raise APIQueryParamsError(
-                f"'{value}' mixes a collection reference (col_...) with literal "
-                f"values or another reference. v1 supports only a single "
-                f"col_... per filter clause (no `|` / space mixing)."
-            )
         field = fields_dict.get(key) or fields_dict.get(key.replace("-", "_"))
         if field is None:
             # Unknown field — let the main loop produce the standard
@@ -593,53 +661,80 @@ def _apply_cross_type_collection_filters(fields_dict, filter_params, s):
                 f"references (col_...). Use a same-type `collection:` filter "
                 f"or a literal value list."
             )
-        cross.append((field, value))
+        if "|" in value:
+            _check_takes_a_list(field, fields_dict)
+        cross.append((field, *_read_collection_list(key, value)))
 
     if not cross:
         return s, remaining
 
     # Request-wide cap on collection references, before any is resolved (#646 H1).
-    check_collection_reference_count(len(cross))
+    check_collection_reference_count(other_references + sum(len(collections) for _, _, collections, _ in cross))
 
-    # Phase 0 decision: one col_... per (field, request) in v1.
-    seen = {}
-    for field, value in cross:
+    # One clause with a collection per (field, request): the URL form of an AND is OQL's alone.
+    seen = set()
+    for field, _, collections, _ in cross:
         if field.param in seen:
             raise APIQueryParamsError(
-                f"Multiple collection references for the `{field.param}` filter "
-                f"are not supported in v1."
+                f"Only one `{field.param}` filter per request can name collections. To match any of them, join them "
+                f"with |, like {field.param}:col_abc123|col_def456. To match all of them, use OQL: {OQL_HELP}"
             )
-        seen[field.param] = value
+        seen.add(field.param)
 
+    ors = any(len(collections) + len(plain) > 1 for _, _, collections, plain in cross)
+    limit = OR_LIST_MEMBER_LIMIT if ors else MAX_RESOLVED_IDS_PER_REQUEST
+    # before any collection is resolved, so a bad plain value costs no call
+    plain_queries = [_plain_values_queries(field, fields_dict, plain) if plain else [] for field, _, _, plain in cross]
     total_ids = 0
 
-    def _budget(count):
-        nonlocal total_ids
-        total_ids += count
-        if total_ids > MAX_RESOLVED_IDS_PER_REQUEST:
-            raise APIQueryParamsError(
-                f"cross-type collection filters resolved to too many entities "
-                f"(max {MAX_RESOLVED_IDS_PER_REQUEST})"
-            )
+    for (field, negated, collections, _), queries in zip(cross, plain_queries):
+        for collection_id in collections:
+            _etype, ids = resolve_collection_for_field(field, collection_id)
+            total_ids += len(ids)
+            if total_ids > limit:
+                if ors:
+                    raise CollectionTooBigToFilterError(
+                        f"Too big to filter live: a filter that joins a collection to other values with | takes "
+                        f"collections of up to {limit:,} members in all. Filter by one collection that holds them all, "
+                        f"or use OQL: {OQL_HELP}"
+                    )
+                raise APIQueryParamsError(
+                    f"cross-type collection filters resolved to too many entities "
+                    f"(max {MAX_RESOLVED_IDS_PER_REQUEST})"
+                )
+            queries.append(collection_members_query(field, ids))
 
-    for field, value in cross:
-        negate = value.startswith("!")
-        collection_id = value[1:] if negate else value
-
-        etype, ids = resolve_collection_for_field(field, collection_id)
-
-        _budget(len(ids))
-
-        if not ids:
-            if negate:
-                continue
-            s = s.filter(Q("terms", **{field.es_field(): []}))
-            continue
-
-        clause = any_of_terms(field.build_terms_query, ids)
-        if negate:
-            s = s.filter(~Q("bool", must=clause))
+        q = _any_of(queries)
+        if negated:
+            q = ~Q("bool", must=q)
+        if on_lists is not None and field.nested_path:
+            on_lists.append((field.nested_path, entry_key(field), q))
         else:
-            s = s.filter(clause)
+            s = s.filter(q)
 
     return s, remaining
+
+
+def collection_members_query(field, ids):
+    """Records whose `field` holds one of a collection's member IDs; an empty collection matches none. Shared with
+    OQL (query_translation/oqo_to_es), so both build the same clause."""
+    if not ids:
+        return Q("terms", **{field.es_field(): []})
+    return any_of_terms(field.build_terms_query, ids)
+
+
+def _any_of(queries):
+    """The queries ORed. `terms` clauses on one index field become one sorted clause: the same matches, and about 25%
+    less Elasticsearch time than five (oxjob #3331: 20,000 IDs, 683 ms instead of 937)."""
+    if len(queries) == 1:
+        return queries[0]
+    values, others = {}, []
+    for q in queries:
+        body = q.to_dict()
+        if list(body) == ["terms"] and len(body["terms"]) == 1:
+            (es_field, ids), = body["terms"].items()
+            values.setdefault(es_field, set()).update(ids)
+        else:
+            others.append(q)
+    ored = others + [any_of_terms(lambda chunk, f=f: Q("terms", **{f: chunk}), sorted(ids)) for f, ids in values.items()]
+    return ored[0] if len(ored) == 1 else Q("bool", should=ored, minimum_should_match=1)
