@@ -97,10 +97,9 @@ def test_a_leading_bang_negates_the_whole_list(value):
     assert codes(inside) == {"FR", "DE", "US"}
 
 
-def test_negated_list_of_empty_collections_matches_everything():
-    (clause,) = clauses(f"{COUNTRY}:!col_none|col_none")
-    assert clause == {"bool": {"must_not": [{"terms": {"authorships.countries": []}}]}} or \
-        codes(clause["bool"]["must_not"][0]) == set()
+@pytest.mark.parametrize("value", ["!col_none", "!col_none|col_none"])
+def test_leaving_out_empty_collections_leaves_out_nothing(value):
+    assert clauses(f"{COUNTRY}:{value}") == []
 
 
 def test_lists_on_two_fields_are_anded_with_the_other_filters():
@@ -135,8 +134,22 @@ def test_a_bang_past_the_start_is_refused(value):
     assert "beginning of a list" in refused(f"{COUNTRY}:{value}")
 
 
-def test_a_quoted_collection_is_refused_not_dropped():
-    assert "without quotes" in refused('keywords.id:col_eu|"col_asia"')
+@pytest.mark.parametrize("filters", [
+    'primary_location.source.type:col_types|"col_types"', 'primary_location.source.type:"col_types"|journal',
+    'primary_location.source.type:!"col_types"|journal',
+])
+def test_a_quoted_collection_in_a_list_is_refused_not_dropped(filters):
+    assert "without quotes" in refused(filters)
+
+
+@pytest.mark.parametrize("value", [
+    'col_js|"!S19"', 'col_js|"!S19"|S20', '!col_js|"!S19"', 'col_js|"null"', 'col_js|""', 'col_js|"', 'col_js|" S19"',
+    '"S11|col_js|S12"', 'col_js|"S11', '"S11|col_js"', 'col_js|"S11 col_js2"',
+])
+def test_quotes_hide_nothing_from_the_checks(value, resolver):
+    with pytest.raises(APIQueryParamsError):
+        filter_records(works_fields, [{SOURCE: value}], Search())
+    assert resolver == []
 
 
 def test_plain_values_keep_their_own_checks_and_cost_no_lookup(resolver):
@@ -155,6 +168,12 @@ def test_a_wrong_type_or_unreadable_collection_anywhere_in_the_list():
 def test_two_clauses_with_collections_on_one_field_are_still_refused():
     assert "Only one" in refused(f"{COUNTRY}:col_eu|US,{COUNTRY}:col_asia")
     assert len(clauses(f"{COUNTRY}:col_eu|US,{COUNTRY}:FR")) == 2
+
+
+def test_two_names_of_one_filter_are_one_filter_when_there_is_a_list():
+    assert "Only one" in refused("author.id:col_people|A13,authorships.author.id:col_people")
+    assert "Only one" in refused(f"journal:col_js,{SOURCE}:col_js2|S19")
+    assert len(clauses("author.id:col_people,authorships.author.id:col_people")) == 2   # as before lists
 
 
 def test_filters_oql_reads_as_another_one_take_no_list():
@@ -177,7 +196,8 @@ def test_at_most_five_collections_a_request(resolver):
 def test_the_same_type_collection_filter_counts_as_a_reference():
     with pytest.raises(APIQueryParamsError, match="at most 5"):
         core.filter._apply_cross_type_collection_filters(
-            works_fields, [{COUNTRY: "col_eu|col_eu|col_eu|col_eu|col_eu"}], Search(), other_references=1)
+            works_fields, [{COUNTRY: "col_eu|col_eu|col_eu|col_eu|col_eu"}], Search(),
+            used={"references": 1, "members": 1})
 
 
 def test_at_most_100_values():
@@ -189,11 +209,17 @@ def test_members_past_the_limit_are_a_400_never_a_partial_answer(monkeypatch, re
     half = [f"S{n}" for n in range(10, 10 + OR_LIST_MEMBER_LIMIT // 2)]
     monkeypatch.setitem(COLLECTIONS, "col_half", ("sources", half))
     monkeypatch.setitem(COLLECTIONS, "col_over", ("sources", half + ["S11"]))
-    assert len(clauses(f"{SOURCE}:col_half|col_half|S15")) == 1
+    monkeypatch.setitem(COLLECTIONS, "col_half2", ("sources", half))
+    assert len(clauses(f"{SOURCE}:col_half|col_half2|S15")) == 1
     message = refused(f"{SOURCE}:col_half|col_over|S15", error=CollectionTooBigToFilterError)
     assert f"{OR_LIST_MEMBER_LIMIT:,}" in message
     # the request's other collections count too
     refused(f"{SOURCE}:col_over,{COUNTRY}:col_eu|US,best_oa_location.source.id:col_half", error=CollectionTooBigToFilterError)
+    # so do the members of `collection:`
+    for members, ok in ((OR_LIST_MEMBER_LIMIT - 2, True), (OR_LIST_MEMBER_LIMIT - 1, False)):
+        monkeypatch.setitem(COLLECTIONS, "col_works", ("works", [f"W{n}" for n in range(10, 10 + members)]))
+        asked = f"collection:col_works,{COUNTRY}:col_eu|US"
+        assert len(clauses(asked)) == 2 if ok else refused(asked, error=CollectionTooBigToFilterError)
     # a collection alone keeps its own limit
     assert len(clauses(f"{SOURCE}:col_over,best_oa_location.source.id:col_half")) == 2
     monkeypatch.setitem(COLLECTIONS, "col_huge", ("sources", [f"S{n}" for n in range(MAX_RESOLVED_IDS_PER_REQUEST + 1)]))
@@ -204,7 +230,7 @@ def test_members_past_the_limit_are_a_400_never_a_partial_answer(monkeypatch, re
 
 @pytest.mark.parametrize("filters", [
     f"{COUNTRY}:col_eu|US|CN", f"{COUNTRY}:col_eu|col_asia", f"{COUNTRY}:col_eu|col_asia|US",
-    f"{COUNTRY}:!col_eu|US", f"{COUNTRY}:!col_eu|col_asia", f"{COUNTRY}:!col_eu|col_asia|US|CN",
+    f"{COUNTRY}:!col_eu|US", f"{COUNTRY}:!col_eu|!US", f"{COUNTRY}:!US|col_eu", f"{COUNTRY}:!col_eu|col_asia", f"{COUNTRY}:!col_eu|col_asia|US|CN",
     f"{SOURCE}:col_js|col_js2|S19", f"{SOURCE}:!col_js|S19,{COUNTRY}:col_eu|US",
     "primary_location.source.type:col_types|book series",
     "primary_location.source.type:col_types|book series|conference",
@@ -243,3 +269,13 @@ def test_a_collection_on_a_nested_list_matches_within_one_entry():
 def test_keywords_id_takes_no_collection_rather_than_a_500():
     from keywords.fields import fields_dict as keywords_fields
     assert "does not support" in refused("id:col_eu", keywords_fields)
+
+
+def test_a_group_on_a_nested_list_counts_only_the_entries_the_collection_matches():
+    from core.group_by.buckets import entry_filter
+    by_country = next(f for f in trials_fields.values() if f.nested_path == "investigators" and f.entity_type == "countries")
+    param = next(p for p, f in trials_fields.items() if f.nested_path == "investigators" and f.entity_type == "authors")
+    for value, want in (("col_people|A13", {"A11", "A12", "A13"}), ("col_people", {"A11", "A12"})):
+        entry = entry_filter(trials_fields, by_country, {"filters": map_filter_params(f"{param}:{value}")}).to_dict()
+        (clause,) = entry["bool"]["filter"]
+        assert codes(clause) == {f"https://openalex.org/{a}" for a in want}

@@ -27,10 +27,9 @@ def filter_records(fields_dict, filter_params, s, sample=None):
         # one merge-index lookup for every author / source / funder ID in the request (oxjob #1124)
         merged_ids.prefetch([v for f in filter_params for k, v in f.items()
                              if type(fields_dict.get(k)) in (OpenAlexIDField, OpenAlexURLTermField)])
-        asked = len(filter_params)
-        s, filter_params = _apply_collection_filters(fields_dict, filter_params, s)
-        s, filter_params = _apply_cross_type_collection_filters(
-            fields_dict, filter_params, s, on_lists, other_references=asked - len(filter_params))
+        used = {"references": 0, "members": 0}   # what `collection:` took of the request's limits
+        s, filter_params = _apply_collection_filters(fields_dict, filter_params, s, used)
+        s, filter_params = _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists, used)
     for filter in filter_params:
         for key, value in filter.items():
             if key == HIDDEN_PIECES_KEY:
@@ -66,8 +65,14 @@ def list_filters(fields_dict, filter_params, path):
     found = []
     for f in filter_params or ():
         for key, value in f.items():
-            if key in (HIDDEN_PIECES_KEY, HIDDEN_PULLED_KEY, "include_xpac", "include-xpac") \
-                    or _value_has_collection_ref(value):
+            if key in (HIDDEN_PIECES_KEY, HIDDEN_PULLED_KEY, "include_xpac", "include-xpac"):
+                continue
+            if _value_has_collection_ref(value):
+                field = fields_dict.get(key) or fields_dict.get(key.replace("-", "_"))
+                if field is not None and field.nested_path == path:
+                    # filter_records has checked the clause and resolved its collections (kept for the request)
+                    q, _ = _collection_clause(field, fields_dict, *_read_collection_list(key, value))
+                    found += [(entry_key(field), q)] if q is not None else []
                 continue
             field = get_field(fields_dict, key)
             if field.nested_path == path:
@@ -397,7 +402,7 @@ def handle_and_query(field, s, value):
 MAX_COLLECTIONS_PER_REQUEST = 1
 
 
-def _apply_collection_filters(fields_dict, filter_params, s):
+def _apply_collection_filters(fields_dict, filter_params, s, used=None):
     """Pre-pass: resolve a single positive or negated `collection:` filter into an ES
     `terms` clause on entity id.
 
@@ -405,7 +410,7 @@ def _apply_collection_filters(fields_dict, filter_params, s):
     intersection removed); >1 and `|`-OR within a value both 400 fail-fast.
 
     Returns (search, remaining filter_params) with the `collection:` entry
-    consumed.
+    consumed, and adds the collections and members it took to `used`.
     """
     positives = []
     negatives = []
@@ -467,6 +472,9 @@ def _apply_collection_filters(fields_dict, filter_params, s):
                 f"collection: filter resolved to too many entities "
                 f"(max {MAX_RESOLVED_IDS_PER_REQUEST})"
             )
+        if used is not None:
+            used["references"] += 1
+            used["members"] += count
 
     # Positive collection (at most one — enforced above).
     if positives:
@@ -565,29 +573,35 @@ def _read_collection_list(param, value):
     for plain values.
 
     Takes only what OQL runs and its echo reads back: no space beside a value (a space means AND), no empty value,
-    no `null`, and no `!` past the start."""
+    no `null`, no quoted collection, and no `!` unless the list starts with one (`!col_a|!US` reads as `!col_a|US`,
+    as in a plain list). Each plain value is read without its own quotes first, so they can't hide one of these."""
     negated = value.startswith("!")
     operands = value.split("|")
-    if negated:
-        operands = [o.removeprefix("!") for o in operands]
-    collections = [o for o in operands if _is_collection_id(o)]
-    plain = [o for o in operands if not _is_collection_id(o)]
     if len(operands) > MAX_IDS_IN_FILTER:
         raise APIQueryParamsError(
             f"Maximum number of values exceeded for {param}. Decrease values to {MAX_IDS_IN_FILTER} or below."
         )
-    example = f"{param}:col_abc123|col_def456"
-    for operand in plain:
-        if operand.startswith("!"):
+    collections, plain = [], []
+    for operand in operands:
+        operand = operand.removeprefix("!") if negated else operand
+        if _is_collection_id(operand):
+            collections.append(operand)
+            continue
+        read = operand[1:-1] if len(operand) > 1 and operand[0] == operand[-1] == '"' else operand
+        if read.startswith("!"):
             raise APIQueryParamsError(
                 f"The ! operator can only be used once, at the beginning of a list, like {param}:!col_abc123|col_def456, "
                 f"meaning in none of them. Problem value: {operand}"
             )
-        if not operand or operand != operand.strip() or operand == "null" or _value_has_collection_ref(operand):
+        if read != operand and _is_collection_id(read):  # quoted, it would be a plain value that matches nothing
+            raise APIQueryParamsError(f"Write a collection without quotes in the `{param}` filter: {operand}")
+        if not read or read != read.strip() or read == "null" or '"' in read or _value_has_collection_ref(read):
             raise APIQueryParamsError(
                 f"'{value}' can't be read. A filter value can join collections and plain values with | (OR), with no "
-                f"spaces around them and no empty or null value, like {example}. For anything else use OQL: {OQL_HELP}"
+                f"spaces around them and no empty or null value, like {param}:col_abc123|col_def456. For anything else "
+                f"use OQL: {OQL_HELP}"
             )
+        plain.append(read)
     return negated, collections, plain
 
 
@@ -596,19 +610,40 @@ def _is_collection_id(value):
     return not value.startswith("!") and bool(CollectionField.COLLECTION_ID_RE.fullmatch(value))
 
 
+def _names_quoted_collection(value):
+    """True iff a list quotes a collection (`"col_a"|US`)."""
+    return "|" in value and any(_is_collection_id(o.strip('!"')) for o in value.split("|"))
+
+
 def _plain_values_queries(field, fields_dict, plain):
     """The plain values ORed beside a collection, with the checks and the clause of a list without one
     (no query at all when every value is the null-author placeholder handle_or_query leaves out)."""
-    value, _ = unquote_filter_value("|".join(plain))
-    if _value_has_collection_ref(value):  # `"col_a"|col_b`: quoted, it would match nothing
-        raise APIQueryParamsError(f"Write a collection without quotes in the `{field.param}` filter: {value}")
+    if not plain:
+        return []
+    value = "|".join(plain)
     # is_quoted: a space inside one value of an OR list is part of the value
     check_work_type_filter(field, value, is_quoted=True)
     check_country_filter(field, value, is_quoted=True)
     return handle_or_query(field, fields_dict, _Queries(), value, None)
 
 
-def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists=None, other_references=0):
+def _collection_clause(field, fields_dict, negated, collections, plain, count_members=None):
+    """(the clause of one filter that names collections, how many members they hold). The clause is None when it
+    leaves nothing out: `!` before collections that are all empty. `count_members(n)` is told of each collection."""
+    queries, members = _plain_values_queries(field, fields_dict, plain), 0
+    for collection_id in dict.fromkeys(collections):
+        _etype, ids = resolve_collection_for_field(field, collection_id)
+        members += len(ids)
+        if count_members:
+            count_members(len(ids))
+        queries.append(collection_members_query(field, ids))
+    if negated and not members and not plain:
+        return None, members
+    q = _any_of(queries)
+    return (~Q("bool", must=q) if negated else q), members
+
+
+def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists=None, used=None):
     """Pre-pass: resolve `<entity-id-field>:col_xxx` filters into terms clauses on
     the target field. Runs after `_apply_collection_filters`.
 
@@ -632,7 +667,7 @@ def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists
       match within one entry (core.same_entry), as in OQL
     - Type check happens before the budget consumes IDs
 
-    `other_references`: collections the request already named in `collection:`.
+    `used`: how many references and members the request's `collection:` filter took, which count too.
     Returns (search, remaining filter_params).
     """
     cross = []         # (field, negated, collection ids, plain values)
@@ -646,13 +681,13 @@ def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists
         if key in ("include_xpac", "include-xpac", HIDDEN_PIECES_KEY, HIDDEN_PULLED_KEY):
             remaining.append(f)
             continue
-        if not _value_has_collection_ref(value):
+        field = fields_dict.get(key) or fields_dict.get(key.replace("-", "_"))
+        quoted = field is not None and _names_quoted_collection(value) and collection_type_for(field) is not None
+        if not _value_has_collection_ref(value) and not quoted:
             remaining.append(f)
             continue
-        field = fields_dict.get(key) or fields_dict.get(key.replace("-", "_"))
-        if field is None:
-            # Unknown field — let the main loop produce the standard
-            # "not a valid filter field" error.
+        if field is None or field.filter_refusal:
+            # Unknown or refused field — let the main loop produce the standard error.
             remaining.append(f)
             continue
         if collection_type_for(field) is None:
@@ -668,45 +703,48 @@ def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists
     if not cross:
         return s, remaining
 
-    # Request-wide cap on collection references, before any is resolved (#646 H1).
-    check_collection_reference_count(other_references + sum(len(collections) for _, _, collections, _ in cross))
+    # Request-wide cap on collection references, before any of these is resolved (#646 H1).
+    used = used or {"references": 0, "members": 0}
+    check_collection_reference_count(used["references"] + sum(len(collections) for _, _, collections, _ in cross))
 
-    # One clause with a collection per (field, request): the URL form of an AND is OQL's alone.
-    seen = set()
-    for field, _, collections, _ in cross:
-        if field.param in seen:
-            raise APIQueryParamsError(
-                f"Only one `{field.param}` filter per request can name collections. To match any of them, join them "
-                f"with |, like {field.param}:col_abc123|col_def456. To match all of them, use OQL: {OQL_HELP}"
-            )
-        seen.add(field.param)
-
+    # One clause with a collection per (field, request): the URL form of an AND is OQL's alone. OQL reads two names
+    # of one filter as that filter, so a list can't stand beside a collection under the other name either.
     ors = any(len(collections) + len(plain) > 1 for _, _, collections, plain in cross)
-    limit = OR_LIST_MEMBER_LIMIT if ors else MAX_RESOLVED_IDS_PER_REQUEST
+    seen = set()
+    for field, _, _, _ in cross:
+        name = (field.alternate_of or field.param) if ors else field.param
+        if name in seen:
+            raise APIQueryParamsError(
+                f"Only one `{name}` filter per request can name collections. To match any of them, join them "
+                f"with |, like {name}:col_abc123|col_def456. To match all of them, use OQL: {OQL_HELP}"
+            )
+        seen.add(name)
+
+    total_ids = used["members"]
+
+    def count_members(n):
+        nonlocal total_ids
+        total_ids += n
+        if ors and total_ids > OR_LIST_MEMBER_LIMIT:
+            raise CollectionTooBigToFilterError(
+                f"Too big to filter live: a request that joins a collection to other values with | takes collections "
+                f"of up to {OR_LIST_MEMBER_LIMIT:,} members in all. Filter by one collection that holds them all, or "
+                f"use OQL, which is slow for big ones: {OQL_HELP}"
+            )
+        if total_ids > MAX_RESOLVED_IDS_PER_REQUEST:
+            raise APIQueryParamsError(
+                f"cross-type collection filters resolved to too many entities "
+                f"(max {MAX_RESOLVED_IDS_PER_REQUEST})"
+            )
+
     # before any collection is resolved, so a bad plain value costs no call
-    plain_queries = [_plain_values_queries(field, fields_dict, plain) if plain else [] for field, _, _, plain in cross]
-    total_ids = 0
+    for field, _, _, plain in cross:
+        _plain_values_queries(field, fields_dict, plain)
 
-    for (field, negated, collections, _), queries in zip(cross, plain_queries):
-        for collection_id in collections:
-            _etype, ids = resolve_collection_for_field(field, collection_id)
-            total_ids += len(ids)
-            if total_ids > limit:
-                if ors:
-                    raise CollectionTooBigToFilterError(
-                        f"Too big to filter live: a filter that joins a collection to other values with | takes "
-                        f"collections of up to {limit:,} members in all. Filter by one collection that holds them all, "
-                        f"or use OQL: {OQL_HELP}"
-                    )
-                raise APIQueryParamsError(
-                    f"cross-type collection filters resolved to too many entities "
-                    f"(max {MAX_RESOLVED_IDS_PER_REQUEST})"
-                )
-            queries.append(collection_members_query(field, ids))
-
-        q = _any_of(queries)
-        if negated:
-            q = ~Q("bool", must=q)
+    for field, negated, collections, plain in cross:
+        q, _ = _collection_clause(field, fields_dict, negated, collections, plain, count_members)
+        if q is None:
+            continue
         if on_lists is not None and field.nested_path:
             on_lists.append((field.nested_path, entry_key(field), q))
         else:
