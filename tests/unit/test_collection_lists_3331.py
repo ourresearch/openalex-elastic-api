@@ -279,3 +279,75 @@ def test_a_group_on_a_nested_list_counts_only_the_entries_the_collection_matches
         entry = entry_filter(trials_fields, by_country, {"filters": map_filter_params(f"{param}:{value}")}).to_dict()
         (clause,) = entry["bool"]["filter"]
         assert codes(clause) == {f"https://openalex.org/{a}" for a in want}
+
+
+# ---------- looking a list's collections up at the same time ----------
+
+@pytest.fixture
+def users_api(monkeypatch):
+    """The real resolver over a fake users-api. Yields (calls, replies by collection, most calls at one time)."""
+    import threading
+
+    from flask import Flask
+
+    import settings
+    from core import collection_resolver
+    calls, replies, most, live, lock = [], {}, [0], [0], threading.Lock()
+    monkeypatch.setattr(settings, "USERS_API_URL", "http://users-api.test")
+    monkeypatch.setattr(core.filter, "resolve_collection", collection_resolver.resolve_collection)
+    together = threading.Barrier(2, timeout=0.5)
+
+    class Reply:
+        def __init__(self, status_code, body=None):
+            self.status_code, self.body = status_code, body
+
+        def json(self):
+            return self.body
+
+    def get(url, params=None, headers=None, timeout=None):
+        cid = url.split("/")[-2]
+        with lock:
+            calls.append((cid, (headers or {}).get("Authorization")))
+            live[0] += 1
+            most[0] = max(most[0], live[0])
+        try:
+            together.wait()   # two calls meet here only if they run at once
+        except threading.BrokenBarrierError:
+            pass
+        with lock:
+            live[0] -= 1
+        found = replies.get(cid, COLLECTIONS.get(cid))
+        if isinstance(found, Exception):
+            raise found
+        if found is None:
+            return Reply(404)
+        return Reply(200, {"entity_type": found[0], "member_count": len(found[1]), "member_ids": found[1]})
+
+    monkeypatch.setattr(collection_resolver.requests, "get", get)
+    with Flask("t").test_request_context(headers={"Authorization": "Bearer caller"}):
+        yield calls, replies, most
+
+
+def test_a_lists_collections_are_asked_for_at_once_as_the_caller_and_once_each(users_api):
+    calls, _, most = users_api
+    (clause,) = clauses(f"{COUNTRY}:col_eu|col_asia|col_eu|US")
+    assert codes(clause) == {"FR", "DE", "JP", "CN", "US"}
+    assert sorted(calls) == [("col_asia", "Bearer caller"), ("col_eu", "Bearer caller")] and most[0] == 2
+    clauses(f"{COUNTRY}:col_eu|col_asia|col_eu|US")   # a group_by re-run asks nothing again
+    assert len(calls) == 2
+
+
+def test_looking_up_at_once_keeps_every_check(users_api):
+    import requests
+
+    from core.exceptions import CollectionResolutionUnavailableError
+    _, replies, _ = users_api
+    refused(f"{COUNTRY}:col_eu|col_private|US", error=CollectionNotFoundError)
+    assert "is type 'works'" in refused(f"{COUNTRY}:col_wrong|col_gone")   # the first problem named, as one by one
+    replies["col_asia"] = requests.ConnectionError("down")
+    refused(f"{COUNTRY}:col_eu|col_asia", error=CollectionResolutionUnavailableError)
+
+
+def test_one_collection_is_one_plain_call(users_api):
+    calls, _, _ = users_api
+    assert len(clauses(f"{COUNTRY}:col_eu")) == 1 and calls == [("col_eu", "Bearer caller")]

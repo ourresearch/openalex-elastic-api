@@ -9,6 +9,7 @@ from core.fields import (CollectionField, OpenAlexIDField, OpenAlexURLTermField,
 from core.collection_resolver import (
     MAX_RESOLVED_IDS_PER_REQUEST,
     check_collection_reference_count,
+    look_up_together,
     resolve_collection,
 )
 from core.country_values import check_country_filter
@@ -740,6 +741,7 @@ def _apply_cross_type_collection_filters(fields_dict, filter_params, s, on_lists
     # before any collection is resolved, so a bad plain value costs no call
     for field, _, _, plain in cross:
         _plain_values_queries(field, fields_dict, plain)
+    look_up_together(c for _, _, collections, _ in cross for c in collections)
 
     for field, negated, collections, plain in cross:
         q, _ = _collection_clause(field, fields_dict, negated, collections, plain, count_members)
