@@ -459,6 +459,7 @@ _f("OA published", "best_oa_location.is_published", "bool")
 # "full text" alone is the broad full-text SEARCH field; the availability flag keeps
 # the "has …" qualifier to avoid the _ALIAS collision (oxjob #363, Jason's call).
 _f("has full text", "has_fulltext", "bool")
+_f("has AI disclosure", "has_ai_disclosure", "bool")  # oxjob #2788
 
 # --- oxjob #402 Tier-2 location/source mirror BOOLEANS ---
 # Scope words: primary_location unmarked ("primary …"), best_oa_location "best OA …",

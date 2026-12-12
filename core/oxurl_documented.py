@@ -31,7 +31,7 @@ OXURL_DOCUMENTED_WORKS_COLUMNS = frozenset({
     'cited_by', 'cites', 'concept.id', 'concepts.id', 'concepts.wikidata',
     'concepts_count', 'created_date', 'default.search', 'display_name', 'doi',
     'from_publication_date', 'fulltext_origin', 'has_content.grobid_xml',
-    'has_fulltext', 'has_oa_accepted_or_published_version',
+    'has_fulltext', 'has_ai_disclosure', 'has_oa_accepted_or_published_version',
     'has_oa_submitted_version', 'has_pmcid', 'has_references', 'ids.mag',
     'indexed_in',
     'ids.openalex', 'ids.pmcid', 'ids.pmid', 'institutions.continent',

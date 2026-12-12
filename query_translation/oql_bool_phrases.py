@@ -34,6 +34,7 @@ BOOL_PHRASES = {
     'best_oa_location.is_accepted': ("it's open access accepted", "it's not open access accepted"),
     'best_oa_location.is_published': ("it's open access published", "it's not open access published"),
     'has_fulltext': ('it has full text', "it doesn't have full text"),
+    'has_ai_disclosure': ('it has an AI disclosure', "it doesn't have an AI disclosure"),  # oxjob #2788
     'primary_location.is_oa': ("it's open access in its primary location", "it's not open access in its primary location"),
     'primary_location.is_published': ("it's published in its primary location", "it's not published in its primary location"),
     'primary_location.is_accepted': ("it's accepted in its primary location", "it's not accepted in its primary location"),

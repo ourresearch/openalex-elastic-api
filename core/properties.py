@@ -583,7 +583,11 @@ CAP_COLUMN = "column"
 # `fields.id` and fields' `subfields.id` filters become id terms (number -> string, no `range`): as numeric ranges over
 # URL ids they matched nothing (/domains?filter=fields.id:27 -> 0), so no working query breaks. Type and operator
 # changes = MAJOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "26.0.0"
+# 26.1.0 (oxjob #2788, Jason 2026-12-12, RULINGS section 3): works gain `has_ai_disclosure` (a filter, group_by, sort; OQL "has AI
+# disclosure"; a GUI filter): the work itself says AI was used to make it; and the column `ai_disclosure`: that statement, word
+# for word, first 100 words. A doc without the fields reads false and null: no statement found, not "no AI used". Two
+# properties added = MINOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "26.1.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │
