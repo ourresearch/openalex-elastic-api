@@ -100,7 +100,7 @@ DOCSTRINGS = {
     "is_paratext": 'We have marked the work as "paratext". Paratext means things like front/back cover, table of contents, and issue information.',
     "is_retracted": "The work has been retracted",
     "is_pulled": "The work's publisher, host or authors retracted, withdrew or removed it. Includes every retracted work except a retract-and-replace and a Cochrane review withdrawn as out of date",
-    "has_ai_disclosure": "The work itself says AI was used to make it, for anything from language editing to the whole paper (works from 2023 on, read from the full text where we have it, else the abstract). The statement is in ai_disclosure. false means we found no such statement, not that no AI was used",
+    "has_ai_disclosure": "The work itself says AI was used to make it, for anything from language editing to the whole paper (works from 2023 on, found in the abstract, or in the full text where we have it). The statement is in ai_disclosure. false means we found no such statement, not that no AI was used",
     "is_traditional": "The work's type is a traditional scholarly work (article, book, book chapter, dissertation, conference paper, preprint, review, editorial, letter, erratum, retraction, book review, data paper, software paper). false = any other type (dataset, software, report, paratext...). Not the same as peer-reviewed.",
     "source.issn": "The work's journal, by ISSN",
     "source.type": "The type of source for the work. For example, you can filter for only works in journals, or in repositories.",
