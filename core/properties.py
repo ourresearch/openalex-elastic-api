@@ -579,7 +579,11 @@ CAP_COLUMN = "column"
 # 25.3.0 (oxjob #2853, Casey 2026-12-10 16:49 CT, "Go on both", relayed by the Chief of staff): sources gain `ids.nlm`
 # (a filter, eq/or/null): the journal's NLM IDs, the id PubMed and NLM's catalog use, a list (a renamed journal holds
 # one per title). One property added = MINOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "25.3.0"
+# 26.0.0 (oxjob #3353, Casey 2026-12-12 "We don't need to ask Jason. If it makes sense we can update it"): domains'
+# `fields.id` and fields' `subfields.id` filters become id terms (number -> string, no `range`): as numeric ranges over
+# URL ids they matched nothing (/domains?filter=fields.id:27 -> 0), so no working query breaks. Type and operator
+# changes = MAJOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "26.0.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

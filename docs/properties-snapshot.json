@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "693a5718b7656b7c924ac1b184a4219693f3d0861cfee276878b4cef1d81790e",
+    "fingerprint": "f2865b461573b53289972eab1f07a572fc45de49ba3b731b5ee4df94696cb2e8",
     "property_count": 1055,
-    "version": "25.3.0"
+    "version": "26.0.0"
   },
   "properties": {
     "author-types": {
@@ -5675,13 +5675,12 @@
           "eq",
           "not",
           "null",
-          "or",
-          "range"
+          "or"
         ],
         "supported_by": [
           "gui"
         ],
-        "type": "number"
+        "type": "string"
       },
       "from_created_date": {
         "actions": [
@@ -6248,13 +6247,12 @@
           "eq",
           "not",
           "null",
-          "or",
-          "range"
+          "or"
         ],
         "supported_by": [
           "gui"
         ],
-        "type": "number"
+        "type": "string"
       },
       "text.search": {
         "actions": [
