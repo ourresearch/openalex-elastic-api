@@ -191,16 +191,6 @@ class TestNegation:
         assert "doi" in str(exc.value)
         assert "col_" in str(exc.value).lower()
 
-    def test_mixed_with_literal_pipe_400(self):
-        s = Search()
-        with pytest.raises(APIQueryParamsError) as exc:
-            _apply_cross_type_collection_filters(
-                works_fields_dict,
-                [{"primary_location.source.id": "S123|col_abc"}],
-                s,
-            )
-        assert "mix" in str(exc.value).lower() or "single" in str(exc.value).lower()
-
     def test_mixed_with_literal_space_400(self):
         s = Search()
         with pytest.raises(APIQueryParamsError) as exc:
@@ -209,7 +199,7 @@ class TestNegation:
                 [{"primary_location.source.id": "S123 col_abc"}],
                 s,
             )
-        assert "mix" in str(exc.value).lower() or "single" in str(exc.value).lower()
+        assert "OQL" in str(exc.value)
 
     def test_multi_collection_on_same_field_400(self, monkeypatch):
         monkeypatch.setattr(

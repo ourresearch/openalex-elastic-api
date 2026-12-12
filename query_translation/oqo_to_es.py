@@ -19,9 +19,9 @@ from typing import Optional
 from elasticsearch_dsl import Q
 
 from core.exceptions import APIError, APIQueryParamsError
-from core.fields import CollectionField, any_of_terms
+from core.fields import CollectionField
 from core.collection_resolver import check_collection_reference_count
-from core.filter import MAX_RESOLVED_IDS_PER_REQUEST, resolve_collection_for_field
+from core.filter import MAX_RESOLVED_IDS_PER_REQUEST, collection_members_query, resolve_collection_for_field
 from core.same_entry import entry_key, same_entry
 from core.utils import get_field
 from query_translation.oqo import OQO, LeafFilter, BranchFilter, FilterType, is_collection_id
@@ -235,7 +235,7 @@ def _cross_type_collection_query(field, collection_id: str) -> Q:
     bare `col_…` as a literal OpenAlex ID and match ~zero. This runs the same
     resolver + type check the URL pre-pass uses
     (`core.filter.resolve_collection_for_field`) and builds the clause via the
-    field's `build_terms_query` — so OQO-native execution and the rendered-URL
+    field's `build_terms_query` (`core.filter.collection_members_query`) — so OQO-native execution and the rendered-URL
     pre-pass can't diverge.
 
     An unreadable collection (missing, deleted, private) raises "not found or not
@@ -244,14 +244,12 @@ def _cross_type_collection_query(field, collection_id: str) -> Q:
     Negation itself is the caller's concern.
     """
     etype, ids = resolve_collection_for_field(field, collection_id)
-    if not ids:
-        return Q("terms", **{field.es_field(): []})
     if len(ids) > MAX_RESOLVED_IDS_PER_REQUEST:
         raise OQOTranslationError(
             f"cross-type collection filter resolved to too many entities "
             f"(max {MAX_RESOLVED_IDS_PER_REQUEST})"
         )
-    return any_of_terms(field.build_terms_query, ids)
+    return collection_members_query(field, ids)
 
 
 def _translate_leaf(leaf: LeafFilter, fields_dict) -> Q:
