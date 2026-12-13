@@ -147,6 +147,8 @@ def test_closed_vocab_namespace_set():
         "link-types",
         # author-types registry entity (oxjob #2437):
         "author-types",
+        # the clinical-trials lists (oxjob #3262):
+        "trial-statuses", "intervention-types",
     }
     # work-types' config namespace is the legacy "types"
     assert CLOSED_VOCAB_NAMESPACE["work-types"] == "types"

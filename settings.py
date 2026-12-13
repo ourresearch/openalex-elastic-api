@@ -42,16 +42,16 @@ AUTHOR_TYPES_INDEX = "author-types-v1"  # oxjob #2437: human, organization, soft
 AWARDS_INDEX = "awards-v4"
 CONCEPTS_INDEX = "concepts-v9"
 CLINICAL_TRIALS_INDEX = "clinical-trials"  # alias: the scratch index, then clinical-trials-v1, swapped in ES (oxjob #3262)
-# Clinical trials stay hidden until launch (oxjob #3262): unset, /clinical-trials and its vocabularies answer only admin
-# API keys and 404 for everyone else, and trials are left out of /properties and the OQO. "1" makes them public.
-CLINICAL_TRIALS_PUBLIC = os.environ.get("CLINICAL_TRIALS_PUBLIC", "") == "1"
+# Clinical trials are public since Launch A (oxjob #3262). CLINICAL_TRIALS_PUBLIC=0 hides them again: /clinical-trials
+# and its vocabularies answer only admin API keys, and trials leave /properties and the OQO.
+CLINICAL_TRIALS_PUBLIC = os.environ.get("CLINICAL_TRIALS_PUBLIC", "1") == "1"
 # The works side of clinical trials (`clinical_trials`, `cited_by_clinical_trial_count`) has its own gate (oxjob #3262,
 # Launch B; core.release_gate): unset, works answer as before trials existed, whatever ES holds. "1" serves them.
 CLINICAL_TRIALS_WORKS_PUBLIC = os.environ.get("CLINICAL_TRIALS_WORKS_PUBLIC", "") == "1"
 # The build steps that have run over every trial (fields.json `fills`): only their fields are served, each on every
 # record, so "not processed yet" never shows (SCHEMA § 3.11). Add matching, links or later as each one finishes.
 CLINICAL_TRIALS_FILLED_STEPS = frozenset(
-    s.strip() for s in os.environ.get("CLINICAL_TRIALS_FILLED_STEPS", "day-one,build").split(",") if s.strip())
+    s.strip() for s in os.environ.get("CLINICAL_TRIALS_FILLED_STEPS", "day-one,build,matching,links").split(",") if s.strip())
 CONTINENTS_INDEX = "continents-v1"
 CONTRIBUTOR_ROLES_INDEX = "contributor-roles-v1"  # oxjob #2075, #2512: the 14 CRediT roles plus editor and translator; walden builds it
 COUNTRIES_INDEX = "countries-v2"

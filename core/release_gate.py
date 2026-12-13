@@ -223,13 +223,6 @@ def hidden_values_filter(vocab):
     return None if settings.CLINICAL_TRIALS_PUBLIC else _HIDDEN_LIST_FILTERS[vocab]
 
 
-def hidden_vocab_member(namespace, value):
-    """Is `value` one of the trial values of a shared vocabulary (contributor-roles, link-types), and may this caller
-    see it? The OQO validator accepts it then. Asks the gate only for one of those values."""
-    slug = str(value).strip().lower().rstrip("/").rsplit("/", 1)[-1]
-    return slug in HIDDEN_VALUES.get(namespace, ()) and trials_visible()
-
-
 def no_store_when_gated(response):
     """after_request: an answer an admin's key opened is never cached (by the proxy, Cloudflare or a browser). Other
     answers keep the headers they had before trials existed."""

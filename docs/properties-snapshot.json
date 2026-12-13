@@ -1,9 +1,9 @@
 {
   "meta": {
-    "entity_count": 30,
-    "fingerprint": "f2865b461573b53289972eab1f07a572fc45de49ba3b731b5ee4df94696cb2e8",
-    "property_count": 1055,
-    "version": "26.0.0"
+    "entity_count": 31,
+    "fingerprint": "648b3b9c3d59ffabb514ea54502ee4f455946733b70339a83771c658aacfa605",
+    "property_count": 1253,
+    "version": "26.1.0"
   },
   "properties": {
     "author-types": {
@@ -3748,6 +3748,4117 @@
         "type": null
       }
     },
+    "clinical-trials": {
+      "acronym": {
+        "actions": [
+          "column",
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "acronym",
+        "entity_type": null,
+        "name": "acronym",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "acronym.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "acronym",
+        "entity_type": null,
+        "name": "acronym.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "alternate_titles": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "alternate titles",
+        "entity_type": null,
+        "name": "alternate_titles",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "alternate_titles.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "alternate titles",
+        "entity_type": null,
+        "name": "alternate_titles.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "arms": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "arms",
+        "entity_type": null,
+        "name": "arms",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "awards": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "awards",
+        "entity_type": null,
+        "name": "awards",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "awards.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "awards id",
+        "entity_type": "awards",
+        "name": "awards.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "cited_by_count": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [
+          "citations",
+          "cited by count"
+        ],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "citation",
+        "display_name": "citation count",
+        "entity_type": null,
+        "name": "cited_by_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "completion_date": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "completion date",
+        "entity_type": null,
+        "name": "completion_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "completion_date_is_estimated": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "completion date is estimated",
+        "entity_type": null,
+        "name": "completion_date_is_estimated",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "completion_date_precision": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "completion date precision",
+        "entity_type": null,
+        "name": "completion_date_precision",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "completion_year": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "completion year",
+        "entity_type": null,
+        "name": "completion_year",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "conditions": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "conditions",
+        "entity_type": null,
+        "name": "conditions",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "conditions.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "conditions",
+        "entity_type": null,
+        "name": "conditions.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "conditions_mesh": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "conditions mesh",
+        "entity_type": null,
+        "name": "conditions_mesh",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "conditions_mesh.descriptor_ui": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "conditions mesh descriptor ui",
+        "entity_type": null,
+        "name": "conditions_mesh.descriptor_ui",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "countries": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "countries",
+        "entity_type": "countries",
+        "name": "countries",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "countries_distinct_count": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "countries distinct count",
+        "entity_type": null,
+        "name": "countries_distinct_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "counts_by_year": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "counts by year",
+        "entity_type": null,
+        "name": "counts_by_year",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "created_date": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "created date",
+        "entity_type": null,
+        "name": "created_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "display_name": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "display name",
+        "entity_type": null,
+        "name": "display_name",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "display_name.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [
+          "name"
+        ],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "display name",
+        "entity_type": null,
+        "name": "display_name.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "doi": {
+        "actions": [
+          "column",
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "doi",
+        "entity_type": null,
+        "name": "doi",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "eligibility": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility",
+        "entity_type": null,
+        "name": "eligibility",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "eligibility.accepts_adults": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility accepts adults",
+        "entity_type": null,
+        "name": "eligibility.accepts_adults",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "eligibility.accepts_children": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility accepts children",
+        "entity_type": null,
+        "name": "eligibility.accepts_children",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "eligibility.accepts_female": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility accepts female",
+        "entity_type": null,
+        "name": "eligibility.accepts_female",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "eligibility.accepts_healthy_volunteers": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility accepts healthy volunteers",
+        "entity_type": null,
+        "name": "eligibility.accepts_healthy_volunteers",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "eligibility.accepts_male": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility accepts male",
+        "entity_type": null,
+        "name": "eligibility.accepts_male",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "eligibility.accepts_older_adults": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility accepts older adults",
+        "entity_type": null,
+        "name": "eligibility.accepts_older_adults",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "eligibility.maximum_age_years": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility maximum age years",
+        "entity_type": null,
+        "name": "eligibility.maximum_age_years",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "eligibility.minimum_age_years": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "eligibility minimum age years",
+        "entity_type": null,
+        "name": "eligibility.minimum_age_years",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "enrollment": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "enrollment",
+        "entity_type": null,
+        "name": "enrollment",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "enrollment_is_estimated": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "enrollment is estimated",
+        "entity_type": null,
+        "name": "enrollment_is_estimated",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "from_completion_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "from completion date",
+        "entity_type": null,
+        "name": "from_completion_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "from_created_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "from created date",
+        "entity_type": null,
+        "name": "from_created_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "from_primary_completion_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "from primary completion date",
+        "entity_type": null,
+        "name": "from_primary_completion_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "from_registration_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "from registration date",
+        "entity_type": null,
+        "name": "from_registration_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "from_results_posted_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "from results posted date",
+        "entity_type": null,
+        "name": "from_results_posted_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "from_start_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "from start date",
+        "entity_type": null,
+        "name": "from_start_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "from_status_verified_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "from status verified date",
+        "entity_type": null,
+        "name": "from_status_verified_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "from_updated_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "from updated date",
+        "entity_type": null,
+        "name": "from_updated_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "datetime"
+      },
+      "funders": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "funders",
+        "entity_type": null,
+        "name": "funders",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "funders.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "funders id",
+        "entity_type": "funders",
+        "name": "funders.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "funders.ror": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "funders ror",
+        "entity_type": null,
+        "name": "funders.ror",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "has_content.markdown": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "has content markdown",
+        "entity_type": null,
+        "name": "has_content.markdown",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "has_doi": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "has doi",
+        "entity_type": null,
+        "name": "has_doi",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "has_posted_results": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "has posted results",
+        "entity_type": null,
+        "name": "has_posted_results",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "id": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [
+          "ids.openalex"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "id",
+        "entity_type": "clinical-trials",
+        "name": "id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "ids",
+        "entity_type": null,
+        "name": "ids",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "ids.anzctr": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids anzctr",
+        "entity_type": null,
+        "name": "ids.anzctr",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.chictr": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids chictr",
+        "entity_type": null,
+        "name": "ids.chictr",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.chinadrugtrials": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids chinadrugtrials",
+        "entity_type": null,
+        "name": "ids.chinadrugtrials",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.cris": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids cris",
+        "entity_type": null,
+        "name": "ids.cris",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.ctis": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids ctis",
+        "entity_type": null,
+        "name": "ids.ctis",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.ctri": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids ctri",
+        "entity_type": null,
+        "name": "ids.ctri",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.drks": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids drks",
+        "entity_type": null,
+        "name": "ids.drks",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.eclaire": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids eclaire",
+        "entity_type": null,
+        "name": "ids.eclaire",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.eudract": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids eudract",
+        "entity_type": null,
+        "name": "ids.eudract",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.healthcanada": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids healthcanada",
+        "entity_type": null,
+        "name": "ids.healthcanada",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.humres": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids humres",
+        "entity_type": null,
+        "name": "ids.humres",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.irct": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids irct",
+        "entity_type": null,
+        "name": "ids.irct",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.isrctn": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids isrctn",
+        "entity_type": null,
+        "name": "ids.isrctn",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.itmctr": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids itmctr",
+        "entity_type": null,
+        "name": "ids.itmctr",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.japic": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids japic",
+        "entity_type": null,
+        "name": "ids.japic",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.jma": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids jma",
+        "entity_type": null,
+        "name": "ids.jma",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.jrct": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids jrct",
+        "entity_type": null,
+        "name": "ids.jrct",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.lbctr": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids lbctr",
+        "entity_type": null,
+        "name": "ids.lbctr",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.nct": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids nct",
+        "entity_type": null,
+        "name": "ids.nct",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.ntr": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids ntr",
+        "entity_type": null,
+        "name": "ids.ntr",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.omon": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids omon",
+        "entity_type": null,
+        "name": "ids.omon",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.pactr": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids pactr",
+        "entity_type": null,
+        "name": "ids.pactr",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.rebec": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids rebec",
+        "entity_type": null,
+        "name": "ids.rebec",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.renis": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids renis",
+        "entity_type": null,
+        "name": "ids.renis",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.repec": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids repec",
+        "entity_type": null,
+        "name": "ids.repec",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.rpcec": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids rpcec",
+        "entity_type": null,
+        "name": "ids.rpcec",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.slctr": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids slctr",
+        "entity_type": null,
+        "name": "ids.slctr",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.tctr": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids tctr",
+        "entity_type": null,
+        "name": "ids.tctr",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.tfda": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids tfda",
+        "entity_type": null,
+        "name": "ids.tfda",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.umin": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids umin",
+        "entity_type": null,
+        "name": "ids.umin",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "ids.utn": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids utn",
+        "entity_type": null,
+        "name": "ids.utn",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "institutions": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "institutions",
+        "entity_type": null,
+        "name": "institutions",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "institutions.country_code": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "geo",
+        "display_name": "institutions country code",
+        "entity_type": "countries",
+        "name": "institutions.country_code",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "institutions.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "institutions id",
+        "entity_type": "institutions",
+        "name": "institutions.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "institutions.lineage": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "institutions lineage",
+        "entity_type": "institutions",
+        "name": "institutions.lineage",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "institutions.ror": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "institutions ror",
+        "entity_type": null,
+        "name": "institutions.ror",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "institutions.type": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "institutions type",
+        "entity_type": "institution-types",
+        "name": "institutions.type",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "institutions_distinct_count": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "institutions distinct count",
+        "entity_type": null,
+        "name": "institutions_distinct_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "interventions": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "interventions",
+        "entity_type": null,
+        "name": "interventions",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "interventions.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "interventions",
+        "entity_type": null,
+        "name": "interventions.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "interventions.type.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "interventions type id",
+        "entity_type": "intervention-types",
+        "name": "interventions.type.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "investigators": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators",
+        "entity_type": null,
+        "name": "investigators",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "investigators.author.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [
+          "author.id"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators author id",
+        "entity_type": "authors",
+        "name": "investigators.author.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "investigators.author.orcid": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [
+          "author.orcid"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "investigators author orcid",
+        "entity_type": null,
+        "name": "investigators.author.orcid",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "investigators.contributor_roles.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators contributor roles id",
+        "entity_type": "contributor-roles",
+        "name": "investigators.contributor_roles.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "investigators.countries": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators countries",
+        "entity_type": "countries",
+        "name": "investigators.countries",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "investigators.institutions.country_code": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "geo",
+        "display_name": "investigators institutions country code",
+        "entity_type": "countries",
+        "name": "investigators.institutions.country_code",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "investigators.institutions.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators institutions id",
+        "entity_type": "institutions",
+        "name": "investigators.institutions.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "investigators.institutions.lineage": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators institutions lineage",
+        "entity_type": "institutions",
+        "name": "investigators.institutions.lineage",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "investigators.institutions.ror": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "investigators institutions ror",
+        "entity_type": null,
+        "name": "investigators.institutions.ror",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "investigators.institutions.type": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators institutions type",
+        "entity_type": "institution-types",
+        "name": "investigators.institutions.type",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "investigators.raw_affiliation_strings.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators raw affiliation strings",
+        "entity_type": null,
+        "name": "investigators.raw_affiliation_strings.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "investigators.raw_author_name.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators raw author name",
+        "entity_type": null,
+        "name": "investigators.raw_author_name.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "investigators_count": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "investigators count",
+        "entity_type": null,
+        "name": "investigators_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "is_masked": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "is masked",
+        "entity_type": null,
+        "name": "is_masked",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "keywords.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "keywords id",
+        "entity_type": null,
+        "name": "keywords.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "last_known_status": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "last known status",
+        "entity_type": null,
+        "name": "last_known_status",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "last_known_status.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "last known status id",
+        "entity_type": "trial-statuses",
+        "name": "last_known_status.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "lead_sponsor.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "lead sponsor id",
+        "entity_type": "institutions",
+        "name": "lead_sponsor.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "lead_sponsor.type": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "lead sponsor type",
+        "entity_type": "institution-types",
+        "name": "lead_sponsor.type",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "masking": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "masking",
+        "entity_type": null,
+        "name": "masking",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "mesh": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "mesh",
+        "entity_type": null,
+        "name": "mesh",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "mesh.descriptor_ui": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "mesh descriptor ui",
+        "entity_type": null,
+        "name": "mesh.descriptor_ui",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "other_outcomes": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "other outcomes",
+        "entity_type": null,
+        "name": "other_outcomes",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "other_outcomes.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "other outcomes",
+        "entity_type": null,
+        "name": "other_outcomes.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "other_outcomes_count": {
+        "actions": [
+          "column",
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "other outcomes count",
+        "entity_type": null,
+        "name": "other_outcomes_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "outcomes.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "outcomes",
+        "entity_type": null,
+        "name": "outcomes.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "phases": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "phases",
+        "entity_type": null,
+        "name": "phases",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "primary_completion_date": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "primary completion date",
+        "entity_type": null,
+        "name": "primary_completion_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "primary_completion_date_is_estimated": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "primary completion date is estimated",
+        "entity_type": null,
+        "name": "primary_completion_date_is_estimated",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "primary_completion_date_precision": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "primary completion date precision",
+        "entity_type": null,
+        "name": "primary_completion_date_precision",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "primary_completion_year": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "primary completion year",
+        "entity_type": null,
+        "name": "primary_completion_year",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "primary_outcomes": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "primary outcomes",
+        "entity_type": null,
+        "name": "primary_outcomes",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "primary_outcomes.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "primary outcomes",
+        "entity_type": null,
+        "name": "primary_outcomes.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "primary_outcomes_count": {
+        "actions": [
+          "column",
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "primary outcomes count",
+        "entity_type": null,
+        "name": "primary_outcomes_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "primary_registration": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "primary registration",
+        "entity_type": null,
+        "name": "primary_registration",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "primary_topic.domain.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "primary topic domain id",
+        "entity_type": null,
+        "name": "primary_topic.domain.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "primary_topic.field.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "primary topic field id",
+        "entity_type": null,
+        "name": "primary_topic.field.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "primary_topic.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "primary topic id",
+        "entity_type": "topics",
+        "name": "primary_topic.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "primary_topic.subfield.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "primary topic subfield id",
+        "entity_type": null,
+        "name": "primary_topic.subfield.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "referenced_works": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [
+          "referenced works",
+          "references"
+        ],
+        "alternate_keys": [
+          "cites"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "cites",
+        "entity_type": "works",
+        "name": "referenced_works",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "referenced_works_count": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [
+          "references count"
+        ],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "citation",
+        "display_name": "reference count",
+        "entity_type": null,
+        "name": "referenced_works_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "registration_date": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "registration date",
+        "entity_type": null,
+        "name": "registration_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "registration_number": {
+        "actions": [
+          "column",
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "registration number",
+        "entity_type": null,
+        "name": "registration_number",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "registration_number.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "registration number",
+        "entity_type": null,
+        "name": "registration_number.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "registration_year": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "registration year",
+        "entity_type": null,
+        "name": "registration_year",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "registrations": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "registrations",
+        "entity_type": null,
+        "name": "registrations",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "registrations.doi": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "registrations doi",
+        "entity_type": null,
+        "name": "registrations.doi",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "registrations.license": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "registrations license",
+        "entity_type": null,
+        "name": "registrations.license",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "registrations.registration_number": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "registrations registration number",
+        "entity_type": null,
+        "name": "registrations.registration_number",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "registrations.source.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "registrations source id",
+        "entity_type": "sources",
+        "name": "registrations.source.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "registrations.status.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "registrations status id",
+        "entity_type": "trial-statuses",
+        "name": "registrations.status.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "registrations_count": {
+        "actions": [
+          "column",
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "registrations count",
+        "entity_type": null,
+        "name": "registrations_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "relevance_score": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "relevance score",
+        "entity_type": null,
+        "name": "relevance_score",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "results_posted_date": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "results posted date",
+        "entity_type": null,
+        "name": "results_posted_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "results_posted_year": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "results posted year",
+        "entity_type": null,
+        "name": "results_posted_year",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "results_works": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "results works",
+        "entity_type": "works",
+        "name": "results_works",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "results_works_count": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "results works count",
+        "entity_type": null,
+        "name": "results_works_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "scientific_title": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "scientific title",
+        "entity_type": null,
+        "name": "scientific_title",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "scientific_title.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "scientific title",
+        "entity_type": null,
+        "name": "scientific_title.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "secondary_ids": {
+        "actions": [
+          "column",
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "secondary ids",
+        "entity_type": null,
+        "name": "secondary_ids",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "secondary_ids.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "secondary ids",
+        "entity_type": null,
+        "name": "secondary_ids.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "secondary_outcomes": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "secondary outcomes",
+        "entity_type": null,
+        "name": "secondary_outcomes",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "secondary_outcomes.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "secondary outcomes",
+        "entity_type": null,
+        "name": "secondary_outcomes.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "secondary_outcomes_count": {
+        "actions": [
+          "column",
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "secondary outcomes count",
+        "entity_type": null,
+        "name": "secondary_outcomes_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "sites": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sites",
+        "entity_type": null,
+        "name": "sites",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "sites.country_code": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "geo",
+        "display_name": "sites country code",
+        "entity_type": "countries",
+        "name": "sites.country_code",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "sites.institution.country_code": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "geo",
+        "display_name": "sites institution country code",
+        "entity_type": "countries",
+        "name": "sites.institution.country_code",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "sites.institution.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sites institution id",
+        "entity_type": "institutions",
+        "name": "sites.institution.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "sites.institution.lineage": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sites institution lineage",
+        "entity_type": "institutions",
+        "name": "sites.institution.lineage",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "sites.institution.ror": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "sites institution ror",
+        "entity_type": null,
+        "name": "sites.institution.ror",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "sites.institution.type": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sites institution type",
+        "entity_type": "institution-types",
+        "name": "sites.institution.type",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "sites.raw_institution_name.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sites raw institution name",
+        "entity_type": null,
+        "name": "sites.raw_institution_name.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "sites_count": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sites count",
+        "entity_type": null,
+        "name": "sites_count",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "sponsors": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sponsors",
+        "entity_type": null,
+        "name": "sponsors",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "sponsors.institution.country_code": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "geo",
+        "display_name": "sponsors institution country code",
+        "entity_type": "countries",
+        "name": "sponsors.institution.country_code",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "sponsors.institution.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sponsors institution id",
+        "entity_type": "institutions",
+        "name": "sponsors.institution.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "sponsors.institution.lineage": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sponsors institution lineage",
+        "entity_type": "institutions",
+        "name": "sponsors.institution.lineage",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "sponsors.institution.ror": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "sponsors institution ror",
+        "entity_type": null,
+        "name": "sponsors.institution.ror",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "sponsors.institution.type": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sponsors institution type",
+        "entity_type": "institution-types",
+        "name": "sponsors.institution.type",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "sponsors.is_lead": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sponsors is lead",
+        "entity_type": null,
+        "name": "sponsors.is_lead",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "sponsors.raw_institution_name.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sponsors raw institution name",
+        "entity_type": null,
+        "name": "sponsors.raw_institution_name.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "start_date": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "start date",
+        "entity_type": null,
+        "name": "start_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "start_date_is_estimated": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "start date is estimated",
+        "entity_type": null,
+        "name": "start_date_is_estimated",
+        "operators": [
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "boolean"
+      },
+      "start_date_precision": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "start date precision",
+        "entity_type": null,
+        "name": "start_date_precision",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "start_year": {
+        "actions": [
+          "column",
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "start year",
+        "entity_type": null,
+        "name": "start_year",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or",
+          "range"
+        ],
+        "supported_by": [],
+        "type": "number"
+      },
+      "status": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "status",
+        "entity_type": null,
+        "name": "status",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "status.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "status id",
+        "entity_type": "trial-statuses",
+        "name": "status.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "status_verified_date": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "status verified date",
+        "entity_type": null,
+        "name": "status_verified_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "status_verified_date_precision": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "status verified date precision",
+        "entity_type": null,
+        "name": "status_verified_date_precision",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "study_designs": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "study designs",
+        "entity_type": null,
+        "name": "study_designs",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "study_designs.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "study designs id",
+        "entity_type": "study-designs",
+        "name": "study_designs.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "sustainable_development_goals.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "sustainable development goals id",
+        "entity_type": null,
+        "name": "sustainable_development_goals.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "text.search": {
+        "actions": [
+          "search"
+        ],
+        "aliases": [
+          "any field",
+          "anywhere",
+          "default",
+          "default.search",
+          "text"
+        ],
+        "alternate_keys": [
+          "default.search"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "text",
+        "entity_type": null,
+        "name": "text.search",
+        "operators": [
+          "search"
+        ],
+        "supported_by": [],
+        "type": "search"
+      },
+      "to_completion_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "to completion date",
+        "entity_type": null,
+        "name": "to_completion_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "to_created_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "to created date",
+        "entity_type": null,
+        "name": "to_created_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "to_primary_completion_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "to primary completion date",
+        "entity_type": null,
+        "name": "to_primary_completion_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "to_registration_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "to registration date",
+        "entity_type": null,
+        "name": "to_registration_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "to_results_posted_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "to results posted date",
+        "entity_type": null,
+        "name": "to_results_posted_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "to_start_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "to start date",
+        "entity_type": null,
+        "name": "to_start_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "to_status_verified_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "to status verified date",
+        "entity_type": null,
+        "name": "to_status_verified_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "date"
+      },
+      "to_updated_date": {
+        "actions": [
+          "filter"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "to updated date",
+        "entity_type": null,
+        "name": "to_updated_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "datetime"
+      },
+      "topics.domain.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "topics domain id",
+        "entity_type": null,
+        "name": "topics.domain.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "topics.field.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "topics field id",
+        "entity_type": null,
+        "name": "topics.field.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "topics.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "topics id",
+        "entity_type": "topics",
+        "name": "topics.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "topics.subfield.id": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "topics subfield id",
+        "entity_type": null,
+        "name": "topics.subfield.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
+      },
+      "updated_date": {
+        "actions": [
+          "column",
+          "filter",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "dates",
+        "display_name": "updated date",
+        "entity_type": null,
+        "name": "updated_date",
+        "operators": [
+          "date_range",
+          "eq",
+          "null"
+        ],
+        "supported_by": [],
+        "type": "datetime"
+      }
+    },
     "concepts": {
       "ancestors": {
         "actions": [
@@ -4729,6 +8840,22 @@
           "gui"
         ],
         "type": "number"
+      },
+      "clinical_trials_count": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "clinical trials count",
+        "entity_type": null,
+        "name": "clinical_trials_count",
+        "operators": [],
+        "supported_by": [],
+        "type": null
       },
       "collection": {
         "actions": [],

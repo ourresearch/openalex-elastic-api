@@ -22,7 +22,7 @@ from core.entities import (  # noqa: E402
     _registry,
 )
 
-# The 30 entity types (relationships joined 2026-11-13, oxjob #2065; contributor-roles 2026-11-18,
+# The 33 entity types (clinical-trials, trial-statuses and intervention-types at Launch A, oxjob #3262; relationships joined 2026-11-13, oxjob #2065; contributor-roles 2026-11-18,
 # oxjob #2075; link-types 2026-11-21, oxjob #2481; author-types 2026-11-23, oxjob #2437) shipped in config/*.yaml (one file each).
 # (locations joined 2026-08-30 — oxjob #850, locations-entity program.)
 ALL_ENTITIES = sorted(_registry().keys())
@@ -34,11 +34,12 @@ CLOSED_VOCAB = {
     "author-types", "continents", "contributor-roles", "countries", "domains", "fields", "indexes",
     "institution-types", "languages", "licenses", "link-types", "oa-statuses", "sdgs",
     "relationships", "source-lists", "source-types", "study-designs", "subfields", "work-types",
+    "trial-statuses", "intervention-types",
 }
 
 
-def test_all_30_entities_present():
-    assert len(ALL_ENTITIES) == 30, ALL_ENTITIES
+def test_all_33_entities_present():
+    assert len(ALL_ENTITIES) == 33, ALL_ENTITIES
 
 
 @pytest.mark.parametrize("name", ALL_ENTITIES)
@@ -82,7 +83,7 @@ def test_native_id_set_is_derived_from_idregex():
     #405 (works/authors/… plus continents' Q)."""
     native = set(native_id_entities())
     assert native == {
-        "authors", "awards", "concepts", "continents", "funders",
+        "authors", "awards", "clinical-trials", "concepts", "continents", "funders",
         "institutions", "publishers", "sources", "topics", "works",
     }, native
 

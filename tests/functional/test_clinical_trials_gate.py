@@ -36,8 +36,17 @@ def app_ctx():
 
 @pytest.fixture
 def hidden(monkeypatch):
+    """Trials hidden, as CLINICAL_TRIALS_PUBLIC=0 boots the app: the gate shut, the catalogs without the entity."""
+    from core import properties
+
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
     monkeypatch.setattr(release_gate, "_is_admin", lambda key: key == "admin-key")
+    catalogs = [c for c in (properties.ENTITY_FIELDS_MODULES, properties.ENTITY_PROPERTIES) if dict.get(c, "clinical-trials")]
+    for c in catalogs:
+        c.hidden["clinical-trials"] = dict.pop(c, "clinical-trials")
+    yield
+    for c in catalogs:
+        c["clinical-trials"] = c.hidden.pop("clinical-trials")
 
 
 @pytest.mark.parametrize("path", HIDDEN_PATHS)
@@ -300,14 +309,19 @@ def test_catalog_caches_never_carry_trials_to_a_non_admin(app_ctx, hidden):
         assert get_selectable_fields("clinical-trials") is None
 
 
-def test_trial_roles_are_valid_values_for_admins_only(app_ctx, hidden):
-    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
-        assert release_gate.hidden_vocab_member("contributor-roles", "principal-investigator")
-        assert release_gate.hidden_vocab_member("contributor-roles", "https://openalex.org/contributor-roles/study-chair")
-    with app_ctx("/", headers={"Authorization": "Bearer viewer-key"}):
-        assert not release_gate.hidden_vocab_member("contributor-roles", "principal-investigator")
-    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
-        assert not release_gate.hidden_vocab_member("contributor-roles", "editor")   # not a trial value
+def test_the_config_lists_are_the_contracts():
+    """config/*.yaml (OQL names and the values the validator takes) says what the schema contract says."""
+    from clinical_trials.vocabularies import VALUES
+    from core.entities import get_entity_type
+    from query_translation.oql_renderer import is_vocab_member, vocab_name_to_code
+
+    for vocab, rows in VALUES.items():
+        held = {v["id"]: v["display_name"] for v in get_entity_type(vocab).values}
+        ours = {f"{vocab}/{slug}": row["display_name"] for slug, row in rows.items()}
+        assert ours.items() <= held.items() and (vocab == "contributor-roles" or ours == held), vocab
+    from clinical_trials.contract import LINK_TYPES
+    assert all(is_vocab_member("link-types", t) for t in LINK_TYPES)
+    assert vocab_name_to_code("intervention-types", "Biological/Vaccine") == "biological"   # the validator's "did you mean"
 
 
 @pytest.mark.parametrize("value", ["R12", "r12", "https://openalex.org/R12", "openalex:R12", "!R12"])
@@ -369,7 +383,6 @@ def test_ordinary_vocabulary_names_never_ask(app_ctx, monkeypatch):
         assert get_display_names_trial_vocabularies(["https://openalex.org/contributor-roles/editor"])
     monkeypatch.setattr(release_gate, "_is_admin", lambda key: False)
     with app_ctx("/works", headers={"Authorization": "Bearer viewer-key"}):
-        assert _builtin_name("contributor-roles", "principal-investigator") is None
         assert _builtin_name("trial-phases", "phase-3") is None
         assert not get_display_names_trial_vocabularies(["https://openalex.org/trial-phases/phase-3"])
 

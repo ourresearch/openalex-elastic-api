@@ -661,9 +661,10 @@ _ID_SHAPES = {
     "relationships": r"[a-z][a-z-]*",
     "link-types": r"[a-z][a-z-]*",
     "source-lists": r"[a-z0-9][a-z0-9-]*",
+    "clinical-trials": r"[Rr]\d+", "trial-statuses": r"[a-z][a-z-]*", "intervention-types": r"[a-z][a-z-]*",
 }
 _UPPER_ID_TYPES = {"authors", "institutions", "sources", "publishers", "funders", "topics",
-                   "concepts", "works", "awards", "continents", "countries"}
+                   "concepts", "works", "awards", "continents", "countries", "clinical-trials"}
 _HOST_RE = re.compile(r"^(?:https?://)?(?:www\.|api\.)?openalex\.org/", re.I)
 _SDG_HOST_RE = re.compile(r"^(?:https?://)?metadata\.un\.org/sdg/", re.I)
 _PATH_RE = re.compile(r"^[a-z][a-z-]*/", re.I)

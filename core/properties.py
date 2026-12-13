@@ -583,7 +583,11 @@ CAP_COLUMN = "column"
 # `fields.id` and fields' `subfields.id` filters become id terms (number -> string, no `range`): as numeric ranges over
 # URL ids they matched nothing (/domains?filter=fields.id:27 -> 0), so no working query breaks. Type and operator
 # changes = MAJOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "26.0.0"
+# 26.1.0 (oxjob #3262, Launch A): the clinical-trials entity joins the catalog, the shape Jason approved on 11 Dec 2026
+# ("Yes, trials should be a record of their own, the way grants became awards") and 12 Dec 2026 ("Yes, on the 3 new
+# types of record"). Contributor roles gain the column `clinical_trials_count`. Entity and property added = MINOR per
+# classify_properties_diff.py.
+PROPERTIES_VERSION = "26.1.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

@@ -12,6 +12,7 @@ SLUGS = [
     "conceptualization", "data-curation", "formal-analysis", "funding-acquisition", "investigation",
     "methodology", "project-administration", "resources", "software", "supervision", "validation",
     "visualization", "writing-original-draft", "writing-review-editing", "editor", "translator",
+    "principal-investigator", "study-chair", "study-director", "sub-investigator", "scientific-contact",
 ]
 
 
@@ -43,14 +44,15 @@ def test_single_record_lookup_uses_the_contributor_roles_path_segment(client, mo
     assert queries == [{"term": {"id.lower": "https://openalex.org/contributor-roles/software"}}]
 
 
-def test_config_route_serves_the_sixteen_values(client):
+def test_config_route_serves_the_twenty_one_values(client):
     r = client.get("/contributor-roles/config")
     assert r.status_code == 200
     values = r.get_json()["values"]
     assert [v["id"] for v in values] == [f"contributor-roles/{s}" for s in SLUGS]
-    assert values[-3]["display_name"] == "Writing – review & editing"
-    assert values[-2]["display_name"] == "Editor"
-    assert values[-1]["display_name"] == "Translator"
+    assert values[13]["display_name"] == "Writing – review & editing"
+    assert values[14]["display_name"] == "Editor"
+    assert values[15]["display_name"] == "Translator"
+    assert values[16]["display_name"] == "Principal investigator"   # clinical trials' (oxjob #3262)
 
 
 def test_helper_routes(client):
@@ -59,7 +61,9 @@ def test_helper_routes(client):
     assert "works_count" in r.get_json()
 
 
-def test_the_record_shape():
+def test_the_record_shape(monkeypatch):
+    from clinical_trials import vocabularies
+    monkeypatch.setattr(vocabularies, "_counts", lambda vocab: {"https://openalex.org/contributor-roles/software": 3})
     doc = {
         "id": "https://openalex.org/contributor-roles/software", "display_name": "Software",
         "description": "Programming, software development; designing computer programs.",
@@ -72,11 +76,23 @@ def test_the_record_shape():
         "updated_date": "2026-11-18T00:00:00", "created_date": "2026-11-18",
     }
     out = ContributorRolesSchema(context={"display_relevance": False}).dump(AttrDict({**doc, "meta": {"score": None}}))
-    assert list(out) == ["id", "display_name", "description", "standard_terms", "ids", "works_count",
+    assert list(out) == ["id", "display_name", "description", "standard_terms", "ids", "works_count", "clinical_trials_count",
                          "cited_by_count", "updated_date", "created_date"]
+    assert out["clinical_trials_count"] == 3
     assert out["ids"] == doc["ids"]
     assert out["standard_terms"] == doc["standard_terms"]
     assert list(out["standard_terms"][0]) == ["vocabulary", "term", "url"]
+
+
+def test_the_role_list_stands_when_the_trials_index_does_not(monkeypatch):
+    from elasticsearch import ConnectionError
+    from clinical_trials import vocabularies
+
+    def down(vocab):
+        raise ConnectionError("no node")
+    monkeypatch.setattr(vocabularies, "_counts", down)
+    out = ContributorRolesSchema(context={"display_relevance": False}).dump(AttrDict({"id": "x", "meta": {"score": None}}))
+    assert out["clinical_trials_count"] is None
 
 
 def test_a_standard_term_says_how_close_it_is_once_walden_fills_it():

@@ -205,6 +205,11 @@ def write_index_fields():
     return sum(len(v) for v in snap.values())
 
 
+# A registry's numbers get their field when the first trial that holds one is indexed (the index's `ids.*` template,
+# oxjob #3262), so a filter on a registry no trial is in yet names no field: 0 trials is then the true answer.
+MAPPED_ON_FIRST_USE = {"clinical-trials": re.compile(r"ids\.[a-z_]+\.lower")}
+
+
 def index_field_problems():
     """[(entity, filter, problem)] for every filter that can run (offline): a field the index doesn't
     have, or an exact-value query on an analyzed text field."""
@@ -216,7 +221,9 @@ def index_field_problems():
         if type(f).__name__ in SKIP_CLASSES or f.filter_refusal:
             continue
         d, fields, _ = static_query(f)
-        missing = [x for x in fields if x != "<script>" and not in_mapping(x, snap[e])]
+        later = MAPPED_ON_FIRST_USE.get(e)
+        missing = [x for x in fields if x != "<script>" and not in_mapping(x, snap[e])
+                   and not (later and later.fullmatch(x))]
         if missing:
             problems.append((e, p, f"queries {missing}, not in the index"))
         text = sorted(exact_on_text(d, snap[e], set()))

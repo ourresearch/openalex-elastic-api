@@ -1,0 +1,24 @@
+id: trial-statuses
+displayName: trial statuses
+displayNameSingular: trial status
+descr: where a clinical trial is in its life
+descrFull: Where a clinical trial is in its life, such as recruiting or completed, as its registry last reported it. The values are ClinicalTrials.gov's. A trial has none when its registry gives none, or when its record is too old to trust; its last known status then says what it was.
+isNative: false
+idRegex: (?:https:\/\/openalex\.org\/trial-statuses\/|trial-statuses\/)([a-z-]+)
+values:
+- id: trial-statuses/not-yet-recruiting
+  display_name: Not yet recruiting
+- id: trial-statuses/recruiting
+  display_name: Recruiting
+- id: trial-statuses/enrolling-by-invitation
+  display_name: Enrolling by invitation
+- id: trial-statuses/active-not-recruiting
+  display_name: Active, not recruiting
+- id: trial-statuses/completed
+  display_name: Completed
+- id: trial-statuses/suspended
+  display_name: Suspended
+- id: trial-statuses/terminated
+  display_name: Terminated
+- id: trial-statuses/withdrawn
+  display_name: Withdrawn

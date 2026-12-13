@@ -1,0 +1,8 @@
+id: clinical-trials
+displayName: clinical trials
+displayNameSingular: clinical trial
+descr: studies that test a treatment or follow people's health, as registries record them
+descrFull: Studies of people's health, such as tests of a treatment, as ClinicalTrials.gov, ISRCTN and other registries record them before and while they run. One record per trial, however many registries it is in, linked to the works that report its results or cite it.
+isNative: true
+idRegex: (?i)(?:clinical-trials\/)?(?:https:\/\/openalex\.org\/)?(r\d+)
+values: null

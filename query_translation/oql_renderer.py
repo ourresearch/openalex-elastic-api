@@ -75,19 +75,7 @@ def _config_table(entity_type: Optional[str]) -> Optional[Dict[str, str]]:
 def _builtin_name(entity_type: Optional[str], short_id: str) -> Optional[str]:
     """Resolve a non-native entity code/id to its display name from config yaml."""
     table = _config_table(entity_type)
-    name = table.get(short_id.lower()) if table is not None else None
-    return name or _trial_name(entity_type, short_id)
-
-
-def _trial_name(entity_type: Optional[str], short_id: str) -> Optional[str]:
-    """A trial vocabulary value or investigator role (no config yaml until launch, oxjob #3262), named only for a
-    caller who may see trials: the gate is asked only when the value is one of them."""
-    from clinical_trials.vocabularies import VALUES as TRIAL_VOCABULARIES
-    row = TRIAL_VOCABULARIES.get(entity_type, {}).get(short_id.lower())
-    if row is None:
-        return None
-    from core.release_gate import trials_visible
-    return row["display_name"] if trials_visible() else None
+    return table.get(short_id.lower()) if table is not None else None
 
 
 def _normalize_code(value: Any) -> Optional[str]:

@@ -10,6 +10,7 @@ import json
 import os
 import time
 
+from elasticsearch import ApiError, TransportError
 from elasticsearch_dsl import Search
 from flask import Blueprint, abort
 
@@ -58,6 +59,15 @@ def _counts(vocab):
     counts = {b.key: b.doc_count for b in s.execute().aggregations.n.buckets}
     _counts_cache[vocab] = (counts, time.time() + _COUNTS_TTL_SECONDS)
     return counts
+
+
+def trials_count(vocab, value_id):
+    """Trials holding one value, for a list another entity serves (/contributor-roles); null when the trials index
+    doesn't answer, so that list never fails with it."""
+    try:
+        return _counts(vocab).get(value_id, 0)
+    except (ApiError, TransportError):
+        return None
 
 
 def _record(vocab, slug, counts):
