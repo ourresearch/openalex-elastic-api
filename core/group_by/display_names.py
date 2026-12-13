@@ -300,20 +300,11 @@ def requires_display_name_conversion(group_by):
         "host_organization",
         "repository",
         "journal",
-        "host_organization_lineage",
-        "host_institution_lineage",
-        "publisher_lineage",
+        # an institution's or publisher's IDs, whatever the list: without it the group_by shows the raw
+        # https://openalex.org/I... URL as the name (oxjobs #256, #3262)
+        "lineage",
         "ids",
         "license",
         "license_id",
     )
-    exact_matches = (
-        "authorships.institutions.lineage",
-        "last_known_institutions.lineage",
-        # awards `institution_awarded.lineage` buckets are institution OpenAlex
-        # IDs; resolve them to names via the institutions index like the works
-        # lineage group_bys above (oxjob #256). Without this the group_by
-        # returns key_display_name == the raw https://openalex.org/I… URL.
-        "institution_awarded.lineage",
-    )
-    return group_by.endswith(endings) or group_by in exact_matches
+    return group_by.endswith(endings)

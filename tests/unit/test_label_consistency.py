@@ -25,6 +25,15 @@ def test_case_insensitive_match():
     assert misses == []
 
 
+def test_what_only_the_website_shows_is_dropped():
+    # a note in parentheses, and the "search" of a search facet; a word that differs is still caught
+    server = {"clinical-trials": {"minimum_age": "minimum age", "conditions.search": "conditions", "phases": "phase"}}
+    labels = {"minimum_age": "minimum age (years)", "conditions.search": "conditions search", "phases": "phase search"}
+    client = {"clinical-trials": {col: {"displayName": label} for col, label in labels.items()}}
+    misses, _ = clc.compare(client, server)
+    assert misses == [("clinical-trials", "phases", "phase search", "phase")]
+
+
 def test_divergence_is_caught():
     client = {"authors": {"cited_by_count": {"displayName": "citations count"}}}
     server = {"authors": {"cited_by_count": "citation count"}}

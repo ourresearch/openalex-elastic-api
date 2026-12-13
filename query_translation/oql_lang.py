@@ -1349,7 +1349,8 @@ def _build_entity_fallback(entity: str) -> Dict[str, "Field"]:
         # re-resolves to EXACTLY the curated behavior.
         curated = _BY_COLUMN.get(cid)
         if curated is not None and curated.kind not in ("search", "collection"):
-            fld = curated
+            # a works word on this entity's own column (`institutions.type` on clinical trials): keep the word, point it here
+            fld = curated if curated.column in props else replace(curated, column=cid)
         else:
             kind = _registry_kind(prop, surface_rich_kinds=True)
             if kind == "bool" and is_works:
@@ -7027,6 +7028,18 @@ def _query_leaf_node(f: LeafFilter, resolver=None) -> ClauseNode:
         column_id=f.column_id, operator="in", value=None, column_display_name=name))
 
 
+def _clause_word(column_id: str) -> str:
+    """The word a condition on `column_id` starts with, for one value and for a list of them: on authors, institutions ...
+    the entity's own (`subfield`, not `topics.subfield.id`; `country`, not `country code`; oxjob #1555)."""
+    ent = _RENDER_ENTITY.get()
+    if ent and ent != "works" and column_id not in _ROW_SUBJECT_RENDER:
+        word = _entity_word(ent, column_id)
+        if word:
+            return word
+    fld = _BY_COLUMN.get(column_id)
+    return fld.oql if fld else _RELATION_SUBJECTS.get(column_id, column_id)
+
+
 def _leaf_node_inner(f: LeafFilter, resolver=None) -> ClauseNode:
     if isinstance(f.value, OQO) or type(f.value).__name__ == "IdSet":
         return _query_leaf_node(f, resolver)
@@ -7069,12 +7082,7 @@ def _leaf_node_inner(f: LeafFilter, resolver=None) -> ClauseNode:
             value=f.value, column_display_name=name))
 
     fld = _BY_COLUMN.get(f.column_id)
-    name = fld.oql if fld else _RELATION_SUBJECTS.get(f.column_id, f.column_id)
-    # on authors, institutions ... the entity's own word (`subfield`, not
-    # `topics.subfield.id`; `country`, not `country code`; oxjob #1555)
-    ent = _RENDER_ENTITY.get()
-    if ent and ent != "works" and f.column_id not in _ROW_SUBJECT_RENDER:
-        name = _entity_word(ent, f.column_id) or name
+    name = _clause_word(f.column_id)
     # date bound columns (from_*/to_*) render via the axis word + comparison op
     # (oxjob #407). The leaf carries op="is" on the bound column; we print
     # `<axis> >= <date>` / `<axis> <= <date>` (the inverse of the parse routing).
@@ -7218,7 +7226,7 @@ def _filter_node(f: FilterType, top=False, resolver=None) -> ExprNode:
             head = [_seg("column", subj, column_id=ecol),
                     _seg("operator", verb), _seg("text", "(")]
         else:
-            name = fld.oql if fld else _RELATION_SUBJECTS.get(ecol, ecol)
+            name = _clause_word(ecol)
             head = [_seg("column", name, column_id=ecol),
                     _seg("operator", " is "), _seg("text", "(")]
         segs = head + _vtree_segments(vtree) + [_seg("text", ")")]

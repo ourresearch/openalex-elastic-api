@@ -591,16 +591,16 @@ CAP_COLUMN = "column"
 # 26.2.0 and 26.3.0 (oxjob #3396, 2026-12-13): supported_by follows the website's field pickers: works `raw_author_name.search`
 # (OQL "byline") and awards `has_proposal` gain "gui". 26.2.0 also took "gui" off works `parent_works.relationship`, an
 # alias the curated-core check still expects; 26.3.0 put it back. No property added or removed = MINOR per classify_properties_diff.py.
-# 26.4.0 (oxjob #3262, Launch A): the clinical-trials entity joins the catalog, with its two lists (trial-statuses,
+# 26.5.0 (oxjob #3262, Launch A; 26.4.0 was never public): the clinical-trials entity joins the catalog, with its two lists (trial-statuses,
 # intervention-types). Contributor roles gain the column `clinical_trials_count`. Entity and property added = MINOR per
 # classify_properties_diff.py.
 # While CLINICAL_TRIALS_PUBLIC isn't 1 the catalog served is 26.3.0's, and says so (one version never names two catalogs): a
 # later change moves both numbers until trials are public for good, then drop the second.
-# 26.5.0 (oxjob #3262, Launch B, with CLINICAL_TRIALS_WORKS_PUBLIC): works gain `clinical_trials` (id, reports_results,
+# 26.6.0 (oxjob #3262, Launch B, with CLINICAL_TRIALS_WORKS_PUBLIC): works gain `clinical_trials` (id, reports_results,
 # registration_numbers), has_clinical_trials, cited_by_clinical_trial and cited_by_clinical_trial_count. Properties added
 # = MINOR.
-PROPERTIES_VERSION = ("26.5.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
-                      "26.4.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.3.0")
+PROPERTIES_VERSION = ("26.6.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
+                      "26.5.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.3.0")
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

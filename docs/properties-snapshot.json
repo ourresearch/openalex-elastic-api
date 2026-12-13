@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 31,
-    "fingerprint": "59b34bf87df919c868660198cd0860876d77fa06a9c19b113089176dcdc042a0",
-    "property_count": 1255,
-    "version": "26.4.0"
+    "fingerprint": "a9c8fad4dbfe355acec82627188e5a6180c75cc072f64a7156e9873d0c1eb1d6",
+    "property_count": 1256,
+    "version": "26.5.0"
   },
   "properties": {
     "author-types": {
@@ -3770,7 +3770,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "acronym.search": {
@@ -3816,7 +3818,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "alternate titles",
+        "display_name": "other title",
         "entity_type": null,
         "name": "alternate_titles.search",
         "operators": [
@@ -3862,12 +3864,14 @@
           "filter",
           "group_by"
         ],
-        "aliases": [],
+        "aliases": [
+          "award"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "awards id",
+        "display_name": "grant",
         "entity_type": "awards",
         "name": "awards.id",
         "operators": [
@@ -3876,7 +3880,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "cited_by_count": {
@@ -3904,7 +3910,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "completion_date": {
@@ -3947,7 +3955,9 @@
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "completion_date_precision": {
@@ -3988,7 +3998,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "conditions": {
@@ -4011,7 +4023,9 @@
         "actions": [
           "search"
         ],
-        "aliases": [],
+        "aliases": [
+          "condition"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
@@ -4022,7 +4036,9 @@
         "operators": [
           "search"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "search"
       },
       "conditions_mesh": {
@@ -4051,7 +4067,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "conditions mesh descriptor ui",
+        "display_name": "condition MeSH term",
         "entity_type": null,
         "name": "conditions_mesh.descriptor_ui",
         "operators": [
@@ -4060,7 +4076,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "countries": {
@@ -4074,7 +4092,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "countries",
+        "display_name": "country",
         "entity_type": "countries",
         "name": "countries",
         "operators": [
@@ -4083,7 +4101,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "countries_distinct_count": {
@@ -4098,7 +4118,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "countries distinct count",
+        "display_name": "countries count",
         "entity_type": null,
         "name": "countries_distinct_count",
         "operators": [
@@ -4108,7 +4128,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "counts_by_year": {
@@ -4160,7 +4182,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "display name",
+        "display_name": "title",
         "entity_type": null,
         "name": "display_name",
         "operators": [
@@ -4177,19 +4199,22 @@
           "search"
         ],
         "aliases": [
+          "display name",
           "name"
         ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "display name",
+        "display_name": "title",
         "entity_type": null,
         "name": "display_name.search",
         "operators": [
           "search"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "search"
       },
       "doi": {
@@ -4202,7 +4227,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "doi",
+        "display_name": "DOI",
         "entity_type": null,
         "name": "doi",
         "operators": [
@@ -4211,7 +4236,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "eligibility": {
@@ -4240,14 +4267,16 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "eligibility accepts adults",
+        "display_name": "accepts adults",
         "entity_type": null,
         "name": "eligibility.accepts_adults",
         "operators": [
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "eligibility.accepts_children": {
@@ -4260,14 +4289,16 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "eligibility accepts children",
+        "display_name": "accepts children",
         "entity_type": null,
         "name": "eligibility.accepts_children",
         "operators": [
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "eligibility.accepts_female": {
@@ -4280,14 +4311,16 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "eligibility accepts female",
+        "display_name": "accepts women",
         "entity_type": null,
         "name": "eligibility.accepts_female",
         "operators": [
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "eligibility.accepts_healthy_volunteers": {
@@ -4300,14 +4333,16 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "eligibility accepts healthy volunteers",
+        "display_name": "accepts healthy volunteers",
         "entity_type": null,
         "name": "eligibility.accepts_healthy_volunteers",
         "operators": [
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "eligibility.accepts_male": {
@@ -4320,14 +4355,16 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "eligibility accepts male",
+        "display_name": "accepts men",
         "entity_type": null,
         "name": "eligibility.accepts_male",
         "operators": [
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "eligibility.accepts_older_adults": {
@@ -4340,14 +4377,16 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "eligibility accepts older adults",
+        "display_name": "accepts older adults",
         "entity_type": null,
         "name": "eligibility.accepts_older_adults",
         "operators": [
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "eligibility.maximum_age_years": {
@@ -4359,7 +4398,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "eligibility maximum age years",
+        "display_name": "maximum age",
         "entity_type": null,
         "name": "eligibility.maximum_age_years",
         "operators": [
@@ -4369,7 +4408,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "eligibility.minimum_age_years": {
@@ -4381,7 +4422,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "eligibility minimum age years",
+        "display_name": "minimum age",
         "entity_type": null,
         "name": "eligibility.minimum_age_years",
         "operators": [
@@ -4391,7 +4432,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "enrollment": {
@@ -4415,7 +4458,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "enrollment_is_estimated": {
@@ -4436,7 +4481,9 @@
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "from_completion_date": {
@@ -4625,7 +4672,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "funders id",
+        "display_name": "funder",
         "entity_type": "funders",
         "name": "funders.id",
         "operators": [
@@ -4634,7 +4681,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "funders.ror": {
@@ -4647,7 +4696,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "funders ror",
+        "display_name": "funder ROR",
         "entity_type": null,
         "name": "funders.ror",
         "operators": [
@@ -4656,7 +4705,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "has_content.markdown": {
@@ -4689,14 +4740,16 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "has doi",
+        "display_name": "has DOI",
         "entity_type": null,
         "name": "has_doi",
         "operators": [
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "has_posted_results": {
@@ -4716,7 +4769,9 @@
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "id": {
@@ -4732,7 +4787,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "id",
+        "display_name": "OpenAlex ID",
         "entity_type": "clinical-trials",
         "name": "id",
         "operators": [
@@ -4741,7 +4796,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids": {
@@ -4770,7 +4827,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids anzctr",
+        "display_name": "ANZCTR number",
         "entity_type": null,
         "name": "ids.anzctr",
         "operators": [
@@ -4792,7 +4849,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids chictr",
+        "display_name": "ChiCTR number",
         "entity_type": null,
         "name": "ids.chictr",
         "operators": [
@@ -4801,7 +4858,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.chinadrugtrials": {
@@ -4814,7 +4873,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids chinadrugtrials",
+        "display_name": "China Drug Trials number",
         "entity_type": null,
         "name": "ids.chinadrugtrials",
         "operators": [
@@ -4836,7 +4895,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids cris",
+        "display_name": "CRIS number",
         "entity_type": null,
         "name": "ids.cris",
         "operators": [
@@ -4858,7 +4917,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids ctis",
+        "display_name": "CTIS number",
         "entity_type": null,
         "name": "ids.ctis",
         "operators": [
@@ -4867,7 +4926,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.ctri": {
@@ -4880,7 +4941,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids ctri",
+        "display_name": "CTRI number",
         "entity_type": null,
         "name": "ids.ctri",
         "operators": [
@@ -4902,7 +4963,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids drks",
+        "display_name": "DRKS number",
         "entity_type": null,
         "name": "ids.drks",
         "operators": [
@@ -4911,7 +4972,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.eclaire": {
@@ -4924,7 +4987,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids eclaire",
+        "display_name": "ECLAIRE number",
         "entity_type": null,
         "name": "ids.eclaire",
         "operators": [
@@ -4933,7 +4996,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.eudract": {
@@ -4946,7 +5011,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids eudract",
+        "display_name": "EudraCT number",
         "entity_type": null,
         "name": "ids.eudract",
         "operators": [
@@ -4955,7 +5020,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.healthcanada": {
@@ -4968,7 +5035,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids healthcanada",
+        "display_name": "Health Canada number",
         "entity_type": null,
         "name": "ids.healthcanada",
         "operators": [
@@ -4977,7 +5044,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.humres": {
@@ -4990,7 +5059,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids humres",
+        "display_name": "HumRes number",
         "entity_type": null,
         "name": "ids.humres",
         "operators": [
@@ -4999,7 +5068,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.irct": {
@@ -5012,7 +5083,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids irct",
+        "display_name": "IRCT number",
         "entity_type": null,
         "name": "ids.irct",
         "operators": [
@@ -5029,12 +5100,14 @@
           "filter",
           "group_by"
         ],
-        "aliases": [],
+        "aliases": [
+          "ISRCTN number"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids isrctn",
+        "display_name": "ISRCTN",
         "entity_type": null,
         "name": "ids.isrctn",
         "operators": [
@@ -5043,7 +5116,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.itmctr": {
@@ -5056,7 +5131,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids itmctr",
+        "display_name": "ITMCTR number",
         "entity_type": null,
         "name": "ids.itmctr",
         "operators": [
@@ -5078,7 +5153,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids japic",
+        "display_name": "JapicCTI number",
         "entity_type": null,
         "name": "ids.japic",
         "operators": [
@@ -5100,7 +5175,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids jma",
+        "display_name": "JMACCT number",
         "entity_type": null,
         "name": "ids.jma",
         "operators": [
@@ -5122,7 +5197,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids jrct",
+        "display_name": "jRCT number",
         "entity_type": null,
         "name": "ids.jrct",
         "operators": [
@@ -5144,7 +5219,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids lbctr",
+        "display_name": "LBCTR number",
         "entity_type": null,
         "name": "ids.lbctr",
         "operators": [
@@ -5166,7 +5241,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids nct",
+        "display_name": "NCT number",
         "entity_type": null,
         "name": "ids.nct",
         "operators": [
@@ -5175,7 +5250,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.ntr": {
@@ -5188,7 +5265,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids ntr",
+        "display_name": "NTR number",
         "entity_type": null,
         "name": "ids.ntr",
         "operators": [
@@ -5210,7 +5287,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids omon",
+        "display_name": "OMON number",
         "entity_type": null,
         "name": "ids.omon",
         "operators": [
@@ -5232,7 +5309,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids pactr",
+        "display_name": "PACTR number",
         "entity_type": null,
         "name": "ids.pactr",
         "operators": [
@@ -5254,7 +5331,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids rebec",
+        "display_name": "ReBEC number",
         "entity_type": null,
         "name": "ids.rebec",
         "operators": [
@@ -5276,7 +5353,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids renis",
+        "display_name": "RENIS number",
         "entity_type": null,
         "name": "ids.renis",
         "operators": [
@@ -5285,7 +5362,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.repec": {
@@ -5298,7 +5377,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids repec",
+        "display_name": "REPEC number",
         "entity_type": null,
         "name": "ids.repec",
         "operators": [
@@ -5320,7 +5399,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids rpcec",
+        "display_name": "RPCEC number",
         "entity_type": null,
         "name": "ids.rpcec",
         "operators": [
@@ -5342,7 +5421,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids slctr",
+        "display_name": "SLCTR number",
         "entity_type": null,
         "name": "ids.slctr",
         "operators": [
@@ -5364,7 +5443,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids tctr",
+        "display_name": "TCTR number",
         "entity_type": null,
         "name": "ids.tctr",
         "operators": [
@@ -5386,7 +5465,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids tfda",
+        "display_name": "Taiwan FDA number",
         "entity_type": null,
         "name": "ids.tfda",
         "operators": [
@@ -5395,7 +5474,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "ids.umin": {
@@ -5408,7 +5489,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids umin",
+        "display_name": "UMIN number",
         "entity_type": null,
         "name": "ids.umin",
         "operators": [
@@ -5430,7 +5511,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "ids utn",
+        "display_name": "UTN number",
         "entity_type": null,
         "name": "ids.utn",
         "operators": [
@@ -5468,7 +5549,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "geo",
-        "display_name": "institutions country code",
+        "display_name": "institution country",
         "entity_type": "countries",
         "name": "institutions.country_code",
         "operators": [
@@ -5477,7 +5558,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "institutions.id": {
@@ -5490,7 +5573,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "institutions id",
+        "display_name": "exact institution",
         "entity_type": "institutions",
         "name": "institutions.id",
         "operators": [
@@ -5499,7 +5582,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "institutions.lineage": {
@@ -5512,7 +5597,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "institutions lineage",
+        "display_name": "institution",
         "entity_type": "institutions",
         "name": "institutions.lineage",
         "operators": [
@@ -5521,7 +5606,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "institutions.ror": {
@@ -5534,7 +5621,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "institutions ror",
+        "display_name": "institution ROR",
         "entity_type": null,
         "name": "institutions.ror",
         "operators": [
@@ -5543,7 +5630,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "institutions.type": {
@@ -5556,7 +5645,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "institutions type",
+        "display_name": "institution type",
         "entity_type": "institution-types",
         "name": "institutions.type",
         "operators": [
@@ -5565,7 +5654,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "institutions_distinct_count": {
@@ -5580,7 +5671,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "institutions distinct count",
+        "display_name": "institutions count",
         "entity_type": null,
         "name": "institutions_distinct_count",
         "operators": [
@@ -5590,7 +5681,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "interventions": {
@@ -5613,7 +5706,9 @@
         "actions": [
           "search"
         ],
-        "aliases": [],
+        "aliases": [
+          "intervention"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
@@ -5624,7 +5719,9 @@
         "operators": [
           "search"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "search"
       },
       "interventions.type.id": {
@@ -5637,7 +5734,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "interventions type id",
+        "display_name": "intervention type",
         "entity_type": "intervention-types",
         "name": "interventions.type.id",
         "operators": [
@@ -5646,7 +5743,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "investigators": {
@@ -5677,7 +5776,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "investigators author id",
+        "display_name": "investigator profile",
         "entity_type": "authors",
         "name": "investigators.author.id",
         "operators": [
@@ -5701,7 +5800,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "investigators author orcid",
+        "display_name": "investigator profile ORCID",
         "entity_type": null,
         "name": "investigators.author.orcid",
         "operators": [
@@ -5723,7 +5822,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "investigators contributor roles id",
+        "display_name": "investigator role",
         "entity_type": "contributor-roles",
         "name": "investigators.contributor_roles.id",
         "operators": [
@@ -5732,7 +5831,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "investigators.countries": {
@@ -5745,7 +5846,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "investigators countries",
+        "display_name": "investigator country",
         "entity_type": "countries",
         "name": "investigators.countries",
         "operators": [
@@ -5754,7 +5855,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "investigators.institutions.country_code": {
@@ -5767,7 +5870,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "geo",
-        "display_name": "investigators institutions country code",
+        "display_name": "investigator institution country",
         "entity_type": "countries",
         "name": "investigators.institutions.country_code",
         "operators": [
@@ -5776,7 +5879,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "investigators.institutions.id": {
@@ -5789,7 +5894,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "investigators institutions id",
+        "display_name": "exact investigator institution",
         "entity_type": "institutions",
         "name": "investigators.institutions.id",
         "operators": [
@@ -5798,7 +5903,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "investigators.institutions.lineage": {
@@ -5811,7 +5918,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "investigators institutions lineage",
+        "display_name": "investigator institution",
         "entity_type": "institutions",
         "name": "investigators.institutions.lineage",
         "operators": [
@@ -5820,7 +5927,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "investigators.institutions.ror": {
@@ -5833,7 +5942,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "investigators institutions ror",
+        "display_name": "investigator institution ROR",
         "entity_type": null,
         "name": "investigators.institutions.ror",
         "operators": [
@@ -5842,7 +5951,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "investigators.institutions.type": {
@@ -5855,7 +5966,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "investigators institutions type",
+        "display_name": "investigator institution type",
         "entity_type": "institution-types",
         "name": "investigators.institutions.type",
         "operators": [
@@ -5864,7 +5975,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "investigators.raw_affiliation_strings.search": {
@@ -5876,7 +5989,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "investigators raw affiliation strings",
+        "display_name": "investigator raw affiliation",
         "entity_type": null,
         "name": "investigators.raw_affiliation_strings.search",
         "operators": [
@@ -5894,7 +6007,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "investigators raw author name",
+        "display_name": "investigator byline",
         "entity_type": null,
         "name": "investigators.raw_author_name.search",
         "operators": [
@@ -5924,7 +6037,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "is_masked": {
@@ -5938,14 +6053,16 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "is masked",
+        "display_name": "masked",
         "entity_type": null,
         "name": "is_masked",
         "operators": [
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "keywords.id": {
@@ -5958,7 +6075,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "keywords id",
+        "display_name": "keyword",
         "entity_type": null,
         "name": "keywords.id",
         "operators": [
@@ -5996,7 +6113,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "last known status id",
+        "display_name": "last known status",
         "entity_type": "trial-statuses",
         "name": "last_known_status.id",
         "operators": [
@@ -6005,7 +6122,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "lead_sponsor.id": {
@@ -6018,7 +6137,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "lead sponsor id",
+        "display_name": "exact lead sponsor",
         "entity_type": "institutions",
         "name": "lead_sponsor.id",
         "operators": [
@@ -6027,7 +6146,33 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
+        "type": "openalex_id"
+      },
+      "lead_sponsor.lineage": {
+        "actions": [
+          "filter",
+          "group_by"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "lead sponsor",
+        "entity_type": "institutions",
+        "name": "lead_sponsor.lineage",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "lead_sponsor.type": {
@@ -6049,7 +6194,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "masking": {
@@ -6073,7 +6220,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "mesh": {
@@ -6102,7 +6251,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "mesh descriptor ui",
+        "display_name": "MeSH term",
         "entity_type": null,
         "name": "mesh.descriptor_ui",
         "operators": [
@@ -6111,7 +6260,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "other_outcomes": {
@@ -6168,14 +6319,18 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "outcomes.search": {
         "actions": [
           "search"
         ],
-        "aliases": [],
+        "aliases": [
+          "outcome"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
@@ -6186,7 +6341,9 @@
         "operators": [
           "search"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "search"
       },
       "phases": {
@@ -6200,7 +6357,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "phases",
+        "display_name": "phase",
         "entity_type": null,
         "name": "phases",
         "operators": [
@@ -6210,7 +6367,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "primary_completion_date": {
@@ -6253,7 +6412,9 @@
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "primary_completion_date_precision": {
@@ -6294,7 +6455,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "primary_outcomes": {
@@ -6351,7 +6514,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "primary_registration": {
@@ -6380,7 +6545,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "primary topic domain id",
+        "display_name": "domain",
         "entity_type": null,
         "name": "primary_topic.domain.id",
         "operators": [
@@ -6402,7 +6567,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "primary topic field id",
+        "display_name": "field",
         "entity_type": null,
         "name": "primary_topic.field.id",
         "operators": [
@@ -6424,7 +6589,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "primary topic id",
+        "display_name": "topic",
         "entity_type": "topics",
         "name": "primary_topic.id",
         "operators": [
@@ -6446,7 +6611,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "primary topic subfield id",
+        "display_name": "subfield",
         "entity_type": null,
         "name": "primary_topic.subfield.id",
         "operators": [
@@ -6483,7 +6648,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "referenced_works_count": {
@@ -6510,7 +6677,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "registration_date": {
@@ -6554,7 +6723,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "registration_number.search": {
@@ -6597,7 +6768,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "registrations": {
@@ -6626,7 +6799,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "registrations doi",
+        "display_name": "any registration DOI",
         "entity_type": null,
         "name": "registrations.doi",
         "operators": [
@@ -6635,7 +6808,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "registrations.license": {
@@ -6648,7 +6823,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "registrations license",
+        "display_name": "registration license",
         "entity_type": null,
         "name": "registrations.license",
         "operators": [
@@ -6657,7 +6832,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "registrations.registration_number": {
@@ -6670,7 +6847,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "registrations registration number",
+        "display_name": "any registration number",
         "entity_type": null,
         "name": "registrations.registration_number",
         "operators": [
@@ -6679,7 +6856,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "registrations.source.id": {
@@ -6692,7 +6871,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "registrations source id",
+        "display_name": "registry",
         "entity_type": "sources",
         "name": "registrations.source.id",
         "operators": [
@@ -6701,7 +6880,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "registrations.status.id": {
@@ -6714,7 +6895,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "registrations status id",
+        "display_name": "status in any registry",
         "entity_type": "trial-statuses",
         "name": "registrations.status.id",
         "operators": [
@@ -6723,7 +6904,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "registrations_count": {
@@ -6746,7 +6929,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "relevance_score": {
@@ -6809,7 +6994,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "results_works": {
@@ -6823,7 +7010,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "results works",
+        "display_name": "results work",
         "entity_type": "works",
         "name": "results_works",
         "operators": [
@@ -6832,7 +7019,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "results_works_count": {
@@ -6856,7 +7045,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "scientific_title": {
@@ -6903,7 +7094,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "secondary ids",
+        "display_name": "other identifier",
         "entity_type": null,
         "name": "secondary_ids",
         "operators": [
@@ -6912,7 +7103,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "secondary_ids.search": {
@@ -6924,7 +7117,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "secondary ids",
+        "display_name": "other identifier",
         "entity_type": null,
         "name": "secondary_ids.search",
         "operators": [
@@ -6987,7 +7180,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "sites": {
@@ -7016,7 +7211,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "geo",
-        "display_name": "sites country code",
+        "display_name": "site country",
         "entity_type": "countries",
         "name": "sites.country_code",
         "operators": [
@@ -7025,7 +7220,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "sites.institution.country_code": {
@@ -7038,7 +7235,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "geo",
-        "display_name": "sites institution country code",
+        "display_name": "site institution country",
         "entity_type": "countries",
         "name": "sites.institution.country_code",
         "operators": [
@@ -7060,7 +7257,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sites institution id",
+        "display_name": "exact site",
         "entity_type": "institutions",
         "name": "sites.institution.id",
         "operators": [
@@ -7069,7 +7266,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "sites.institution.lineage": {
@@ -7082,7 +7281,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sites institution lineage",
+        "display_name": "site",
         "entity_type": "institutions",
         "name": "sites.institution.lineage",
         "operators": [
@@ -7091,7 +7290,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "sites.institution.ror": {
@@ -7104,7 +7305,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "sites institution ror",
+        "display_name": "site ROR",
         "entity_type": null,
         "name": "sites.institution.ror",
         "operators": [
@@ -7113,7 +7314,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "sites.institution.type": {
@@ -7126,7 +7329,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sites institution type",
+        "display_name": "site type",
         "entity_type": "institution-types",
         "name": "sites.institution.type",
         "operators": [
@@ -7135,7 +7338,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "sites.raw_institution_name.search": {
@@ -7147,7 +7352,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sites raw institution name",
+        "display_name": "raw site name",
         "entity_type": null,
         "name": "sites.raw_institution_name.search",
         "operators": [
@@ -7177,7 +7382,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "sponsors": {
@@ -7206,7 +7413,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "geo",
-        "display_name": "sponsors institution country code",
+        "display_name": "sponsor country",
         "entity_type": "countries",
         "name": "sponsors.institution.country_code",
         "operators": [
@@ -7215,7 +7422,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "sponsors.institution.id": {
@@ -7228,7 +7437,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sponsors institution id",
+        "display_name": "exact sponsor",
         "entity_type": "institutions",
         "name": "sponsors.institution.id",
         "operators": [
@@ -7237,7 +7446,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "sponsors.institution.lineage": {
@@ -7250,7 +7461,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sponsors institution lineage",
+        "display_name": "sponsor",
         "entity_type": "institutions",
         "name": "sponsors.institution.lineage",
         "operators": [
@@ -7259,7 +7470,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "sponsors.institution.ror": {
@@ -7272,7 +7485,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "sponsors institution ror",
+        "display_name": "sponsor ROR",
         "entity_type": null,
         "name": "sponsors.institution.ror",
         "operators": [
@@ -7281,7 +7494,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "sponsors.institution.type": {
@@ -7294,7 +7509,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sponsors institution type",
+        "display_name": "sponsor type",
         "entity_type": "institution-types",
         "name": "sponsors.institution.type",
         "operators": [
@@ -7303,7 +7518,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "sponsors.is_lead": {
@@ -7335,7 +7552,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sponsors raw institution name",
+        "display_name": "raw sponsor name",
         "entity_type": null,
         "name": "sponsors.raw_institution_name.search",
         "operators": [
@@ -7384,7 +7601,9 @@
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "start_date_precision": {
@@ -7425,7 +7644,9 @@
           "or",
           "range"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "number"
       },
       "status": {
@@ -7454,7 +7675,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "status id",
+        "display_name": "status",
         "entity_type": "trial-statuses",
         "name": "status.id",
         "operators": [
@@ -7463,7 +7684,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "status_verified_date": {
@@ -7530,7 +7753,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "study designs id",
+        "display_name": "study design",
         "entity_type": "study-designs",
         "name": "study_designs.id",
         "operators": [
@@ -7539,7 +7762,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "sustainable_development_goals.id": {
@@ -7552,7 +7777,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "sustainable development goals id",
+        "display_name": "SDG",
         "entity_type": null,
         "name": "sustainable_development_goals.id",
         "operators": [
@@ -7760,7 +7985,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "topics domain id",
+        "display_name": "any topic domain",
         "entity_type": null,
         "name": "topics.domain.id",
         "operators": [
@@ -7782,7 +8007,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "topics field id",
+        "display_name": "any topic field",
         "entity_type": null,
         "name": "topics.field.id",
         "operators": [
@@ -7804,7 +8029,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "topics id",
+        "display_name": "topics",
         "entity_type": "topics",
         "name": "topics.id",
         "operators": [
@@ -7826,7 +8051,7 @@
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "topics subfield id",
+        "display_name": "any topic subfield",
         "entity_type": null,
         "name": "topics.subfield.id",
         "operators": [

@@ -16,6 +16,8 @@ Documented exclusion classes (not picker vocabulary):
   - self-ids (`ids.openalex` family): you navigate to an id, you don't facet it
   - search scopes (kind "search") + `collection` kind: separate UI surfaces
   - the `locations` entity: no GUI picker page
+  - clinical trials' fields no record holds yet (topics, keywords, SDGs): the GUI adds their facets when they fill.
+    Read from the schema contract and CLINICAL_TRIALS_FILLED_STEPS, so the class empties itself (oxjob #3262)
 
     PYTHONPATH=. python scripts/check_curated_core_parity.py
 
@@ -39,11 +41,21 @@ EXCLUDED_ENTITIES = {"locations"}
 SELF_ID_COLUMNS = {"ids.openalex", "id", "openalex", "openalex_id"}
 
 
+def _unfilled_trial_fields():
+    """The trials' top-level fields whose step has not run yet."""
+    import settings
+    from clinical_trials.contract import FIELDS
+
+    return {row["path"].removesuffix("[]") for row in FIELDS
+            if row["fills"] not in settings.CLINICAL_TRIALS_FILLED_STEPS and "." not in row["path"]}
+
+
 def main():
     from core.properties import ENTITY_PROPERTIES
     from query_translation.oql_lang import _FIELDS, _entity_resolve_field
 
     reg = json.load(open(os.path.join(_REPO_ROOT, "scripts", "client_registry.json")))
+    unfilled = _unfilled_trial_fields()
     missing = []
     for ent, props in ENTITY_PROPERTIES.items():
         if ent in EXCLUDED_ENTITIES:
@@ -61,6 +73,8 @@ def main():
             if col in SELF_ID_COLUMNS or col not in (props or {}) or col in seen:
                 continue
             seen.add(col)
+            if ent == "clinical-trials" and col.split(".")[0] in unfilled:
+                continue
             if col not in gui_filter:
                 missing.append((ent, col, fld.oql))
 

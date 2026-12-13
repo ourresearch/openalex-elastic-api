@@ -30,6 +30,7 @@ registry display_name for the same property (drift).
 """
 import json
 import os
+import re
 import sys
 
 os.environ.setdefault("CLINICAL_TRIALS_PUBLIC", "1")   # gates and tests read the launched catalog; the app hides it when unset (oxjob #3262)
@@ -62,6 +63,13 @@ ALLOWLIST = {}
 
 def server_entity(client_ent):
     return ENTITY_MAP.get(client_ent, client_ent)
+
+
+def spoken(label, col):
+    """A website label without what only the website shows: a note in parentheses ("minimum age (years)") and the
+    "search" of a search facet ("conditions search"). The registry's name is an OQL word, which holds neither."""
+    label = re.sub(r"\s*\([^)]*\)", "", label)
+    return re.sub(r" search$", "", label) if col.endswith(".search") else label
 
 
 def compare(client, server_labels):
@@ -104,7 +112,7 @@ def compare(client, server_labels):
                 continue
             stats["checked"] += 1
             server_label = server_cols.get(param) or ""
-            if client_label.lower() != server_label.lower():
+            if server_label.lower() not in (client_label.lower(), spoken(client_label.lower(), col)):
                 if (client_ent, col) in ALLOWLIST:
                     continue
                 misses.append((client_ent, col, client_label, server_label))

@@ -408,7 +408,7 @@ def test_the_config_lists_are_the_contracts():
                                         ('"Dietary Supplement"', "dietary-supplement"), ("banana", None)])
 def test_a_typed_name_answers_with_its_id(client, typed, fix):
     """Two treatment types' names hold a slash, which once read as an entity's path (Biological/Vaccine -> vaccine)."""
-    r = client.get("/", query_string={"oql": f"get clinical-trials where interventions type id is {typed}"})
+    r = client.get("/", query_string={"oql": f"get clinical-trials where intervention type is {typed}"})
     assert r.status_code == 400
     error = str(r.get_json()["validation"]["errors"])
     assert "is not a valid intervention-types code" in error

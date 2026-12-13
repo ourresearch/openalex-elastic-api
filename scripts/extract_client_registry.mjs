@@ -5,12 +5,18 @@
 // commit the regenerated scripts/client_registry.json. Not run in CI itself (CI
 // uses the vendored snapshot — no cross-repo dependency).
 //
+//   node scripts/extract_client_registry.mjs                   every entity
+//   node scripts/extract_client_registry.mjs clinical-trials   these entities' blocks alone; the rest of the file stays
+//
+// GUI_FACETCONFIGS=<checkout>/src/facetConfigs.js reads another checkout; GUI_NODE_MODULES=<dir> another node_modules.
+//
 // Loads facetConfigs.js by stubbing its 3 imports, then calls facetConfigs(entity)
 // for every entity and serializes the scalar config props we care about.
 import fs from "fs";
 import path from "path";
 import os from "os";
 import vm from "vm";
+import { createRequire } from "module";
 
 const GUI = process.env.GUI_FACETCONFIGS
   || path.join(os.homedir(), "Documents/openalex-gui/src/facetConfigs.js");
@@ -30,8 +36,20 @@ const ENTITY_NAMES = [
   "works","awards","authors","sources","publishers","funders","institutions",
   "concepts","keywords","topics","subfields","fields","domains","sdgs",
   "countries","continents","languages","types","source-types",
-  "institution-types","licenses","oa-statuses","indexes","source-lists","study-designs","relationships","contributor-roles","author-types","locations",
+  "institution-types","licenses","oa-statuses","indexes","source-lists","study-designs","relationships","contributor-roles","author-types","locations","clinical-trials",
 ];
+
+// Clinical trials' facets are built from the trials schema, not written out in facetConfigs.js, so their module is
+// bundled (esbuild comes with the GUI's vite) and called (oxjob #3262). The GUI hides them behind its flag until launch;
+// here they are in, as the catalog the gates read is the launched one.
+const guiSrc = path.dirname(GUI);
+const guiModules = process.env.GUI_NODE_MODULES || path.join(path.dirname(guiSrc), "node_modules");
+const guiRequire = createRequire(path.join(guiModules, "x.js"));
+const trialFacets = { exports: {} };
+new Function("module", "exports", "require", guiRequire("esbuild").buildSync({
+  entryPoints: [path.join(guiSrc, "clinicalTrials/facets.js")], bundle: true, format: "cjs", platform: "node",
+  write: false, alias: { "@": guiSrc }, nodePaths: [guiModules], logLevel: "error",
+}).outputFiles[0].text)(trialFacets, trialFacets.exports, guiRequire);
 
 // Strip the ES imports and the export block; inject stubs.
 src = src.replace(/^import .*$/gm, "");
@@ -50,10 +68,10 @@ const countryCodeLookup = { byIso: () => null, byCountry: () => null };
 // uninvoked extractFn closure. Trivial stubs keep the harness from crashing.
 const collectionFilterLabel = (name) => name;
 const continentForCountryCode = () => null;
-// Imports added since (oxjob #2788 repaired the harness): the clinical-trials facets stay out, as the GUI hides that entity
-// behind its flag (isEntityTypeVisible); the other two are read only inside closures this harness never calls.
-const isEntityTypeVisible = (c) => c.name !== "clinical-trials";
-const clinicalTrialFacetConfigs = () => [];
+// Imports added since (oxjob #2788 repaired the harness). Works' own trial facets stay out until the works side launches:
+// the gates read a catalog without those columns. The last two are read only inside closures this harness never calls.
+const isEntityTypeVisible = () => true;
+const clinicalTrialFacetConfigs = globalThis.__clinicalTrialFacetConfigs;
 const worksClinicalTrialFacetConfigs = () => [];
 const globalSouthCountryCodes = new Set();
 const listedInLabel = (name) => name;
@@ -66,7 +84,7 @@ ${src}
 globalThis.__facetConfigs = facetConfigs;
 `;
 
-const ctx = { console };
+const ctx = { console, __clinicalTrialFacetConfigs: trialFacets.exports.clinicalTrialFacetConfigs };
 vm.createContext(ctx);
 vm.runInContext(harness, ctx, { filename: "facetConfigs.js" });
 const facetConfigs = ctx.__facetConfigs;
@@ -94,7 +112,13 @@ for (const entity of ENTITY_NAMES) {
 }
 
 const outPath = path.join(path.dirname(new URL(import.meta.url).pathname), "client_registry.json");
-fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
+const only = process.argv.slice(2);
+const unknown = only.filter((e) => !out[e]);
+if (unknown.length) throw new Error(`no such entity: ${unknown.join(", ")}`);
+const written = only.length ? only : ENTITY_NAMES;
+const kept = only.length ? JSON.parse(fs.readFileSync(outPath, "utf8")) : {};
+for (const e of written) kept[e] = out[e];
+fs.writeFileSync(outPath, JSON.stringify(kept, null, 2));
 let total = 0;
-for (const e of ENTITY_NAMES) { total += Object.keys(out[e]).length; console.error(`  ${e}: ${Object.keys(out[e]).length} columns`); }
-console.error(`\nWrote ${outPath}: ${ENTITY_NAMES.length} entities, ${total} columns`);
+for (const e of written) { total += Object.keys(out[e]).length; console.error(`  ${e}: ${Object.keys(out[e]).length} columns`); }
+console.error(`\nWrote ${outPath}: ${written.length} entities, ${total} columns`);

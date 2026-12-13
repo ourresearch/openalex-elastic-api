@@ -33,6 +33,68 @@ def test_lead_sponsor_id_reads_the_lead_entry_alone():
     assert matches(url_query(fields_dict, "sponsors.institution.id:I27837315")[0], I1_LEADS)   # any sponsor
 
 
+def test_lead_sponsor_lineage_holds_the_leads_parents():
+    """NIH leads few trials itself and thousands through its institutes: the plain word is the lineage filter."""
+    q = url_query(fields_dict, "lead_sponsor.lineage:I4210143934")[0]
+    nih = "https://openalex.org/I1299303238"
+    led = {"sponsors": [{"institution.id": I1, "institution.lineage": nih, "is_lead": True},
+                        {"institution.id": I2, "institution.lineage": I2, "is_lead": False}]}
+    assert q["nested"]["query"]["bool"]["filter"] == [LEAD, {"term": {"sponsors.institution.lineage.lower": I1}}]
+    assert matches(url_query(fields_dict, "lead_sponsor.lineage:I1299303238")[0], led)
+    assert not matches(url_query(fields_dict, "lead_sponsor.id:I1299303238")[0], led)
+    assert not matches(url_query(fields_dict, "lead_sponsor.lineage:I27837315")[0], led)     # a collaborator's
+
+
+def test_every_trial_field_has_its_own_name():
+    """The catalog's names are OQL words: one name on two fields would read back as the other field."""
+    from core.properties import get_entity_properties
+
+    same_filter = {"ids.openalex": "id", "cites": "referenced_works"}
+    fields_of = {}
+    for param, prop in get_entity_properties("clinical-trials").items():
+        param = param.replace(".search", "")
+        fields_of.setdefault(prop.display_name.lower(), set()).add(same_filter.get(param, param))
+    assert {name: f for name, f in fields_of.items() if len(f) > 1} == {}
+
+
+@pytest.mark.parametrize("words,filters", [
+    ("sponsor is I1299303238", [("sponsors.institution.lineage", "I1299303238")]),
+    ("exact sponsor is I1299303238", [("sponsors.institution.id", "I1299303238")]),
+    ("lead sponsor is I1299303238", [("lead_sponsor.lineage", "I1299303238")]),
+    ("institution is I136199984", [("institutions.lineage", "I136199984")]),
+    ("exact institution is (I136199984 or I27837315)", [("institutions.id", "I136199984"), ("institutions.id", "I27837315")]),
+    ("NCT number is NCT01131676", [("ids.nct", "NCT01131676")]),
+    ("phase is 3", [("phases", "3")]), ("phases is 3", [("phases", "3")]),
+])
+def test_trial_words_read_and_print_back(words, filters):
+    from query_translation import oql_lang
+
+    oqo = oql_lang.parse(f"get clinical-trials where {words}")
+    leaves = [leaf for row in oqo.filter_rows for leaf in (getattr(row, "filters", None) or [row])]
+    assert [(leaf.column_id, str(leaf.value).rsplit("/", 1)[-1]) for leaf in leaves] == filters
+    printed = oql_lang.render(oqo, style="core")
+    assert words.split(" is ")[0].replace("phases", "phase") + " is " in printed
+
+
+@pytest.mark.parametrize("entity", ["clinical-trials", "authors", "institutions", "sources", "awards"])
+def test_a_raw_field_name_reads_as_this_entitys_own_field(entity):
+    """`institutions.type` on trials is the trials' field, though its word, "institution type", is first a works word."""
+    from core.properties import get_entity_properties
+    from query_translation.oql_lang import _entity_fallback
+
+    props = get_entity_properties(entity)
+    astray = {raw: fld.column for raw, fld in _entity_fallback(entity).items()
+              if raw in props and fld.kind != "search" and fld.column not in props}
+    assert astray == {}
+
+
+def test_lineage_groups_are_named():
+    from core.group_by.display_names import requires_display_name_conversion
+
+    assert all(requires_display_name_conversion(p) for p in (
+        "institutions.lineage", "lead_sponsor.lineage", "affiliations.institution.lineage", "lineage"))
+
+
 def test_lead_sponsor_type_is_industry_led():
     q = url_query(fields_dict, "lead_sponsor.type:company")
     assert q == [nested("sponsors", LEAD, term("sponsors.institution.type", "company"))]
@@ -83,13 +145,13 @@ def test_oql_reads_the_lead_sponsor():
 
 
 def test_a_group_by_lead_sponsor_counts_the_lead_alone():
-    for group_by in ("lead_sponsor.type", "lead_sponsor.id"):
+    for group_by in ("lead_sponsor.type", "lead_sponsor.id", "lead_sponsor.lineage"):
         within = group_aggs(fields_dict, group_by, "sponsors.institution.country_code:US")[scope_bucket_key(group_by)]
         assert within["nested"] == {"path": "sponsors"}
         assert within["aggs"][ENTRY_KEY]["filter"] == LEAD        # the lead entry, whatever else is filtered
         terms = within["aggs"][ENTRY_KEY]["aggs"]
-        field = {"lead_sponsor.type": "sponsors.institution.type", "lead_sponsor.id": "sponsors.institution.id"}
-        assert next(iter(terms.values()))["terms"]["field"] == field[group_by]
+        field = group_by.replace("lead_sponsor", "sponsors.institution")
+        assert next(iter(terms.values()))["terms"]["field"] == field
         assert "inner" in next(iter(terms.values()))["aggs"]      # counts trials, not entries
 
 

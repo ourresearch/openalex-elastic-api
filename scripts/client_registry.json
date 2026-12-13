@@ -6988,5 +6988,1782 @@
       "isId": false,
       "hasExport": false
     }
+  },
+  "clinical-trials": {
+    "eligibility.accepts_adults": {
+      "key": "eligibility.accepts_adults",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "accepts adults (18-64)",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "eligibility.accepts_children": {
+      "key": "eligibility.accepts_children",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "accepts children (under 18)",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "eligibility.accepts_healthy_volunteers": {
+      "key": "eligibility.accepts_healthy_volunteers",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "accepts healthy volunteers",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "eligibility.accepts_male": {
+      "key": "eligibility.accepts_male",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "accepts men",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "eligibility.accepts_older_adults": {
+      "key": "eligibility.accepts_older_adults",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "accepts older adults (65+)",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "eligibility.accepts_female": {
+      "key": "eligibility.accepts_female",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "accepts women",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "acronym": {
+      "key": "acronym",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "acronym",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "registrations.doi": {
+      "key": "registrations.doi",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "any registration DOI",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "registrations.registration_number": {
+      "key": "registrations.registration_number",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "any registration number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.chictr": {
+      "key": "ids.chictr",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "ChiCTR number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "cited_by_count": {
+      "key": "cited_by_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "citation count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [
+        "column",
+        "sort"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "referenced_works": {
+      "key": "referenced_works",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "works",
+      "displayName": "cites",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "completion_date": {
+      "key": "completion_date",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "completion date",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "completion_date_is_estimated": {
+      "key": "completion_date_is_estimated",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "completion date is estimated",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "completion_year": {
+      "key": "completion_year",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "completion year",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "conditions": {
+      "key": "conditions",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "condition",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "conditions_mesh.descriptor_ui": {
+      "key": "conditions_mesh.descriptor_ui",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "condition MeSH term",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "conditions.search": {
+      "key": "conditions.search",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "conditions search",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "countries_distinct_count": {
+      "key": "countries_distinct_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "countries count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "countries": {
+      "key": "countries",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "countries",
+      "displayName": "country",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "created_date": {
+      "key": "created_date",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "created date",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.ctis": {
+      "key": "ids.ctis",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "CTIS number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "doi": {
+      "key": "doi",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "DOI",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": true,
+      "hasExport": false
+    },
+    "ids.drks": {
+      "key": "ids.drks",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "DRKS number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.eclaire": {
+      "key": "ids.eclaire",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "ECLAIRE number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "enrollment": {
+      "key": "enrollment",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "enrollment",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [
+        "sort"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "enrollment_is_estimated": {
+      "key": "enrollment_is_estimated",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "enrollment is estimated",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.eudract": {
+      "key": "ids.eudract",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "EudraCT number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "funders.id": {
+      "key": "funders.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "funders",
+      "displayName": "funder",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "funders.ror": {
+      "key": "funders.ror",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "funder ROR",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "awards.id": {
+      "key": "awards.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "awards",
+      "displayName": "grant",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "has_doi": {
+      "key": "has_doi",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "has DOI",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "has_posted_results": {
+      "key": "has_posted_results",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "has posted results",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": [
+        "filter"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.healthcanada": {
+      "key": "ids.healthcanada",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "Health Canada number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.humres": {
+      "key": "ids.humres",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "HumRes number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "institutions.lineage": {
+      "key": "institutions.lineage",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "institution",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "institutions.id": {
+      "key": "institutions.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "exact institution",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "institutions.country_code": {
+      "key": "institutions.country_code",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "countries",
+      "displayName": "institution country (any role)",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "institutions.ror": {
+      "key": "institutions.ror",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "institution ROR (any role)",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "institutions.type": {
+      "key": "institutions.type",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institution-types",
+      "displayName": "institution type (any role)",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "institutions_distinct_count": {
+      "key": "institutions_distinct_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "institutions count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "interventions": {
+      "key": "interventions",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "intervention",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "interventions.type.id": {
+      "key": "interventions.type.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "intervention-types",
+      "displayName": "intervention type",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "interventions.search": {
+      "key": "interventions.search",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "interventions search",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "author.id": {
+      "key": "author.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "authors",
+      "displayName": "investigator",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "investigators.countries": {
+      "key": "investigators.countries",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "countries",
+      "displayName": "investigator country",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "investigators.institutions.lineage": {
+      "key": "investigators.institutions.lineage",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "investigator institution",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "investigators.institutions.id": {
+      "key": "investigators.institutions.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "exact investigator institution",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "investigators.institutions.country_code": {
+      "key": "investigators.institutions.country_code",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "countries",
+      "displayName": "investigator institution country",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "investigators.institutions.ror": {
+      "key": "investigators.institutions.ror",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "investigator institution ROR",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "investigators.institutions.type": {
+      "key": "investigators.institutions.type",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institution-types",
+      "displayName": "investigator institution type",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "author.orcid": {
+      "key": "author.orcid",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "investigator ORCID",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "investigators.contributor_roles.id": {
+      "key": "investigators.contributor_roles.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "contributor-roles",
+      "displayName": "investigator role",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "investigators_count": {
+      "key": "investigators_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "investigators count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.isrctn": {
+      "key": "ids.isrctn",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "ISRCTN",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "last_known_status.id": {
+      "key": "last_known_status.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "trial-statuses",
+      "displayName": "last known status",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "lead_sponsor.lineage": {
+      "key": "lead_sponsor.lineage",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "lead sponsor",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "lead_sponsor.id": {
+      "key": "lead_sponsor.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "exact lead sponsor",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "lead_sponsor.type": {
+      "key": "lead_sponsor.type",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institution-types",
+      "displayName": "lead sponsor type",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "is_masked": {
+      "key": "is_masked",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "masked",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "masking": {
+      "key": "masking",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "masking",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "eligibility.maximum_age_years": {
+      "key": "eligibility.maximum_age_years",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "maximum age (years)",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "mesh.descriptor_ui": {
+      "key": "mesh.descriptor_ui",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "MeSH term",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "eligibility.minimum_age_years": {
+      "key": "eligibility.minimum_age_years",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "minimum age (years)",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.nct": {
+      "key": "ids.nct",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "NCT number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "id": {
+      "key": "id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "OpenAlex ID",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "secondary_ids": {
+      "key": "secondary_ids",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "other identifier",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "other_outcomes": {
+      "key": "other_outcomes",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "other outcome",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "other_outcomes_count": {
+      "key": "other_outcomes_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "other outcomes count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "alternate_titles": {
+      "key": "alternate_titles",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "other title",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "outcomes.search": {
+      "key": "outcomes.search",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "outcomes search",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "phases": {
+      "key": "phases",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "phase",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "primary_completion_date": {
+      "key": "primary_completion_date",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "primary completion date",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "primary_completion_date_is_estimated": {
+      "key": "primary_completion_date_is_estimated",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "primary completion date is estimated",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "primary_completion_year": {
+      "key": "primary_completion_year",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "primary completion year",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "primary_outcomes": {
+      "key": "primary_outcomes",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "primary outcome",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "primary_outcomes_count": {
+      "key": "primary_outcomes_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "primary outcomes count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "referenced_works_count": {
+      "key": "referenced_works_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "reference count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "registration_date": {
+      "key": "registration_date",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "registration date",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "registrations.license": {
+      "key": "registrations.license",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "registration license",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "registration_number": {
+      "key": "registration_number",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "registration number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "registration_year": {
+      "key": "registration_year",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "registration year",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "sort"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "registrations_count": {
+      "key": "registrations_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "registrations count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "registrations.source.id": {
+      "key": "registrations.source.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "sources",
+      "displayName": "registry",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.renis": {
+      "key": "ids.renis",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "RENIS number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "results_posted_date": {
+      "key": "results_posted_date",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "results posted date",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "results_posted_year": {
+      "key": "results_posted_year",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "results posted year",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "results_works": {
+      "key": "results_works",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "works",
+      "displayName": "results work",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "results_works_count": {
+      "key": "results_works_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "results works count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [
+        "sort"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "scientific_title": {
+      "key": "scientific_title",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "scientific title",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "secondary_outcomes": {
+      "key": "secondary_outcomes",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "secondary outcome",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "secondary_outcomes_count": {
+      "key": "secondary_outcomes_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "secondary outcomes count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sites.institution.lineage": {
+      "key": "sites.institution.lineage",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "site",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sites.institution.id": {
+      "key": "sites.institution.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "exact site",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sites.country_code": {
+      "key": "sites.country_code",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "countries",
+      "displayName": "site country",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sites.institution.ror": {
+      "key": "sites.institution.ror",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "site ROR",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sites.institution.type": {
+      "key": "sites.institution.type",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institution-types",
+      "displayName": "site type",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sites_count": {
+      "key": "sites_count",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "sites count",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [
+        "sort"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "sponsors.institution.lineage": {
+      "key": "sponsors.institution.lineage",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "sponsor",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sponsors.institution.id": {
+      "key": "sponsors.institution.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institutions",
+      "displayName": "exact sponsor",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sponsors.institution.country_code": {
+      "key": "sponsors.institution.country_code",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "countries",
+      "displayName": "sponsor country",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sponsors.institution.ror": {
+      "key": "sponsors.institution.ror",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "sponsor ROR",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "sponsors.institution.type": {
+      "key": "sponsors.institution.type",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "institution-types",
+      "displayName": "sponsor type",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "start_date": {
+      "key": "start_date",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "start date",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "start_date_is_estimated": {
+      "key": "start_date_is_estimated",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "start date is estimated",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "start_year": {
+      "key": "start_year",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "start year",
+      "displayNameVerbatim": false,
+      "type": "range",
+      "actions": [
+        "filter",
+        "sort",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "sort",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "status.id": {
+      "key": "status.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "trial-statuses",
+      "displayName": "status",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "registrations.status.id": {
+      "key": "registrations.status.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "trial-statuses",
+      "displayName": "status in any registry",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "status_verified_date": {
+      "key": "status_verified_date",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "status verified date",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "study_designs.id": {
+      "key": "study_designs.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "study-designs",
+      "displayName": "study design",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "ids.tfda": {
+      "key": "ids.tfda",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "Taiwan FDA number",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "display_name": {
+      "key": "display_name",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "title",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "display_name.search": {
+      "key": "display_name.search",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "title search",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [
+        "filter"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "updated_date": {
+      "key": "updated_date",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": null,
+      "displayName": "updated date",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "sort",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    }
   }
 }

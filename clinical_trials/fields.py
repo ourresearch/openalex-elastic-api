@@ -220,7 +220,7 @@ _ALIASES = [
                  docstring="Whether results were posted to a registry"),
 ]
 
-# The lead sponsor (SCHEMA § 10): `lead_sponsor.id` and `lead_sponsor.type` read the sponsors entry with is_lead, as
+# The lead sponsor (SCHEMA § 10): `lead_sponsor.id`, `.lineage` and `.type` read the sponsors entry with is_lead, as
 # works have no first-author field. sponsors is nested, so the lead and the value match in one entry; a trial has one
 # lead, so these never join other sponsors.* filters in a same-entry query (sponsors.* means any sponsor).
 LEAD_SPONSOR = Q("term", **{"sponsors.is_lead": True})
@@ -260,6 +260,8 @@ class LeadSponsorTypeField(_LeadSponsorField, TrialTermField):
 _LEAD_SPONSOR_FIELDS = [
     LeadSponsorIdField(param="lead_sponsor.id", alias="sponsors.institution.id", entity_type="institutions",
                        sortable=False, docstring="The OpenAlex ID of the trial's lead sponsor"),
+    LeadSponsorIdField(param="lead_sponsor.lineage", alias="sponsors.institution.lineage", entity_type="institutions",
+                       sortable=False, docstring="The trial's lead sponsor is this institution or one of its parts"),
     LeadSponsorTypeField(param="lead_sponsor.type", alias="sponsors.institution.type", entity_type="institution-types",
                          sortable=False,
                          docstring="The lead sponsor's institution type (company: industry-led trials)"),
