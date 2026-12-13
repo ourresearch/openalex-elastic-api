@@ -234,8 +234,7 @@ def parse_url_to_oqo(
         normalize_corpus(corpus)
         or ("all" if include_xpac else "core")
     )
-    oqo_rors_to_ids(filter_rows)  # as core.utils.map_filter_params reads them (oxjob #3396)
-    return canonicalize_oqo_column_ids(OQO(
+    oqo = canonicalize_oqo_column_ids(OQO(
         get_rows=entity_type,
         corpus=corpus,
         filter_rows=filter_rows,
@@ -248,6 +247,8 @@ def parse_url_to_oqo(
         page=_url_int(page),
         cursor=cursor,
     ))
+    oqo_rors_to_ids(oqo.filter_rows)  # as core.utils.map_filter_params reads them (oxjob #3396)
+    return oqo
 
 
 def _url_int(value):

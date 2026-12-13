@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
 import settings
 from core.entities import accepted_id_entities, entity_for_id_prefix, get_entity_type
 from core.fields import CollectionField, Property
-from core.institution_ror import oqo_rors_to_ids
+from core.institution_ror import oqo_rors_to_ids, unknown_ror_message
 from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, retired_link_type_problem
 from core.properties import (
     CAP_GROUP_BY,
@@ -1283,6 +1283,8 @@ class OQOValidator:
         other = entity_for_id_prefix(m.group(1)) if m else None
         if other and other not in accepted:
             hint = f" {f.value!r} is an OpenAlex {other} ID; {names} IDs start with {prefixes}."
+        if "institutions" in accepted:
+            hint = f" {reason}" if (reason := unknown_ror_message(f.value)) else hint
         return [ValidationError(
             type="invalid_value",
             message=(
