@@ -190,7 +190,9 @@ def test_long_operator_runs_stay_fast():
     ('JSC "NMZ "ISKRA"', 'JSC "NMZ ISKRA"'),
     ("University of Oxford, Oxford, England", "University of Oxford, Oxford, England"),
 ])
-def test_raw_affiliation_query_string_is_cleaned(raw, expected):
+def test_raw_affiliation_query_string_is_cleaned(raw, expected, monkeypatch):
+    # the cleaning alone: the words' other spellings have their own tests (oxjob #3396)
+    monkeypatch.setattr("core.search.affiliation_spellings", lambda text: None)
     q = SearchOpenAlex(raw, primary_field=RAW_AFF).build_query(skip_citation_boost=True)
     assert [_words(x) for x in _query_strings(q)] == [expected]
     # The phrase half is analyzed, so it keeps the string as pasted.

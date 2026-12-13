@@ -128,7 +128,8 @@ def test_plain_branch_never_reaches_query_string_and_is_not_rewritten():
     assert s.search_terms == "+cancer -treatment"
 
 
-def test_raw_affiliation_query_string_path_is_escaped():
+def test_raw_affiliation_query_string_path_is_escaped(monkeypatch):
+    monkeypatch.setattr("core.search.affiliation_spellings", lambda text: None)  # oxjob #3396 has its own tests
     q = SearchOpenAlex("Univ -Paris AND Sorbonne", primary_field="authorships.raw_affiliation_strings"
                        ).build_query(skip_citation_boost=True)
     assert _query_strings(q) == ["Univ \\-Paris AND Sorbonne"]
