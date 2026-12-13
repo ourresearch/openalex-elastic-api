@@ -409,6 +409,12 @@ CATEGORY_OVERRIDES: Dict[str, Dict[str, str]] = {
         "reviewed_by_count": "citation",  # oxjob #2481, beside cited_by_count
         "pull_notice_works.id": "other",  # oxjob #2264, beside is_pulled
         "pull_notice_works.link_type": "other",
+        "clinical_trials.id": "citation",  # oxjob #3262, as in the GUI's facets
+        "clinical_trials.reports_results": "citation",
+        "clinical_trials.registration_numbers": "ids",
+        "has_clinical_trials": "citation",
+        "cited_by_clinical_trial": "citation",
+        "cited_by_clinical_trial_count": "citation",
         "locations.source.id": "source",
         "primary_location.source.issn": "ids",
         "primary_location.source.type": "source",

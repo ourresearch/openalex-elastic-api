@@ -34,6 +34,8 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
+os.environ.setdefault("CLINICAL_TRIALS_PUBLIC", "1")   # gates and tests read the launched catalog; the app hides it when unset (oxjob #3262)
+
 for k, v in {
     "REDSHIFT_SERVERLESS_URL": "postgresql://u:p@localhost:5432/db",
     "REDIS_DO_URL": "redis://localhost:6379", "REDISCLOUD_URL": "redis://localhost:6379",
@@ -205,6 +207,18 @@ def write_index_fields():
     return sum(len(v) for v in snap.values())
 
 
+# A registry's numbers get their field when the first trial that holds one is indexed (the index's `ids.*` template,
+# oxjob #3262), so a filter on a registry no trial is in yet names no field: 0 trials is then the true answer.
+MAPPED_ON_FIRST_USE = {"clinical-trials": re.compile(r"(ids\.[a-z_]+)\.lower")}
+
+
+def not_yet_mapped(entity, path, mapping):
+    """Is `path` a field the index makes on first use, and holds in no form yet? Once any form of it is there, a
+    missing one is a real problem."""
+    m = entity in MAPPED_ON_FIRST_USE and MAPPED_ON_FIRST_USE[entity].fullmatch(path)
+    return bool(m) and m.group(1) not in mapping
+
+
 def index_field_problems():
     """[(entity, filter, problem)] for every filter that can run (offline): a field the index doesn't
     have, or an exact-value query on an analyzed text field."""
@@ -216,7 +230,7 @@ def index_field_problems():
         if type(f).__name__ in SKIP_CLASSES or f.filter_refusal:
             continue
         d, fields, _ = static_query(f)
-        missing = [x for x in fields if x != "<script>" and not in_mapping(x, snap[e])]
+        missing = [x for x in fields if x != "<script>" and not in_mapping(x, snap[e]) and not not_yet_mapped(e, x, snap[e])]
         if missing:
             problems.append((e, p, f"queries {missing}, not in the index"))
         text = sorted(exact_on_text(d, snap[e], set()))

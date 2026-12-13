@@ -499,6 +499,12 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         # oxjob #2264: the notices that retracted, withdrew or removed the work, and their kind
         'pull_notice_works.id': {"display_name": 'pull notice', "aliases": ['pull notices', 'pull_notice_works']},
         'pull_notice_works.link_type': {"display_name": 'pull notice link type', "aliases": ['pull notice type', 'link type of pull notice']},
+        # oxjob #3262: the clinical trials a work cites, one entry per trial (served from Launch B). The GUI facets'
+        # displayNames must match (label-consistency gate).
+        'clinical_trials.id': {"display_name": 'clinical trial', "aliases": ['clinical_trials']},
+        'clinical_trials.reports_results': {"display_name": "reports a trial's results", "aliases": ['reports trial results', 'reports clinical trial results']},
+        'clinical_trials.registration_numbers': {"display_name": 'clinical trial registration number', "aliases": ['trial registration number']},
+        'cited_by_clinical_trial_count': {"display_name": 'cited by clinical trials count'},
         'title_and_abstract.search': {"display_name": 'title-abstract', "aliases": ['title/abstract', 'title/abs', 'title & abstract', 'title and abstract', 'title&abstract', 'title_and_abstract']},
         # oxjob #1521: title + abstract text OR the keywords a query phrase names.
         # Hyphenated labels since 2026-10-03 (#1512): slashes belong to ids; the slash forms stay aliases.

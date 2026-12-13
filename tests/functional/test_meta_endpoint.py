@@ -19,7 +19,7 @@ Needs the test app (tests/conftest `client` fixture) — run WITHOUT --noconftes
 # The browsable entity types in the registry (config/*.yaml). `locations`
 # graduated from a properties-only key to a full registry entity on 2026-08-30
 # (config/locations.yaml — oxjob #850, locations-entity program).
-EXPECTED_ENTITY_COUNT = 30  # contributor-roles 2026-11-18, oxjob #2075; link-types 2026-11-21, oxjob #2481; author-types 2026-11-23, oxjob #2437
+EXPECTED_ENTITY_COUNT = 33  # clinical-trials, trial-statuses, intervention-types 2026-12-17, oxjob #3262; contributor-roles 2026-11-18, oxjob #2075; link-types 2026-11-21, oxjob #2481; author-types 2026-11-23, oxjob #2437
 
 
 def _json(client, path):
@@ -89,6 +89,11 @@ def test_meta_properties_equals_published_properties(client):
     for every entity — one contract, one source (render_properties)."""
     entity_ids = [e["id"] for e in client.get("/meta/entities").get_json()["results"]]
     for entity in entity_ids:
+        if entity in ("trial-statuses", "intervention-types"):
+            # two short fixed lists, served whole: nothing to filter, so no properties (oxjob #3262)
+            assert not client.get(f"/meta/entities/{entity}/properties").get_json()["properties"].get(entity)
+            assert client.get(f"/properties/{entity}").status_code == 404
+            continue
         nested = client.get(f"/meta/entities/{entity}/properties").get_json()
         published = client.get(f"/properties/{entity}").get_json()
         assert nested == published, entity

@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-12T16:32 CT",
+ "generated": "2026-12-13T07:02 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -34,7 +34,7 @@
   "tfda",
   "utn"
  ],
- "contract_version": "v2.8",
+ "contract_version": "v3.0",
  "fields": [
   {
    "path": "id",
@@ -175,7 +175,7 @@
    "search": false,
    "fills": "day-one",
    "twin": "works.publication_year",
-   "note": "earliest over registrations; null when no registry prints a date (the Swiss, Canadian, French and Taiwanese registers)",
+   "note": "earliest over registrations; null when the registry data OpenAlex may use has no registration date",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -191,7 +191,7 @@
    "search": false,
    "fills": "day-one",
    "twin": "works.publication_date",
-   "note": "earliest over registrations; null when no registry prints a date (the Swiss, Canadian, French and Taiwanese registers)",
+   "note": "earliest over registrations; null when the registry data OpenAlex may use has no registration date",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -2972,7 +2972,7 @@
   {
    "path": "primary_outcomes_count",
    "type": "integer",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": true,
    "sort": false,
@@ -2980,7 +2980,7 @@
    "search": false,
    "fills": "day-one",
    "twin": null,
-   "note": "whole count; list views show the first 100",
+   "note": "whole count; list views show the first 100; null when the primary registration is not ClinicalTrials.gov's: no other registry's outcomes are read, and 0 would say the trial stated none",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -2988,7 +2988,7 @@
   {
    "path": "secondary_outcomes_count",
    "type": "integer",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": true,
    "sort": false,
@@ -3004,7 +3004,7 @@
   {
    "path": "other_outcomes_count",
    "type": "integer",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": true,
    "sort": false,
@@ -3360,7 +3360,7 @@
    "search": false,
    "fills": "links",
    "twin": "works.cited_by_count",
-   "note": "distinct works linked as citation, results or protocol (registry copies excluded)",
+   "note": "distinct works that list the trial in their clinical_trials",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -4971,54 +4971,6 @@
    "list_view_cap": null
   },
   {
-   "path": "protocol_works_count",
-   "type": "integer",
-   "nullable": false,
-   "class": "fact",
-   "filter": true,
-   "sort": true,
-   "group_by": false,
-   "search": false,
-   "fills": "links",
-   "twin": null,
-   "note": "",
-   "nested": null,
-   "enum": null,
-   "list_view_cap": null
-  },
-  {
-   "path": "protocol_works",
-   "type": "list<string>",
-   "nullable": false,
-   "class": "fact",
-   "filter": true,
-   "sort": false,
-   "group_by": false,
-   "search": false,
-   "fills": "links",
-   "twin": null,
-   "note": "",
-   "nested": null,
-   "enum": null,
-   "list_view_cap": null
-  },
-  {
-   "path": "protocol_works[]",
-   "type": "string",
-   "nullable": false,
-   "class": "fact",
-   "filter": false,
-   "sort": false,
-   "group_by": false,
-   "search": false,
-   "fills": "links",
-   "twin": null,
-   "note": "",
-   "nested": null,
-   "enum": null,
-   "list_view_cap": null
-  },
-  {
    "path": "referenced_works_count",
    "type": "integer",
    "nullable": false,
@@ -5297,7 +5249,7 @@
    "class": "fact",
    "fills": "links",
    "nested": true,
-   "note": "one entry per (trial, link_type); unresolved numbers: one entry per (number, link_type) until the trial resolves, then they collapse. Enters the works content hash only when non-empty"
+   "note": "one entry per trial the work cites, as referenced_works lists the works it cites; unresolved numbers: one entry per number until the trial resolves, then they collapse (true if any was). Enters the works content hash only when non-empty"
   },
   {
    "path": "works.clinical_trials[].id",
@@ -5319,18 +5271,14 @@
    "note": "the trial's registry numbers this link rests on, bare as papers print them (NCT04381936, ISRCTN50189673, 2020-001113-21 for EudraCT, 2020-001113-21-00 for CTIS): those the work names, else the listing registration's"
   },
   {
-   "path": "works.clinical_trials[].link_type",
-   "type": "string",
+   "path": "works.clinical_trials[].reports_results",
+   "type": "boolean",
    "nullable": false,
    "class": "fact",
    "fills": "links",
    "filter": true,
    "group_by": true,
-   "enum": [
-    "results",
-    "protocol",
-    "citation"
-   ]
+   "note": "true when the work reports results from the trial's participants (main, secondary, follow-up or pooled); every pair is judged before it is served, so never null"
   },
   {
    "path": "works.cited_by_clinical_trial_count",

@@ -46,11 +46,12 @@ def _extra_keys(doc):
 
 
 def test_all_config_files_present():
+    # 33 entity config files (clinical-trials, trial-statuses, intervention-types 2026-12-17, oxjob #3262)
     # 27 entity config files (relationships 2026-11-13, oxjob #2065) (one per browsable entity type; locations joined
     # 2026-08-30 — oxjob #850; source-lists 2026-09-18 — oxjob #1205;
     # study-designs 2026-09-25 — oxjob #1312; contributor-roles 2026-11-18 — oxjob #2075;
     # link-types 2026-11-21 — oxjob #2481; author-types 2026-11-23 — oxjob #2437).
-    assert len(_config_files()) == 30
+    assert len(_config_files()) == 33
 
 
 def test_every_config_yaml_only_has_allowlisted_keys():

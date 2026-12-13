@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+import settings
 from core.entities import accepted_id_entities, entity_for_id_prefix, get_entity_type
 from core.fields import CollectionField, Property
 from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, retired_link_type_problem
@@ -243,6 +244,10 @@ CLOSED_VOCAB_NAMESPACE = {
     "relationships": "relationships",
     # link-types (oxjob #2481): the same vocabulary under its new name, config/link-types.yaml
     "link-types": "link-types",
+    # the clinical-trials lists (oxjob #3262): config/trial-statuses.yaml and intervention-types.yaml. Two treatment
+    # types' names aren't their ids ("Biological/Vaccine" is biological), so a typed name gets its id as the fix
+    **({"trial-statuses": "trial-statuses", "intervention-types": "intervention-types"}
+       if settings.CLINICAL_TRIALS_PUBLIC else {}),   # hidden, the lists have no config to check against
     # Tier-1.5: the topic-hierarchy code vocabs — small, fully-enumerable closed
     # sets (domains 4, fields 26, subfields 252; complete in `config/*.yaml` and
     # matching the live API). Identity-mapped (namespace == entity_type ==

@@ -5,13 +5,14 @@ surface resolves, not on the spelling of a path:
 - every route of the clinical_trials and trial_vocabularies blueprints (the endpoints, autocomplete, the
   vocabularies), whatever path reached it;
 - a root trial id (/R123): ids.views.universal_get redirects it only for such a caller;
-- not-found messages, OQO entities, the OQO capability and select caches, closed-vocab values and OQL names.
+- not-found messages, OQO entities, the OQO capability and select caches, closed-vocab values and OQL names;
+- the config/*.yaml lists (/meta/entities, /<entity>/config), read at boot without the trial entries.
 Everyone else gets exactly the answer the API gave before trials existed: the same body, status and headers, so a
 hidden surface can't be told from a missing one (a caller with a key may notice the users-api round trip on a hidden
 path; trials are unlisted until launch, not secret). An admin's answer carries Cache-Control: private, no-store.
 
-The new /link-types and /contributor-roles values stay out of the walden indexes until launch night (oxjob #3261
-publishes them right after the flip); until then the lists leave them out too, in case they arrive early.
+The new /contributor-roles values stay out of the walden index until launch night (oxjob #3261 publishes them right
+after the flip); until then the list leaves them out too, in case they arrive early.
 
 The works side (Launch B) has its own gate, settings.CLINICAL_TRIALS_WORKS_PUBLIC, flipped after the trials themselves
 are public and ES works docs carry the fields. Until then a work's `clinical_trials` and `cited_by_clinical_trial_count`,
@@ -45,12 +46,10 @@ TRIAL_BLUEPRINTS = ("clinical_trials", "trial_vocabularies")
 TRIAL_NAMES = ("clinical-trials", "trial-statuses", "intervention-types")   # in not-found messages
 NOT_RECOGNIZED = {"message": "OpenAlex ID format not recognized"}   # what these paths answered before trials
 
-# Vocabulary values only clinical trials use (SCHEMA §§ 4-5): lists leave them out until launch, and OQO accepts
-# them as values only from a caller who may see trials. The roles are the trial vocabulary's.
-HIDDEN_VALUES = {
-    "link-types": ("results", "protocol"),
-    "contributor-roles": tuple(VALUES["contributor-roles"]),
-}
+# Vocabulary values only clinical trials use (SCHEMA § 4): lists leave them out until launch, and OQO accepts them as
+# values only from a caller who may see trials. The roles are the trial vocabulary's. /link-types has none: a work's
+# link to a trial has no type, it says whether the work reports the trial's results (§ 5.1).
+HIDDEN_VALUES = {"contributor-roles": tuple(VALUES["contributor-roles"])}
 _HIDDEN_LIST_FILTERS = {vocab: [{"id": "!" + "|".join(values)}] for vocab, values in HIDDEN_VALUES.items()}
 
 _TTL_SECONDS = 300
@@ -218,15 +217,27 @@ def hidden_name(name):
 
 
 def hidden_values_filter(vocab):
-    """default_filters for a /link-types or /contributor-roles list: leave out the trial values until launch."""
+    """default_filters for a /contributor-roles list: leave out the trial values until launch."""
     return None if settings.CLINICAL_TRIALS_PUBLIC else _HIDDEN_LIST_FILTERS[vocab]
 
 
 def hidden_vocab_member(namespace, value):
-    """Is `value` one of the trial values of a shared vocabulary (contributor-roles, link-types), and may this caller
-    see it? The OQO validator accepts it then. Asks the gate only for one of those values."""
+    """Is `value` one of the trial values of a shared vocabulary (contributor-roles), and may this caller see it? The OQO validator accepts it then. Asks the gate only for one of those values."""
     slug = str(value).strip().lower().rstrip("/").rsplit("/", 1)[-1]
     return slug in HIDDEN_VALUES.get(namespace, ()) and trials_visible()
+
+
+def public_config(name, doc):
+    """config/<name>.yaml as every caller may see it, read once at boot (combined_config, core.entities): while trials
+    are hidden, None for a trial list and no trial values in a shared one."""
+    if settings.CLINICAL_TRIALS_PUBLIC:
+        return doc
+    if name in TRIAL_NAMES:
+        return None
+    hidden = HIDDEN_VALUES.get(name)
+    if not hidden:
+        return doc
+    return {**doc, "values": [v for v in doc["values"] if v["id"].rsplit("/", 1)[-1] not in hidden]}
 
 
 def no_store_when_gated(response):

@@ -54,6 +54,7 @@ from query_translation.oqo import OQO, BranchFilter, LeafFilter, SortBy, canonic
 from query_translation.url_parser import split_metric_sort_column
 from query_translation.oqo_to_es import (
     OQOTranslationError,
+    filters_on_lists,
     oqo_to_search_and_filter_q,
 )
 from query_translation.oql_parser import OQLParseError, parse_oql_to_oqo
@@ -638,6 +639,8 @@ def _execute_oqo(oqo_or_dict, view_params=None):
     # match meta.count. Plain dict keys; legacy never sets them, so it's untouched.
     params["_oqo_search_q"] = search_q
     params["_oqo_filter_qs"] = ([filter_q] if filter_q is not None else []) + extra_qs
+    if params["group_by"]:   # a group on a nested list counts within the entries these match (core.group_by.buckets)
+        params["_oqo_on_lists"] = filters_on_lists(oqo, fields_dict)
 
     # The pipeline language's analytics (oxjob #1530): splits by listed values,
     # searches, bins or conditions, group filters, calculations. One ES request

@@ -37,7 +37,7 @@ VOCAB_SEGMENTS = {
 }
 
 # Fields holding other entities' OpenAlex ids, by the entity they name.
-WORK_LISTS = ("results_works", "protocol_works", "referenced_works")
+WORK_LISTS = [r["path"] for r in FIELDS if r["type"] == "list<string>" and r["path"].endswith("_works")]
 ENTITY_ID_TYPES = {"investigators.author.id": "authors", "primary_topic.id": "topics", "topics.id": "topics",
                    "funders.id": "funders", "awards.id": "awards", **{p: "works" for p in WORK_LISTS}}
 

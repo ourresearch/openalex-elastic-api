@@ -8,7 +8,7 @@ from core.group_by.utils import (get_bucket_keys, group_page_size, is_boolean_fi
                                  is_custom_group_by)
 from core.validate import validate_group_by
 from core.preference import clean_preference
-from core.same_entry import entry_key
+from core.same_entry import entry_key, within_entry
 from core.utils import get_field, is_field_class
 
 
@@ -84,10 +84,25 @@ def entry_filter(fields_dict, field, params):
     if not field.nested_path:
         return None
     from core.filter import list_filters   # core.filter imports this package's neighbours
-    found = list_filters(fields_dict, params.get("filters"), field.nested_path)
+    if params.get("_oqo_on_lists") is not None:   # an OQO's filters (query_translation.oqo_to_es.filters_on_lists)
+        found = [(key, q) for path, key, q in params["_oqo_on_lists"] if path == field.nested_path]
+    else:
+        found = list_filters(fields_dict, params.get("filters"), field.nested_path)
     if not {key for key, _ in found} - {entry_key(field)}:
         return None
-    return Q("bool", filter=[q for _, q in found])
+    return within_entry(field.nested_path, [q for _, q in found])
+
+
+def yes_no_queries(fields_dict, field, params):
+    """The records in a yes/no column's two groups: those its filter's true and false match. A yes/no of a nested list
+    the request also filters on another field reads the entry those filters match, as that filter beside them does:
+    among works with clinical_trials.id:R1, "false" is the ones that don't report R1's results (oxjob #3262)."""
+    queries = {value: field.query_for(value) for value in ("true", "false")}
+    entry = entry_filter(fields_dict, field, params)
+    if entry is None:
+        return queries
+    return {value: Q("nested", path=field.nested_path, query=within_entry(field.nested_path, [entry, q]))
+            for value, q in queries.items()}
 
 
 def _count_records(terms):
@@ -124,7 +139,7 @@ def create_group_by_buckets(fields_dict, group_by, include_unknown, s, params, s
     bucket_keys = get_bucket_keys(group_by)
     if is_boolean_field(field):
         return create_boolean_group_by_buckets(
-            field, bucket_keys, include_unknown, s, sort_params, fields_dict
+            yes_no_queries(fields_dict, field, params), bucket_keys, include_unknown, s, sort_params, fields_dict
         )
 
     group_by_field = field.alias if field.alias else field.es_sort_field()
@@ -276,7 +291,7 @@ def resolve_metric_es_field(fields_dict, metric_field):
 
 
 def create_boolean_group_by_buckets(
-    field, bucket_keys, include_unknown, s, sort_params, fields_dict
+    queries, bucket_keys, include_unknown, s, sort_params, fields_dict
 ):
     """A yes/no group_by counts what its own filter matches: group "true" = the works
     `filter=<field>:true` returns, "false" = those `<field>:false` returns, and with
@@ -285,10 +300,7 @@ def create_boolean_group_by_buckets(
     filter: every work carries `has_abstract`, so group_by put all 328M under true
     while the filter found 148.7M without one; columns with no ES field of their own
     (has_oa_accepted_or_published_version) came back empty (oxjob #1859)."""
-    a = A(
-        "filters",
-        filters={"true": field.query_for("true"), "false": field.query_for("false")},
-    )
+    a = A("filters", filters=queries)
     if include_unknown:
         a.other_bucket_key = "unknown"
     # a metric sort (`cited_by_count.mean:desc`) returns its value per group;

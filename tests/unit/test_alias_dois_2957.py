@@ -80,7 +80,7 @@ def test_doi_lookup_es_fallback_matches_an_alias_doi(app_client):
     seen = {}
 
     def fake_execute(self):
-        seen["es"] = json.dumps(self.to_dict())
+        seen.setdefault("es", json.dumps(self.to_dict()))   # a miss then asks the trials index (oxjob #3262)
         return []
 
     with mock.patch("elasticsearch_dsl.Search.execute", fake_execute), \

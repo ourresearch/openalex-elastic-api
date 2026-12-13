@@ -117,6 +117,7 @@ def _build() -> Dict[str, EntityType]:
     out: Dict[str, EntityType] = {}
     if _yaml is None:  # pragma: no cover - yaml is a prod dep
         return out
+    from core.release_gate import public_config
     for path in sorted(glob.glob(os.path.join(_CONFIG_DIR, "*.yaml"))):
         try:
             with open(path) as fh:
@@ -124,6 +125,9 @@ def _build() -> Dict[str, EntityType]:
         except Exception:  # pragma: no cover - missing/corrupt config
             continue
         name = doc.get("id") or os.path.splitext(os.path.basename(path))[0]
+        doc = public_config(name, doc)
+        if doc is None:          # a clinical-trials list while trials are hidden (oxjob #3262)
+            continue
         id_regex = doc.get("idRegex") or None
         prefix = shape = None
         if id_regex:

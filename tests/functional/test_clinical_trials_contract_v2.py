@@ -5,6 +5,8 @@ one list with the lead labelled is_lead (no lead_sponsor field, as works have no
 filters read the sponsors entry with is_lead; a removed registry-copy work names the trial it became.
 """
 import pytest
+from elasticsearch_dsl import AttrDict
+
 from clinical_trials.fields import fields_dict
 from core import release_gate
 from core.exceptions import APIQueryParamsError
@@ -141,12 +143,74 @@ def test_trial_phases_answer_as_an_unknown_path_for_everyone(client, hidden, mon
     assert r.status_code == 404 and r.get_json() == NOT_RECOGNIZED
 
 
-def test_the_registration_link_type_is_gone(monkeypatch):
-    monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
-    assert release_gate.HIDDEN_VALUES["link-types"] == ("results", "protocol")
+def test_a_work_lists_a_trial_once_and_says_whether_it_reports_its_results():
+    """v3 dropped the link types: no kind of link to a trial is a value of /link-types (SCHEMA § 5.1)."""
     from clinical_trials.contract import CONTRACT
-    link_type = next(r for r in CONTRACT["works_side"] if r["path"] == "works.clinical_trials[].link_type")
-    assert link_type["enum"] == ["results", "protocol", "citation"]
+    from core.entities import get_entity_type
+
+    works_side = {r["path"]: r for r in CONTRACT["works_side"]}
+    assert [p.split(".")[-1] for p in works_side if p.startswith("works.clinical_trials[]")] == [
+        "id", "registration_numbers", "reports_results"]
+    yes_no = works_side["works.clinical_trials[].reports_results"]
+    assert (yes_no["type"], yes_no["nullable"], yes_no["filter"], yes_no["group_by"]) == ("boolean", False, True, True)
+    assert set(release_gate.HIDDEN_VALUES) == {"contributor-roles"}
+    assert not {"results", "protocol"} & {v["id"].split("/")[-1] for v in get_entity_type("link-types").values}
+    assert {"protocol_works", "protocol_works_count"} & set(fields_dict) == set()
+    assert {"results_works", "referenced_works"} <= {p for p, f in fields_dict.items()
+                                                    if getattr(f, "entity_type", None) == "works"}
+
+
+# --- v3: the two lists are ClinicalTrials.gov's own ----------------------------------------------------------------
+
+def test_the_lists_serve_the_contracts_values(client, monkeypatch):
+    from clinical_trials import vocabularies
+
+    monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", True)
+    monkeypatch.setattr(vocabularies, "_counts", lambda vocab: {"https://openalex.org/intervention-types/biological": 7})
+    statuses = client.get("/trial-statuses").get_json()
+    assert [r["id"].rsplit("/", 1)[-1] for r in statuses["results"]] == [
+        "not-yet-recruiting", "recruiting", "enrolling-by-invitation", "active-not-recruiting", "suspended",
+        "terminated", "completed", "withdrawn"]
+    types = client.get("/intervention-types").get_json()["results"]
+    assert len(types) == 11
+    assert {"Biological/Vaccine", "Procedure/Surgery", "Dietary Supplement", "Combination Product",
+            "Diagnostic Test"} <= {r["display_name"] for r in types}
+    biological = client.get("/intervention-types/biological").get_json()
+    assert biological["clinical_trials_count"] == 7
+    levels = {"exact", "close", "broad", "narrow", "related"}
+    for row in statuses["results"] + types:
+        assert row["description"] and row["standard_terms"]
+        for t in row["standard_terms"]:
+            assert set(t) == {"vocabulary", "term", "url", "match"} and t["match"] in levels
+
+
+def test_no_treatment_has_a_type():
+    """interventions.type.id:null is the trials where NO treatment has a type, trials with no treatments included
+    (contract v3): never one typed and one untyped treatment."""
+    q = url_query(fields_dict, "interventions.type.id:null")
+    assert q == [{"bool": {"must_not": [{"exists": {"field": "interventions.type.id.lower"}}]}}]
+    drug = {"type.id": "https://openalex.org/intervention-types/drug"}
+    assert matches(q[0], {"interventions": []})
+    assert matches(q[0], {"interventions": [{"type.id": None}]})
+    assert not matches(q[0], {"interventions": [drug, {"type.id": None}]})
+    assert oql_query("clinical-trials", fields_dict, LeafFilter("interventions.type.id", None)) == q[0]
+    # a trial is in a type's filter when any of its treatments has it
+    assert matches(url_query(fields_dict, "interventions.type.id:drug")[0], {"interventions": [{"type.id": None}, drug]})
+
+
+@pytest.mark.parametrize("count", ["primary_outcomes_count", "secondary_outcomes_count", "other_outcomes_count"])
+def test_outcomes_nobody_read_are_unknown_never_zero(count):
+    """Null when the primary registration isn't ClinicalTrials.gov's, whose outcomes are the only ones read (contract
+    v3): the record says null, :null finds it, and neither :0 nor a range does (Elasticsearch matches no null)."""
+    from clinical_trials.schemas import ClinicalTrialsSchema
+    schema = ClinicalTrialsSchema(context={"display_relevance": False})
+    for held in ({count: None}, {}):
+        assert schema.dump(AttrDict({"id": "https://openalex.org/R1", "meta": {"score": None}, **held}))[count] is None
+    assert url_query(fields_dict, f"{count}:null") == [{"bool": {"must_not": [{"exists": {"field": count}}]}}]
+    assert url_query(fields_dict, f"{count}:!null") == [{"exists": {"field": count}}]
+    assert url_query(fields_dict, f"{count}:0") == [{"term": {count: "0"}}]
+    assert url_query(fields_dict, f"{count}:<1") == [{"range": {count: {"lt": 1.0}}}]
+    assert oql_query("clinical-trials", fields_dict, LeafFilter(count, None)) == {"bool": {"must_not": [{"exists": {"field": count}}]}}
 
 
 # --- a removed registry-copy work names its trial (SCHEMA § 1) ----------------------------------------------------
@@ -243,7 +307,6 @@ def test_the_lookup_fails_to_the_plain_404(monkeypatch):
 
 def answering(by_index):
     """A Search whose hits depend on the index asked and on the fields its query reads: {index: [(field, hit)]}."""
-    from elasticsearch_dsl.utils import AttrDict
 
     class Answering(FakeSearch):
         def __init__(self, index=None, **kwargs):

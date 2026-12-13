@@ -38,3 +38,13 @@ values:
   display_name: Editor
 - id: contributor-roles/translator
   display_name: Translator
+- id: contributor-roles/principal-investigator
+  display_name: Principal investigator
+- id: contributor-roles/study-chair
+  display_name: Study chair
+- id: contributor-roles/study-director
+  display_name: Study director
+- id: contributor-roles/sub-investigator
+  display_name: Sub-investigator
+- id: contributor-roles/scientific-contact
+  display_name: Scientific contact

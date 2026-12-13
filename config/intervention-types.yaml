@@ -1,0 +1,30 @@
+id: intervention-types
+displayName: intervention types
+displayNameSingular: intervention type
+descr: the kind of treatment a clinical trial tests
+descrFull: The kind of treatment a clinical trial tests, such as a drug, a device or a behavioral program, as its registry reported it. The values are ClinicalTrials.gov's. A treatment with no stated type has none.
+isNative: false
+idRegex: (?:https:\/\/openalex\.org\/intervention-types\/|intervention-types\/)([a-z-]+)
+values:
+- id: intervention-types/drug
+  display_name: Drug
+- id: intervention-types/device
+  display_name: Device
+- id: intervention-types/biological
+  display_name: Biological/Vaccine
+- id: intervention-types/procedure
+  display_name: Procedure/Surgery
+- id: intervention-types/radiation
+  display_name: Radiation
+- id: intervention-types/behavioral
+  display_name: Behavioral
+- id: intervention-types/genetic
+  display_name: Genetic
+- id: intervention-types/dietary-supplement
+  display_name: Dietary Supplement
+- id: intervention-types/combination-product
+  display_name: Combination Product
+- id: intervention-types/diagnostic-test
+  display_name: Diagnostic Test
+- id: intervention-types/other
+  display_name: Other

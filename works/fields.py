@@ -1399,8 +1399,8 @@ fields = [
               docstring="The city of an institution an author is affiliated with on the work"),
 ]
 
-# oxjob #3262 (Launch B): a work's links to clinical trials, `clinical_trials` [{id, registration_numbers, link_type}],
-# and `cited_by_clinical_trial_count` (SCHEMA § 9). Stored only on works that have them: no list means none, no count
+# oxjob #3262 (Launch B): the clinical trials a work cites, `clinical_trials` [{id, registration_numbers,
+# reports_results}], one entry per trial, and `cited_by_clinical_trial_count` (SCHEMA §§ 5.1, 9). Stored only on works that have them: no list means none, no count
 # means 0. ES maps the list as nested with include_in_root, so plain dotted paths read it, each string keyword + `lower`.
 # Gated by core.release_gate until CLINICAL_TRIALS_WORKS_PUBLIC: hidden entries of fields_dict, which iteration (and so
 # /properties, the OQL and the generated docs) never lists.
@@ -1409,27 +1409,32 @@ clinical_trial_fields = [
     TrialIdField(
         param="clinical_trials.id",
         entity_type="clinical-trials",
-        docstring="A clinical trial the work is linked to (its results or protocol, or a citation of it), by the "
-                  "trial's OpenAlex ID (R...)",
+        docstring="A clinical trial the work cites, by the trial's OpenAlex ID (R...)",
+        sortable=False,
         documentation_link=TRIALS_DOCS,
     ),
-    TermField(
-        param="clinical_trials.link_type",
-        docstring="How the work is linked to a clinical trial: results, protocol or citation",
+    # a work with entries of both kinds is in both groups, and both filters match it; with clinical_trials.id beside it,
+    # only that trial's entry counts (core.same_entry). A work that cites no trial is in neither.
+    BooleanField(
+        param="clinical_trials.reports_results",
+        docstring="Whether the work reports results of a clinical trial it cites (true), or cites a trial without "
+                  "reporting its results (false)",
+        sortable=False,
         documentation_link=TRIALS_DOCS,
     ),
     TermField(
         param="clinical_trials.registration_numbers",
-        docstring="A registry number of a clinical trial the work is linked to, as papers print it (NCT04381936, "
+        docstring="A registry number of a clinical trial the work cites, as papers print it (NCT04381936, "
                   "ISRCTN50189673, 2020-001113-21)",
+        sortable=False,
         documentation_link=TRIALS_DOCS,
     ),
     BooleanField(
         param="has_clinical_trials",
-        custom_es_field="clinical_trials.link_type",
+        custom_es_field="clinical_trials.reports_results",   # on every entry, never null
         exists=True,
         sortable=False,
-        docstring="The work is linked to any clinical trial",
+        docstring="The work cites any clinical trial",
         documentation_link=TRIALS_DOCS,
     ),
     ZeroWhenMissingRangeField(
@@ -1443,7 +1448,7 @@ clinical_trial_fields = [
         documentation_link=TRIALS_DOCS,
     ),
 ]
-mark_nested_lists(clinical_trial_fields, WORKS_NESTED_LISTS)   # clinical_trials.id with .link_type: one link
+mark_nested_lists(clinical_trial_fields, WORKS_NESTED_LISTS)   # clinical_trials.id with .reports_results: one entry
 if CLINICAL_TRIALS_WORKS_PUBLIC:
     fields += clinical_trial_fields
 

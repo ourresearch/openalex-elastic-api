@@ -36,8 +36,20 @@ def app_ctx():
 
 @pytest.fixture
 def hidden(monkeypatch):
+    """Trials hidden, as CLINICAL_TRIALS_PUBLIC=0 boots the app: the gate shut, the catalogs without the entity."""
+    from core import entities, properties
+    from query_translation import oql_renderer
+
+    monkeypatch.setattr(entities, "_ENTITIES", None)
+    monkeypatch.setattr(oql_renderer, "_CONFIG_TABLES", {})
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
     monkeypatch.setattr(release_gate, "_is_admin", lambda key: key == "admin-key")
+    catalogs = [c for c in (properties.ENTITY_FIELDS_MODULES, properties.ENTITY_PROPERTIES) if dict.get(c, "clinical-trials")]
+    for c in catalogs:
+        c.hidden["clinical-trials"] = dict.pop(c, "clinical-trials")
+    yield
+    for c in catalogs:
+        c["clinical-trials"] = c.hidden.pop("clinical-trials")
 
 
 @pytest.mark.parametrize("path", HIDDEN_PATHS)
@@ -108,12 +120,11 @@ def test_public_turns_the_gate_off(app_ctx, monkeypatch):
     with app_ctx("/clinical-trials"):
         assert release_gate.gate_trial_endpoints() is None
         assert release_gate.trials_visible() is True
-    assert release_gate.hidden_values_filter("link-types") is None
+    assert release_gate.hidden_values_filter("contributor-roles") is None
 
 
 def test_hidden_values_left_out_of_lists_until_launch(monkeypatch):
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
-    assert release_gate.hidden_values_filter("link-types") == [{"id": "!results|protocol"}]
     roles = release_gate.hidden_values_filter("contributor-roles")[0]["id"]
     assert roles.startswith("!principal-investigator|") and "editor" not in roles
 
@@ -310,6 +321,100 @@ def test_trial_roles_are_valid_values_for_admins_only(app_ctx, hidden):
         assert not release_gate.hidden_vocab_member("contributor-roles", "editor")   # not a trial value
 
 
+HIDDEN_BOOT = """
+import json
+from app import create_app
+from clinical_trials import vocabularies
+vocabularies._counts = lambda vocab: 1 / 0          # no ordinary answer may ask the trials index
+c = create_app().test_client()
+def get(path): return c.get(path).get_json()
+from contributor_roles.schemas import ContributorRolesSchema
+print(json.dumps({
+    "entities": [e["id"] for e in get("/meta/entities")["results"]],
+    "roles": len(get("/contributor-roles/config")["values"]), "role_fields": list(ContributorRolesSchema().fields),
+    "link_types": [v["id"] for v in get("/link-types/config")["values"]],
+    "properties": sorted(get("/properties")["properties"]),
+    "role_properties": sorted(get("/properties/contributor-roles")["properties"]["contributor-roles"]),
+    "version": get("/properties")["meta"]["version"],
+    "term": ContributorRolesSchema(context={"display_relevance": False}, only=("standard_terms",)).dump(
+        {"standard_terms": [{"vocabulary": "JATS", "term": "x", "url": None, "match": "exact"}]})["standard_terms"][0],
+    "name": __import__("query_translation.oql_renderer", fromlist=["x"])._builtin_name("contributor-roles", "study-chair"),
+}))
+"""
+
+
+@pytest.mark.parametrize("switch, public", [("1", True), ("0", False), (None, False)])
+def test_the_switch_hides_every_list_at_boot(switch, public):
+    """CLINICAL_TRIALS_PUBLIC=0, or unset, as on an app nobody set it on: in a process of its own, config, catalogs and
+    role fields read as before trials existed, so the launch code can land hidden and the switch is the whole launch."""
+    import json
+    import os
+    import subprocess
+    import sys
+
+    from core.properties import PROPERTIES_VERSION
+
+    env = {k: v for k, v in os.environ.items() if k != "CLINICAL_TRIALS_PUBLIC"} | {"PYTHONPATH": "."}
+    if switch is not None:
+        env["CLINICAL_TRIALS_PUBLIC"] = switch
+    run = subprocess.run([sys.executable, "-W", "ignore", "-c", HIDDEN_BOOT], env=env, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-2000:]
+    seen = json.loads(run.stdout.strip().splitlines()[-1])
+    assert (len(seen["entities"]), seen["roles"]) == ((33, 21) if public else (30, 16))
+    for name in release_gate.TRIAL_NAMES:
+        assert (name in seen["entities"]) is public
+    assert len(seen["link_types"]) == 11 and "link-types/results" not in seen["link_types"]   # none of them a trial's
+    assert ("clinical_trials_count" in seen["role_fields"]) is public
+    assert ("clinical_trials_count" in seen["role_properties"]) is public
+    assert ("clinical-trials" in seen["properties"]) is public
+    assert (seen["name"] == "Study chair") is public
+    assert (seen["version"] == PROPERTIES_VERSION) is public          # one version never names two catalogs
+    assert ("match" in seen["term"]) is public                        # whatever the roles index already holds
+
+
+def test_a_failing_trials_index_is_asked_once_per_role_list(monkeypatch):
+    from elasticsearch import ConnectionError
+    from clinical_trials import vocabularies
+
+    asked = []
+
+    def down(vocab):
+        asked.append(vocab)
+        raise ConnectionError("no node")
+    monkeypatch.setattr(vocabularies, "_counts", down)
+    monkeypatch.setattr(vocabularies, "_counts_down_until", {})
+    assert [vocabularies.trials_count("contributor-roles", f"role-{i}") for i in range(21)] == [None] * 21
+    assert asked == ["contributor-roles"]
+    monkeypatch.setattr(vocabularies, "_counts", lambda vocab: {"a": 3})
+    monkeypatch.setattr(vocabularies, "_counts_down_until", {"contributor-roles": 1.0})      # the minute has passed
+    assert vocabularies.trials_count("contributor-roles", "a") == 3
+    assert vocabularies.trials_count("contributor-roles", None) is None                      # ?select= without the id
+
+
+def test_the_config_lists_are_the_contracts():
+    """config/*.yaml (OQL names and the values the validator takes) says what the schema contract says."""
+    from clinical_trials.vocabularies import VALUES
+    from core.entities import get_entity_type
+    from query_translation.oql_renderer import is_vocab_member, vocab_name_to_code
+
+    for vocab, rows in VALUES.items():
+        held = {v["id"]: v["display_name"] for v in get_entity_type(vocab).values}
+        ours = {f"{vocab}/{slug}": row["display_name"] for slug, row in rows.items()}
+        assert ours.items() <= held.items() and (vocab == "contributor-roles" or ours == held), vocab
+    assert vocab_name_to_code("intervention-types", "Biological/Vaccine") == "biological"
+
+
+@pytest.mark.parametrize("typed, fix", [("Biological/Vaccine", "biological"), ("Procedure/Surgery", "procedure"),
+                                        ('"Dietary Supplement"', "dietary-supplement"), ("banana", None)])
+def test_a_typed_name_answers_with_its_id(client, typed, fix):
+    """Two treatment types' names hold a slash, which once read as an entity's path (Biological/Vaccine -> vaccine)."""
+    r = client.get("/", query_string={"oql": f"get clinical-trials where interventions type id is {typed}"})
+    assert r.status_code == 400
+    error = str(r.get_json()["validation"]["errors"])
+    assert "is not a valid intervention-types code" in error
+    assert f"Did you mean '{fix}'" in error if fix else "Did you mean" not in error
+
+
 @pytest.mark.parametrize("value", ["R12", "r12", "https://openalex.org/R12", "openalex:R12", "!R12"])
 def test_trial_id_filter_reads_every_form(value):
     field = fields_dict["id"]
@@ -356,7 +461,7 @@ def test_has_filters_read_whether_the_field_exists(module, param):
         assert field.build_query().to_dict() == expected, (param, value)
 
 
-def test_ordinary_vocabulary_names_never_ask(app_ctx, monkeypatch):
+def test_ordinary_vocabulary_names_never_ask(app_ctx, hidden, monkeypatch):
     """Naming an existing contributor role (works OQL, group_by) never asks users-api; only a trial value does."""
     from core.group_by.display_names import get_display_names_trial_vocabularies
     from query_translation.oql_renderer import _builtin_name, is_vocab_member
