@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-13T05:20 CT",
+ "generated": "2026-12-13T07:02 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -34,7 +34,7 @@
   "tfda",
   "utn"
  ],
- "contract_version": "v3.0-draft",
+ "contract_version": "v3.0",
  "fields": [
   {
    "path": "id",

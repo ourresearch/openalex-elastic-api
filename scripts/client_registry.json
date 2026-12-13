@@ -2243,6 +2243,20 @@
       ],
       "isId": false,
       "hasExport": false
+    },
+    "raw_author_name.search": {
+      "key": "raw_author_name.search",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "byline",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
     }
   },
   "awards": {
@@ -2782,6 +2796,21 @@
         "filter",
         "group_by"
       ],
+      "isId": false,
+      "hasExport": false
+    },
+    "has_proposal": {
+      "key": "has_proposal",
+      "entityToFilter": "awards",
+      "entityToSelect": null,
+      "displayName": "has proposal",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": [],
       "isId": false,
       "hasExport": false
     }
