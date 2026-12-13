@@ -667,7 +667,8 @@ _UPPER_ID_TYPES = {"authors", "institutions", "sources", "publishers", "funders"
                    "concepts", "works", "awards", "continents", "countries", "clinical-trials"}
 _HOST_RE = re.compile(r"^(?:https?://)?(?:www\.|api\.)?openalex\.org/", re.I)
 _SDG_HOST_RE = re.compile(r"^(?:https?://)?metadata\.un\.org/sdg/", re.I)
-_PATH_RE = re.compile(r"^[a-z][a-z-]*/", re.I)
+# An entity's path (`institutions/`, works' `types/`), never the first half of a name ("Biological/Vaccine", oxjob #3262)
+_PATH_RE = re.compile(rf"^(?:{'|'.join(sorted({*_ID_SHAPES, 'types'}))})/", re.I)
 
 
 def _short_id(namespace: str, text: str) -> str:

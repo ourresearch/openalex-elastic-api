@@ -321,7 +321,18 @@ def test_the_config_lists_are_the_contracts():
         assert ours.items() <= held.items() and (vocab == "contributor-roles" or ours == held), vocab
     from clinical_trials.contract import LINK_TYPES
     assert all(is_vocab_member("link-types", t) for t in LINK_TYPES)
-    assert vocab_name_to_code("intervention-types", "Biological/Vaccine") == "biological"   # the validator's "did you mean"
+    assert vocab_name_to_code("intervention-types", "Biological/Vaccine") == "biological"
+
+
+@pytest.mark.parametrize("typed, fix", [("Biological/Vaccine", "biological"), ("Procedure/Surgery", "procedure"),
+                                        ('"Dietary Supplement"', "dietary-supplement"), ("banana", None)])
+def test_a_typed_name_answers_with_its_id(client, typed, fix):
+    """Two treatment types' names hold a slash, which once read as an entity's path (Biological/Vaccine -> vaccine)."""
+    r = client.get("/", query_string={"oql": f"get clinical-trials where interventions type id is {typed}"})
+    assert r.status_code == 400
+    error = str(r.get_json()["validation"]["errors"])
+    assert "is not a valid intervention-types code" in error
+    assert f"Did you mean '{fix}'" in error if fix else "Did you mean" not in error
 
 
 @pytest.mark.parametrize("value", ["R12", "r12", "https://openalex.org/R12", "openalex:R12", "!R12"])
