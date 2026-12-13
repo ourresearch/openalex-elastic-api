@@ -1,4 +1,4 @@
-"""oxjob #3396 (CNRS-051): in raw affiliation strings one spelling finds the others.
+"""oxjob #3396: in raw affiliation strings one spelling finds the others.
 
 `U.M.R. 5635` found 3 works and `UMR 5635` 2,297 (13 Dec 2026): the index keeps `U.M.R.` as the
 token `u.m.r` and `UMR5635` as `umr5635`. No ES.
@@ -29,6 +29,8 @@ def _text(terms):
     ("C.N.R.S.", "(C.N.R.S OR CNRS)"),
     ("C.N.R.S", "(C.N.R.S OR CNRS)"),
     ("UMR", "(UMR OR U.M.R)"),
+    ("US", "(US OR U.S)"),
+    ("CNRS de la Recherche", "(CNRS OR C.N.R.S) de la Recherche"),
     ("Washington D.C.", "Washington (D.C OR DC)"),
     # a word and its number, apart or joined
     ("UMR 5635", "(((UMR OR U.M.R) AND 5635) OR UMR5635)"),
@@ -58,7 +60,11 @@ def test_spellings(typed, spelled):
     "", "&", "北京大学", "Universität", "Ph.D.", "the university of", "Montpellier",
     "process*", "UMR~1", "UMR_S", "Plasm’Innov", "L'UMR", "a\\b", "5635", "v1.2.3",
     '"CNRS*"', '"CNRS"~3~"Lyon"',
-    "IN THE", "in 2020",  # stop words are never abbreviations
+    "Paris", "Lab", "Univ", "de la", "Portland, OR, USA.gov", "University of Oregon, Eugene, OR",
+    "IN THE", "in 2020", "O.R.", "A.N.D.", "N.O.T.", "I.N.",  # stop words are never abbreviations
+    "Eugene,OR,USA", "Lyon-AND-Paris",  # no operator is made out of a word's punctuation
+    "1,234", "1;5",  # the tokenizer keeps a number's comma
+    "NOT " + "-".join(["CNRS"] * 13),
     # a pasted address already says how it is written
     "CNRS UMR 5635 ENSCM UM2 cc047 Place Eugene Bataillon F 34095 Montpellier Cedex France",
 ])
@@ -80,6 +86,37 @@ def test_long_phrase_is_capped():
     assert len(forms) <= 16 and forms[0] == '"CNRS UMR 5635 ENSCM UM INRA IRD CEA Lyon Paris"'
 
 
+def test_phrase_forms_have_a_hard_cap():
+    out = affiliation_spellings('"' + " ".join(f"UMR{n}" for n in range(1, 13)) + '"')
+    assert len(out.strip("()").split(" OR ")) == 16
+
+
+def test_a_very_long_list_runs_as_typed():
+    def codes(n):
+        return " OR ".join(f'"UMR {5000 + i}"' for i in range(n))
+    assert affiliation_spellings(codes(200)) is not None
+    assert affiliation_spellings(codes(1000)) is None
+
+
+def test_the_state_of_oregon_is_not_an_operator():
+    assert _text("Eugene,OR,USA") == "Eugene,OR,USA"
+    assert affiliation_spellings("Portland, OR, USA") == "Portland, OR, (USA OR U.S.A)"
+    assert "O.R" in _text("O.R. CNRS") and " OR OR" not in _text("O.R. CNRS")
+
+
+@pytest.mark.parametrize("typed, run", [
+    ("Univ -Paris AND Sorbonne", "Univ \\-Paris AND Sorbonne"),
+    ("CNRS OR UMR 5635 AND Grenoble",
+     "(CNRS OR C.N.R.S) OR ((((UMR OR U.M.R) AND 5635) OR UMR5635) AND Grenoble)"),
+    ("CNRS NOT (UMR 5635 OR Grenoble)",
+     "(CNRS OR C.N.R.S) NOT ( (((UMR OR U.M.R) AND 5635) OR UMR5635) OR Grenoble )"),
+    ("CNRS NOT UMR-5635 Grenoble", "(CNRS OR C.N.R.S) NOT ((((UMR OR U.M.R) AND 5635) OR UMR5635)) Grenoble"),
+])
+def test_operators_in_the_text_that_runs(typed, run):
+    """After the cleaner, which writes AND-before-OR as parentheses."""
+    assert _text(typed) == run
+
+
 def test_the_search_runs_the_spellings():
     assert _text("UMR 5635") == "(((UMR OR U.M.R) AND 5635) OR UMR5635)"
     # three letters took another path, which must spell them too
@@ -98,7 +135,7 @@ def test_not_excludes_both_spellings():
 
 def test_unspelled_searches_run_as_before():
     assert _text("Montpellier") == "Montpellier"
-    assert _query("Lab")["bool"]["should"][0]["query_string"]["query"] == "(Lab OR L.a.b)"
+    assert "query_string" not in json.dumps(_query("Lab"))
     assert "query_string" not in json.dumps(_query("5G"))
 
 

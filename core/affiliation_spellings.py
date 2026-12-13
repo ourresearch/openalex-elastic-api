@@ -1,4 +1,4 @@
-"""One spelling finds the others in raw affiliation strings (oxjob #3396, CNRS-051).
+"""One spelling finds the others in raw affiliation strings (oxjob #3396).
 
 The index keeps `U.M.R.` as one token (`u.m.r`) and `UMR5635` as one
 token (`umr5635`), so a search for `UMR 5635` found neither, and `CNRS` missed the 44K works
@@ -10,9 +10,10 @@ search as an OR of its spellings, so either one finds both:
 
 `CNRS UMR 5635` -> `(CNRS OR C.N.R.S) (((UMR OR U.M.R) AND 5635) OR UMR5635)`. Each word is
 spelled on its own, so an address that writes one word one way and the next another way is
-found, and NOT excludes every spelling. Both cases of a word get the same spellings, since the
-index ignores case. Only for affiliation strings: in titles and abstracts `U.S.` without its
-periods is the word "us".
+found, and NOT excludes every spelling. `cnrs` gets the same spellings as `CNRS`; a capitalized word
+(`Paris`, `Lab`) is a name, never an abbreviation. Only for affiliation strings: in titles and abstracts `U.S.` without its
+periods is the word "us". An abbreviation whose letters spell a stop word (`O.R.`) has no other
+spelling, for the same reason.
 
 A search for words near each other (`"UMR"~3~"Lyon"`) runs as typed.
 
@@ -36,18 +37,24 @@ _JOINED_RE = re.compile(rf"([{_LETTER}]{{1,12}})(\d{{1,6}})")
 # of other text.
 _UNIT_RE = re.compile(r'(?:"[^"]*"[^\s()"]*)+|[()]|[^\s()"]+')
 _PHRASE_RE = re.compile(r'"([^"]*)"(~\d+)?')
-# Punctuation the tokenizer splits at, with a word on each side: `CNRS-UMR`, `Lyon,France`.
-_SPLIT_RE = re.compile(r"[-‐-―,;&|+]+")
+# Punctuation the tokenizer splits at: `CNRS-UMR`, `Lyon,France`, but not the comma of `1,234`.
+_SPLIT_RE = re.compile(r"[-\u2010-\u2015&|+]|(?<!\d)[,;]|[,;](?!\d)")
 _OPERATORS = ("AND", "OR", "NOT")
+# Little words of the other languages addresses are written in: `de` is not `D.E.`
+_LITTLE_WORDS = STOP_EN | set("al am au aux da das de degli dei del della den der des di die do dos du e el en et "
+                              "for für il im la las le les lo los och og per por sur um und une van von y zu zur".split())
 
 # A run of words longer than this is a pasted address: it already says how it is written.
 MAX_WORDS = 12
 MAX_PHRASE_FORMS = 16
+# A list this long (about 300 quoted lab codes) runs as typed.
+MAX_QUERY_LENGTH = 20_000
 
 
-def _words(text):
+def _words(text, in_phrase=False):
     """The words of `text`, or None when it holds anything but plain words and numbers
-    (a wildcard, an apostrophe, a backslash): that text keeps its typed form."""
+    (a wildcard, an apostrophe, `1,234`): that text keeps its typed form. So does `Eugene,OR,USA`,
+    whose state would become an operator."""
     words = []
     for word in _SPLIT_RE.sub(" ", text).split():
         if not _WITH_PERIODS_RE.fullmatch(word):
@@ -56,6 +63,8 @@ def _words(text):
             continue
         if not all(ch.isalnum() or ch == "." for ch in word):
             return None
+        if word in _OPERATORS and not in_phrase:
+            return None
         words.append(word)
     return words
 
@@ -63,8 +72,9 @@ def _words(text):
 def _periods(word):
     """[word, its other spelling with or without periods], or [word] when it has none."""
     if _WITH_PERIODS_RE.fullmatch(word):
-        return [word.rstrip("."), word.replace(".", "")]
-    if _SHORT_WORD_RE.fullmatch(word) and word.lower() not in STOP_EN:
+        word, joined = word.rstrip("."), word.replace(".", "")
+        return [word] if joined.lower() in STOP_EN else [word, joined]
+    if _SHORT_WORD_RE.fullmatch(word) and not word.istitle() and word.lower() not in _LITTLE_WORDS:
         return [word, ".".join(word)]
     return [word]
 
@@ -129,7 +139,7 @@ def _spell_phrase(words):
         for at, slot in enumerate(slots):
             forms += [typed[:at] + [form] + typed[at + 1:] for form in slot[1:]]
         forms.append([slot[-1] for slot in slots])
-    return list(dict.fromkeys(" ".join(form) for form in forms))
+    return list(dict.fromkeys(" ".join(form) for form in forms))[:MAX_PHRASE_FORMS]
 
 
 def affiliation_spellings(text):
@@ -160,8 +170,8 @@ def affiliation_spellings(text):
             out.append(unit)
             after_not = unit == "NOT"
             continue
-        words = _words(phrase.group(1) if phrase else unit)
-        if not words or (unit.startswith('"') and (phrase is None or len(words) > MAX_WORDS)):
+        words = _words(phrase.group(1), in_phrase=True) if phrase else _words(unit)
+        if not words or (unit.startswith('"') and phrase is None) or len(words) > MAX_WORDS:
             end_run()
             out.append(unit)
         elif phrase:
@@ -182,4 +192,5 @@ def affiliation_spellings(text):
             run.append((unit, words))
         after_not = False
     end_run()
-    return " ".join(out) if spelled else None
+    query = " ".join(out)
+    return query if spelled and len(query) <= MAX_QUERY_LENGTH else None
