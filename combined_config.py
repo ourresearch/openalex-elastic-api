@@ -2,6 +2,8 @@ import os
 
 import yaml
 
+from core.release_gate import public_config
+
 config_dir = 'config/'
 
 all_entities_config = {}
@@ -17,7 +19,9 @@ for filename in os.listdir(config_dir):
                 #print(f"YAML reading: {file}")
                 entity_config = yaml.safe_load(file)
                 entity_name = filename.replace('.yaml', '')
-                all_entities_config[entity_name] = entity_config
+                entity_config = public_config(entity_name, entity_config)
+                if entity_config is not None:   # a clinical-trials list while trials are hidden
+                    all_entities_config[entity_name] = entity_config
         except FileNotFoundError:
             print(f"Error: File {file_path} not found.")
         except yaml.YAMLError:

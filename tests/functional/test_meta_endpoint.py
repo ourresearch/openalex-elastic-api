@@ -90,7 +90,10 @@ def test_meta_properties_equals_published_properties(client):
     entity_ids = [e["id"] for e in client.get("/meta/entities").get_json()["results"]]
     for entity in entity_ids:
         if entity in ("trial-statuses", "intervention-types"):
-            continue                    # two short fixed lists, served whole: nothing to filter, so no properties (#3262)
+            # two short fixed lists, served whole: nothing to filter, so no properties (oxjob #3262)
+            assert not client.get(f"/meta/entities/{entity}/properties").get_json()["properties"].get(entity)
+            assert client.get(f"/properties/{entity}").status_code == 404
+            continue
         nested = client.get(f"/meta/entities/{entity}/properties").get_json()
         published = client.get(f"/properties/{entity}").get_json()
         assert nested == published, entity

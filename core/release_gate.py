@@ -5,7 +5,8 @@ surface resolves, not on the spelling of a path:
 - every route of the clinical_trials and trial_vocabularies blueprints (the endpoints, autocomplete, the
   vocabularies), whatever path reached it;
 - a root trial id (/R123): ids.views.universal_get redirects it only for such a caller;
-- not-found messages, OQO entities, the OQO capability and select caches, closed-vocab values and OQL names.
+- not-found messages, OQO entities, the OQO capability and select caches, closed-vocab values and OQL names;
+- the config/*.yaml lists (/meta/entities, /<entity>/config), read at boot without the trial entries.
 Everyone else gets exactly the answer the API gave before trials existed: the same body, status and headers, so a
 hidden surface can't be told from a missing one (a caller with a key may notice the users-api round trip on a hidden
 path; trials are unlisted until launch, not secret). An admin's answer carries Cache-Control: private, no-store.
@@ -221,6 +222,26 @@ def hidden_name(name):
 def hidden_values_filter(vocab):
     """default_filters for a /link-types or /contributor-roles list: leave out the trial values until launch."""
     return None if settings.CLINICAL_TRIALS_PUBLIC else _HIDDEN_LIST_FILTERS[vocab]
+
+
+def hidden_vocab_member(namespace, value):
+    """Is `value` one of the trial values of a shared vocabulary (contributor-roles, link-types), and may this caller
+    see it? The OQO validator accepts it then. Asks the gate only for one of those values."""
+    slug = str(value).strip().lower().rstrip("/").rsplit("/", 1)[-1]
+    return slug in HIDDEN_VALUES.get(namespace, ()) and trials_visible()
+
+
+def public_config(name, doc):
+    """config/<name>.yaml as every caller may see it, read once at boot (combined_config, core.entities): while trials
+    are hidden, None for a trial list and no trial values in a shared one."""
+    if settings.CLINICAL_TRIALS_PUBLIC:
+        return doc
+    if name in TRIAL_NAMES:
+        return None
+    hidden = HIDDEN_VALUES.get(name)
+    if not hidden:
+        return doc
+    return {**doc, "values": [v for v in doc["values"] if v["id"].rsplit("/", 1)[-1] not in hidden]}
 
 
 def no_store_when_gated(response):

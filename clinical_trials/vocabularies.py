@@ -61,12 +61,19 @@ def _counts(vocab):
     return counts
 
 
+_FAILURE_TTL_SECONDS = 60
+_counts_down_until = {}   # vocab -> when to ask again
+
+
 def trials_count(vocab, value_id):
     """Trials holding one value, for a list another entity serves (/contributor-roles); null when the trials index
-    doesn't answer, so that list never fails with it."""
+    doesn't answer, so that list never fails with it, and a list of 21 asks a failing index once, not 21 times."""
+    if not value_id or _counts_down_until.get(vocab, 0) > time.time():
+        return None
     try:
         return _counts(vocab).get(value_id, 0)
     except (ApiError, TransportError):
+        _counts_down_until[vocab] = time.time() + _FAILURE_TTL_SECONDS
         return None
 
 

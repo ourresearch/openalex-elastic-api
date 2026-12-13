@@ -27,13 +27,16 @@ from core.exceptions import APIPaginationError, APIQueryParamsError
 from core.merged_ids import merged_winner, note_resolved, resolved_in_request
 from core.paginate import Paginate
 from core.parent_link_types import PART_OF_LINK_TYPES, parent_link_type_key
+from core.release_gate import HIDDEN_VALUES
 from core.utils import normalize_openalex_id, set_number_param
 from settings import LINKS_INDEX
 
 blueprint = Blueprint("links", __name__)
 
 URL = "https://openalex.org/"
-RELATIONSHIPS = [v["id"].split("/")[-1] for v in all_entities_config["link-types"]["values"]]
+# The link types between two works: `results` links a trial to a paper (oxjob #3262), and this list holds works alone
+RELATIONSHIPS = [t for t in (v["id"].split("/")[-1] for v in all_entities_config["link-types"]["values"])
+                 if t not in HIDDEN_VALUES["link-types"]]
 # oxjob #2724: subwork, component and data-series; volume reads as subwork until 1 March 2027, part answers a 400
 PART_OF = list(PART_OF_LINK_TYPES)
 # oxjob #2264: pull notices. The notice is the origin, the work it pulled the target.

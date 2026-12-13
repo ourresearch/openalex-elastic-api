@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+import settings
 from core.entities import accepted_id_entities, entity_for_id_prefix, get_entity_type
 from core.fields import CollectionField, Property
 from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, retired_link_type_problem
@@ -245,8 +246,8 @@ CLOSED_VOCAB_NAMESPACE = {
     "link-types": "link-types",
     # the clinical-trials lists (oxjob #3262): config/trial-statuses.yaml and intervention-types.yaml. Two treatment
     # types' names aren't their ids ("Biological/Vaccine" is biological), so a typed name gets its id as the fix
-    "trial-statuses": "trial-statuses",
-    "intervention-types": "intervention-types",
+    **({"trial-statuses": "trial-statuses", "intervention-types": "intervention-types"}
+       if settings.CLINICAL_TRIALS_PUBLIC else {}),   # hidden, the lists have no config to check against
     # Tier-1.5: the topic-hierarchy code vocabs — small, fully-enumerable closed
     # sets (domains 4, fields 26, subfields 252; complete in `config/*.yaml` and
     # matching the live API). Identity-mapped (namespace == entity_type ==
@@ -1232,6 +1233,9 @@ class OQOValidator:
     ) -> List[ValidationError]:
         """Tier 1 — strict membership in a finite config-backed code vocab."""
         if is_vocab_member(namespace, f.value):
+            return []
+        from core.release_gate import hidden_vocab_member
+        if hidden_vocab_member(namespace, f.value):   # the clinical-trials roles, for a caller who may see them
             return []
         # Build a "did you mean" when the user typed a display name (the common
         # footgun, e.g. `country is Canada` -> code `ca`); else a generic hint.

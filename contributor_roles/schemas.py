@@ -1,5 +1,7 @@
 from marshmallow import Schema, fields, post_dump
+from marshmallow.utils import get_value
 
+import settings
 from clinical_trials.vocabularies import trials_count
 from core.schemas import (
     GroupBySchema,
@@ -41,7 +43,8 @@ class ContributorRolesSchema(Schema):
     ids = fields.Nested(IdsSchema)
     relevance_score = fields.Method("get_relevance_score")
     works_count = fields.Int()
-    clinical_trials_count = fields.Function(lambda role: trials_count("contributor-roles", role.id))
+    if settings.CLINICAL_TRIALS_PUBLIC:   # hidden, roles answer as before trials and never ask their index
+        clinical_trials_count = fields.Function(lambda role: trials_count("contributor-roles", get_value(role, "id", None)))
     cited_by_count = fields.Int()
     updated_date = fields.Str()
     created_date = fields.Str(dump_default=None)

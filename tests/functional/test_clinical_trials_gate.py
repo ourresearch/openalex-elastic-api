@@ -37,8 +37,11 @@ def app_ctx():
 @pytest.fixture
 def hidden(monkeypatch):
     """Trials hidden, as CLINICAL_TRIALS_PUBLIC=0 boots the app: the gate shut, the catalogs without the entity."""
-    from core import properties
+    from core import entities, properties
+    from query_translation import oql_renderer
 
+    monkeypatch.setattr(entities, "_ENTITIES", None)
+    monkeypatch.setattr(oql_renderer, "_CONFIG_TABLES", {})
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
     monkeypatch.setattr(release_gate, "_is_admin", lambda key: key == "admin-key")
     catalogs = [c for c in (properties.ENTITY_FIELDS_MODULES, properties.ENTITY_PROPERTIES) if dict.get(c, "clinical-trials")]
@@ -309,6 +312,79 @@ def test_catalog_caches_never_carry_trials_to_a_non_admin(app_ctx, hidden):
         assert get_selectable_fields("clinical-trials") is None
 
 
+def test_trial_roles_are_valid_values_for_admins_only(app_ctx, hidden):
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        assert release_gate.hidden_vocab_member("contributor-roles", "principal-investigator")
+        assert release_gate.hidden_vocab_member("contributor-roles", "https://openalex.org/contributor-roles/study-chair")
+    with app_ctx("/", headers={"Authorization": "Bearer viewer-key"}):
+        assert not release_gate.hidden_vocab_member("contributor-roles", "principal-investigator")
+    with app_ctx("/", headers={"Authorization": "Bearer admin-key"}):
+        assert not release_gate.hidden_vocab_member("contributor-roles", "editor")   # not a trial value
+
+
+HIDDEN_BOOT = """
+import json
+from app import create_app
+from clinical_trials import vocabularies
+from links.views import RELATIONSHIPS
+vocabularies._counts = lambda vocab: 1 / 0          # no ordinary answer may ask the trials index
+c = create_app().test_client()
+def get(path): return c.get(path).get_json()
+from contributor_roles.schemas import ContributorRolesSchema
+print(json.dumps({
+    "entities": [e["id"] for e in get("/meta/entities")["results"]],
+    "roles": len(get("/contributor-roles/config")["values"]), "role_fields": list(ContributorRolesSchema().fields),
+    "link_types": [v["id"] for v in get("/link-types/config")["values"]], "links": RELATIONSHIPS,
+    "properties": sorted(get("/properties")["properties"]),
+    "role_properties": sorted(get("/properties/contributor-roles")["properties"]["contributor-roles"]),
+    "name": __import__("query_translation.oql_renderer", fromlist=["x"])._builtin_name("contributor-roles", "study-chair"),
+}))
+"""
+
+
+@pytest.mark.parametrize("public", [True, False])
+def test_the_switch_hides_every_list_at_boot(public):
+    """CLINICAL_TRIALS_PUBLIC=0, in a process of its own: config, catalogs and role fields read as before trials
+    existed, so the launch commit can land hidden and the switch is the whole launch, and the whole withdrawal."""
+    import json
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "CLINICAL_TRIALS_PUBLIC": "1" if public else "0", "PYTHONPATH": "."}
+    run = subprocess.run([sys.executable, "-W", "ignore", "-c", HIDDEN_BOOT], env=env, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-2000:]
+    seen = json.loads(run.stdout.strip().splitlines()[-1])
+    assert (len(seen["entities"]), seen["roles"]) == ((33, 21) if public else (30, 16))
+    for name in release_gate.TRIAL_NAMES:
+        assert (name in seen["entities"]) is public
+    assert ("link-types/results" in seen["link_types"]) is public
+    assert ("clinical_trials_count" in seen["role_fields"]) is public
+    assert ("clinical_trials_count" in seen["role_properties"]) is public
+    assert ("clinical-trials" in seen["properties"]) is public
+    assert (seen["name"] == "Study chair") is public
+    assert "results" not in seen["links"] and "citation" in seen["links"]     # works alone, on either side of the launch
+
+
+def test_a_failing_trials_index_is_asked_once_per_role_list(monkeypatch):
+    from elasticsearch import ConnectionError
+    from clinical_trials import vocabularies
+
+    asked = []
+
+    def down(vocab):
+        asked.append(vocab)
+        raise ConnectionError("no node")
+    monkeypatch.setattr(vocabularies, "_counts", down)
+    monkeypatch.setattr(vocabularies, "_counts_down_until", {})
+    assert [vocabularies.trials_count("contributor-roles", f"role-{i}") for i in range(21)] == [None] * 21
+    assert asked == ["contributor-roles"]
+    monkeypatch.setattr(vocabularies, "_counts", lambda vocab: {"a": 3})
+    monkeypatch.setattr(vocabularies, "_counts_down_until", {"contributor-roles": 1.0})      # the minute has passed
+    assert vocabularies.trials_count("contributor-roles", "a") == 3
+    assert vocabularies.trials_count("contributor-roles", None) is None                      # ?select= without the id
+
+
 def test_the_config_lists_are_the_contracts():
     """config/*.yaml (OQL names and the values the validator takes) says what the schema contract says."""
     from clinical_trials.vocabularies import VALUES
@@ -381,7 +457,7 @@ def test_has_filters_read_whether_the_field_exists(module, param):
         assert field.build_query().to_dict() == expected, (param, value)
 
 
-def test_ordinary_vocabulary_names_never_ask(app_ctx, monkeypatch):
+def test_ordinary_vocabulary_names_never_ask(app_ctx, hidden, monkeypatch):
     """Naming an existing contributor role (works OQL, group_by) never asks users-api; only a trial value does."""
     from core.group_by.display_names import get_display_names_trial_vocabularies
     from query_translation.oql_renderer import _builtin_name, is_vocab_member
@@ -394,6 +470,7 @@ def test_ordinary_vocabulary_names_never_ask(app_ctx, monkeypatch):
         assert get_display_names_trial_vocabularies(["https://openalex.org/contributor-roles/editor"])
     monkeypatch.setattr(release_gate, "_is_admin", lambda key: False)
     with app_ctx("/works", headers={"Authorization": "Bearer viewer-key"}):
+        assert _builtin_name("contributor-roles", "principal-investigator") is None
         assert _builtin_name("trial-phases", "phase-3") is None
         assert not get_display_names_trial_vocabularies(["https://openalex.org/trial-phases/phase-3"])
 

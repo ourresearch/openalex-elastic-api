@@ -3,6 +3,7 @@ fixture; ES is never reached (walden builds contributor-roles-v1).
 
     PYTHONPATH=. venv/bin/python -m pytest tests/functional/test_contributor_roles_entity.py -q
 """
+import pytest
 from elasticsearch_dsl import AttrDict
 
 import ids.views
@@ -30,6 +31,14 @@ class _FakeSearch:
     def execute(self):
         _FakeSearch.calls.append((self.index, self.queries))
         return []
+
+
+@pytest.fixture(autouse=True)
+def no_live_counts(monkeypatch):
+    """The trials counts come from Elasticsearch: no test here may ask it."""
+    from clinical_trials import vocabularies
+    monkeypatch.setattr(vocabularies, "_counts", lambda vocab: {})
+    monkeypatch.setattr(vocabularies, "_counts_down_until", {})
 
 
 def test_single_record_lookup_uses_the_contributor_roles_path_segment(client, monkeypatch):
