@@ -345,10 +345,10 @@ print(json.dumps({
 """
 
 
-@pytest.mark.parametrize("public", [True, False])
-def test_the_switch_hides_every_list_at_boot(public):
-    """CLINICAL_TRIALS_PUBLIC=0, in a process of its own: config, catalogs and role fields read as before trials
-    existed, so the launch commit can land hidden and the switch is the whole launch, and the whole withdrawal."""
+@pytest.mark.parametrize("switch, public", [("1", True), ("0", False), (None, False)])
+def test_the_switch_hides_every_list_at_boot(switch, public):
+    """CLINICAL_TRIALS_PUBLIC=0, or unset, as on an app nobody set it on: in a process of its own, config, catalogs and
+    role fields read as before trials existed, so the launch code can land hidden and the switch is the whole launch."""
     import json
     import os
     import subprocess
@@ -356,7 +356,9 @@ def test_the_switch_hides_every_list_at_boot(public):
 
     from core.properties import PROPERTIES_VERSION
 
-    env = {**os.environ, "CLINICAL_TRIALS_PUBLIC": "1" if public else "0", "PYTHONPATH": "."}
+    env = {k: v for k, v in os.environ.items() if k != "CLINICAL_TRIALS_PUBLIC"} | {"PYTHONPATH": "."}
+    if switch is not None:
+        env["CLINICAL_TRIALS_PUBLIC"] = switch
     run = subprocess.run([sys.executable, "-W", "ignore", "-c", HIDDEN_BOOT], env=env, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr[-2000:]
     seen = json.loads(run.stdout.strip().splitlines()[-1])

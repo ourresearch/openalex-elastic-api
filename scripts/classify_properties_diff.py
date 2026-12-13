@@ -50,6 +50,8 @@ import os
 import subprocess
 import sys
 
+os.environ.setdefault("CLINICAL_TRIALS_PUBLIC", "1")   # gates and tests read the launched catalog; the app hides it when unset (oxjob #3262)
+
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_SNAPSHOT = os.path.join(_REPO_ROOT, "docs", "properties-snapshot.json")
 SNAPSHOT_REL = "docs/properties-snapshot.json"

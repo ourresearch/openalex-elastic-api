@@ -42,9 +42,11 @@ AUTHOR_TYPES_INDEX = "author-types-v1"  # oxjob #2437: human, organization, soft
 AWARDS_INDEX = "awards-v4"
 CONCEPTS_INDEX = "concepts-v9"
 CLINICAL_TRIALS_INDEX = "clinical-trials"  # alias: the scratch index, then clinical-trials-v1, swapped in ES (oxjob #3262)
-# Clinical trials are public since Launch A (oxjob #3262). CLINICAL_TRIALS_PUBLIC=0 hides them again: /clinical-trials
-# and its vocabularies answer only admin API keys, and trials leave /properties and the OQO.
-CLINICAL_TRIALS_PUBLIC = os.environ.get("CLINICAL_TRIALS_PUBLIC", "1") == "1"
+# Clinical trials stay hidden until launch (oxjob #3262): unless this is "1", /clinical-trials and its vocabularies answer
+# only admin API keys and 404 for everyone else, and trials are left out of /properties, the config lists and the OQO.
+# Two Heroku apps run this code, openalex-elastic-api and openalex-search-api (every search): set it on BOTH. The gate
+# scripts and tests/conftest.py default it to "1", so docs/properties-snapshot.json is the launched catalog.
+CLINICAL_TRIALS_PUBLIC = os.environ.get("CLINICAL_TRIALS_PUBLIC", "") == "1"
 # The works side of clinical trials (`clinical_trials`, `cited_by_clinical_trial_count`) has its own gate (oxjob #3262,
 # Launch B; core.release_gate): unset, works answer as before trials existed, whatever ES holds. "1" serves them.
 CLINICAL_TRIALS_WORKS_PUBLIC = os.environ.get("CLINICAL_TRIALS_WORKS_PUBLIC", "") == "1"

@@ -34,6 +34,8 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
+os.environ.setdefault("CLINICAL_TRIALS_PUBLIC", "1")   # gates and tests read the launched catalog; the app hides it when unset (oxjob #3262)
+
 for k, v in {
     "REDSHIFT_SERVERLESS_URL": "postgresql://u:p@localhost:5432/db",
     "REDIS_DO_URL": "redis://localhost:6379", "REDISCLOUD_URL": "redis://localhost:6379",
