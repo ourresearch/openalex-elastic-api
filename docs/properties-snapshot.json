@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "4ed333b26cc0accbe19998e8d597482551f525999265ced9dbb52266841bb3ff",
+    "fingerprint": "8e095f9be0e9b3613cafe0216789e213471cffecb675f51349721ee748a332d9",
     "property_count": 1057,
-    "version": "26.2.0"
+    "version": "26.3.0"
   },
   "properties": {
     "author-types": {
@@ -20853,6 +20853,7 @@
           "or"
         ],
         "supported_by": [
+          "gui",
           "oxurl"
         ],
         "type": "string"
