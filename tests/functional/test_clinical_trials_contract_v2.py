@@ -5,6 +5,8 @@ one list with the lead labelled is_lead (no lead_sponsor field, as works have no
 filters read the sponsors entry with is_lead; a removed registry-copy work names the trial it became.
 """
 import pytest
+from elasticsearch_dsl import AttrDict
+
 from clinical_trials.fields import fields_dict
 from core import release_gate
 from core.exceptions import APIQueryParamsError
@@ -190,6 +192,21 @@ def test_no_treatment_has_a_type():
     assert matches(url_query(fields_dict, "interventions.type.id:drug")[0], {"interventions": [{"type.id": None}, drug]})
 
 
+@pytest.mark.parametrize("count", ["primary_outcomes_count", "secondary_outcomes_count", "other_outcomes_count"])
+def test_outcomes_nobody_read_are_unknown_never_zero(count):
+    """Null when the primary registration isn't ClinicalTrials.gov's, whose outcomes are the only ones read (contract
+    v3): the record says null, :null finds it, and neither :0 nor a range does (Elasticsearch matches no null)."""
+    from clinical_trials.schemas import ClinicalTrialsSchema
+    schema = ClinicalTrialsSchema(context={"display_relevance": False})
+    for held in ({count: None}, {}):
+        assert schema.dump(AttrDict({"id": "https://openalex.org/R1", "meta": {"score": None}, **held}))[count] is None
+    assert url_query(fields_dict, f"{count}:null") == [{"bool": {"must_not": [{"exists": {"field": count}}]}}]
+    assert url_query(fields_dict, f"{count}:!null") == [{"exists": {"field": count}}]
+    assert url_query(fields_dict, f"{count}:0") == [{"term": {count: "0"}}]
+    assert url_query(fields_dict, f"{count}:<1") == [{"range": {count: {"lt": 1.0}}}]
+    assert oql_query("clinical-trials", fields_dict, LeafFilter(count, None)) == {"bool": {"must_not": [{"exists": {"field": count}}]}}
+
+
 # --- a removed registry-copy work names its trial (SCHEMA § 1) ----------------------------------------------------
 
 @pytest.fixture
@@ -284,7 +301,6 @@ def test_the_lookup_fails_to_the_plain_404(monkeypatch):
 
 def answering(by_index):
     """A Search whose hits depend on the index asked and on the fields its query reads: {index: [(field, hit)]}."""
-    from elasticsearch_dsl.utils import AttrDict
 
     class Answering(FakeSearch):
         def __init__(self, index=None, **kwargs):

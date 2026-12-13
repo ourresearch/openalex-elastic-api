@@ -254,57 +254,6 @@
    "updated_date": "2026-12-12T00:00:00"
   },
   {
-   "id": "https://openalex.org/trial-statuses/completed",
-   "display_name": "Completed",
-   "description": "The study ended normally, and participants are no longer being treated or examined.",
-   "standard_terms": [
-    {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "Completed",
-     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
-     "match": "exact"
-    },
-    {
-     "vocabulary": "WHO Trial Registration Data Set",
-     "term": "Complete",
-     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
-     "match": "broad"
-    },
-    {
-     "vocabulary": "HL7 FHIR ResearchStudy status",
-     "term": "Completed",
-     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
-     "match": "exact"
-    },
-    {
-     "vocabulary": "EU Clinical Trials Information System",
-     "term": "Ended",
-     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
-     "match": "broad"
-    },
-    {
-     "vocabulary": "NCI Thesaurus",
-     "term": "Completed Clinical Study",
-     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C70756",
-     "match": "exact"
-    },
-    {
-     "vocabulary": "schema.org",
-     "term": "Completed",
-     "url": "https://schema.org/Completed",
-     "match": "exact"
-    },
-    {
-     "vocabulary": "Wikidata",
-     "term": "Completed",
-     "url": "https://www.wikidata.org/wiki/Q76651189",
-     "match": "exact"
-    }
-   ],
-   "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-12T00:00:00"
-  },
-  {
    "id": "https://openalex.org/trial-statuses/suspended",
    "display_name": "Suspended",
    "description": "The study has stopped early but may start again.",
@@ -424,6 +373,57 @@
      "vocabulary": "Wikidata",
      "term": "Terminated",
      "url": "https://www.wikidata.org/wiki/Q76649944",
+     "match": "exact"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-12T00:00:00"
+  },
+  {
+   "id": "https://openalex.org/trial-statuses/completed",
+   "display_name": "Completed",
+   "description": "The study ended normally, and participants are no longer being treated or examined.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "Completed",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Complete",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Completed",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Ended",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Completed Clinical Study",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C70756",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "Completed",
+     "url": "https://schema.org/Completed",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Completed",
+     "url": "https://www.wikidata.org/wiki/Q76651189",
      "match": "exact"
     }
    ],
