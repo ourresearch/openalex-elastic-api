@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional
 import settings
 from core.entities import accepted_id_entities, entity_for_id_prefix, get_entity_type
 from core.fields import CollectionField, Property
+from core.institution_ror import oqo_rors_to_ids
 from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, retired_link_type_problem
 from core.properties import (
     CAP_GROUP_BY,
@@ -1334,5 +1335,9 @@ def validate_oqo(oqo: OQO, config: Optional[Dict] = None) -> ValidationResult:
 
     `config` is accepted for backwards compatibility and ignored — validation is
     now driven entirely by the in-memory property catalog.
+
+    An institution named by its ROR ID becomes its OpenAlex ID first, in `oqo` itself: every
+    door (OQL, OQO, the editor) validates the query it then runs (oxjob #3396).
     """
+    oqo_rors_to_ids(oqo.filter_rows)
     return OQOValidator().validate(oqo)

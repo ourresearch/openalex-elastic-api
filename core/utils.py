@@ -6,6 +6,7 @@ import settings
 from core.entities import entity_for_id_prefix, get_entity_type
 from core.exceptions import APIQueryParamsError
 from core.filter_split import split_filter_string
+from core.institution_ror import rors_to_ids
 
 
 def get_data_version_connection(request):
@@ -58,7 +59,7 @@ def map_filter_params(filter_params):
                         f"Invalid filter value for '{key}': value cannot be empty or '{value}'. "
                         f"Use a valid value like filter={key}:your_value"
                     )
-                results.append({key: value})
+                results.append({key: rors_to_ids(key, value)})
         except ValueError:
             raise APIQueryParamsError(f"Invalid query parameter in {param}.")
     else:

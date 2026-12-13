@@ -8,6 +8,7 @@ Handles the traditional query parameter syntax:
 import re
 from typing import Dict, List, Optional, Tuple, Any
 from core.filter_split import split_filter_string  # same split as the filter door (oxjob #1883)
+from core.institution_ror import oqo_rors_to_ids
 from core.quoted_values import unquote_filter_value  # same quote reading as the filter door (oxjob #2140)
 from core.validate import has_xpac_clause
 from core.search_punctuation import pasted_door, wildcard_chars_as_punctuation
@@ -233,6 +234,7 @@ def parse_url_to_oqo(
         normalize_corpus(corpus)
         or ("all" if include_xpac else "core")
     )
+    oqo_rors_to_ids(filter_rows)  # as core.utils.map_filter_params reads them (oxjob #3396)
     return canonicalize_oqo_column_ids(OQO(
         get_rows=entity_type,
         corpus=corpus,
