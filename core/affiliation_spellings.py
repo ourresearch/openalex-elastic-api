@@ -21,10 +21,12 @@ shortcut: done in the query because the index can't change today. When the works
 rebuilt, an analyzer that drops an abbreviation's periods and splits letters from digits
 replaces this file.
 """
+import math
 import re
 from itertools import product
 
 from core.keyword_search import STOP_EN
+from core.search_precedence import OPERATORS
 
 _LETTER = "A-Za-zÀ-ÖØ-öø-ɏЀ-ӿ"
 _WITH_PERIODS_RE = re.compile(rf"[{_LETTER}](?:\.[{_LETTER}]){{1,6}}\.?")
@@ -39,7 +41,6 @@ _UNIT_RE = re.compile(r'(?:"[^"]*"[^\s()"]*)+|[()]|[^\s()"]+')
 _PHRASE_RE = re.compile(r'"([^"]*)"(~\d+)?')
 # Punctuation the tokenizer splits at: `CNRS-UMR`, `Lyon,France`, but not the comma of `1,234`.
 _SPLIT_RE = re.compile(r"[-\u2010-\u2015&|+]|(?<!\d)[,;]|[,;](?!\d)")
-_OPERATORS = ("AND", "OR", "NOT")
 # Little words of the other languages addresses are written in: `de` is not `D.E.`
 _LITTLE_WORDS = STOP_EN | set("al am au aux da das de degli dei del della den der des di die do dos du e el en et "
                               "for für il im la las le les lo los och og per por sur um und une van von y zu zur".split())
@@ -63,7 +64,7 @@ def _words(text, in_phrase=False):
             continue
         if not all(ch.isalnum() or ch == "." for ch in word):
             return None
-        if word in _OPERATORS and not in_phrase:
+        if word in OPERATORS and not in_phrase:
             return None
         words.append(word)
     return words
@@ -89,47 +90,46 @@ def _any_of(forms):
     return forms[0] if len(forms) == 1 else "(" + " OR ".join(forms) + ")"
 
 
-def _spell_words(words):
-    """Words side by side (all must match) -> their query text, and whether any was spelled."""
-    out, i, spelled = [], 0, False
+def _slots(words):
+    """[(forms, number)]: the spellings of each word and, when a number follows that is also
+    written joined to it, that number."""
+    slots, i = [], 0
     while i < len(words):
         word = words[i]
-        forms = _periods(word)
-        joined = _JOINED_RE.fullmatch(word)
         if i + 1 < len(words) and _takes_number(word, words[i + 1]):
-            number = words[i + 1]
-            out.append(f"(({_any_of(forms)} AND {number}) OR {word.replace('.', '')}{number})")
-            spelled = True
+            slots.append((_periods(word), words[i + 1]))
             i += 2
             continue
+        joined = _JOINED_RE.fullmatch(word)
         if joined and joined.group(1).lower() not in STOP_EN:
-            forms = [word] + [f'"{form} {joined.group(2)}"' for form in _periods(joined.group(1))]
-        spelled = spelled or len(forms) > 1
-        out.append(_any_of(forms))
+            slots.append(([word] + [f"{form} {joined.group(2)}" for form in _periods(joined.group(1))], None))
+        else:
+            slots.append((_periods(word), None))
         i += 1
+    return slots
+
+
+def _joined(forms, number):
+    return forms[0].replace(".", "") + number
+
+
+def _spell_words(words):
+    """Words side by side (all must match) -> their query text, and whether any was spelled."""
+    out, spelled = [], False
+    for forms, number in _slots(words):
+        if number:
+            out.append(f"(({_any_of(forms)} AND {number}) OR {_joined(forms, number)})")
+        else:
+            out.append(_any_of([f'"{form}"' if " " in form else form for form in forms]))
+        spelled = spelled or bool(number) or len(forms) > 1
     return out, spelled
 
 
 def _spell_phrase(words):
     """Every spelling of a quoted phrase, the typed one first."""
-    slots, i = [], 0
-    while i < len(words):
-        word = words[i]
-        joined = _JOINED_RE.fullmatch(word)
-        if i + 1 < len(words) and _takes_number(word, words[i + 1]):
-            number = words[i + 1]
-            slots.append([f"{form} {number}" for form in _periods(word)] + [f"{word.replace('.', '')}{number}"])
-            i += 2
-            continue
-        if joined and joined.group(1).lower() not in STOP_EN:
-            slots.append([word] + [f"{form} {joined.group(2)}" for form in _periods(joined.group(1))])
-        else:
-            slots.append(_periods(word))
-        i += 1
-    size = 1
-    for slot in slots:
-        size *= len(slot)
-    if size <= MAX_PHRASE_FORMS:
+    slots = [[f"{form} {number}" for form in forms] + [_joined(forms, number)] if number else forms
+             for forms, number in _slots(words)]
+    if math.prod(len(slot) for slot in slots) <= MAX_PHRASE_FORMS:
         forms = product(*slots)
     else:
         # shortcut: too many mixes to list, so one word at a time, then every word's other
@@ -147,25 +147,19 @@ def affiliation_spellings(text):
     spellings; None when no word has another one."""
     if not text or "\\" in text:
         return None
-    out, run, spelled = [], [], False
+    units = _UNIT_RE.findall(text)
+    out, run = [], []
 
     def end_run():
-        nonlocal spelled
-        if not run:
-            return
         words = [word for _, unit_words in run for word in unit_words]
-        if len(words) <= MAX_WORDS:
-            parts, changed = _spell_words(words)
-        else:
-            changed = False
+        parts, changed = _spell_words(words) if len(words) <= MAX_WORDS else ([], False)
         out.extend(parts if changed else [typed for typed, _ in run])
-        spelled = spelled or changed
         run.clear()
 
     after_not = False
-    for unit in _UNIT_RE.findall(text):
+    for unit in units:
         phrase = _PHRASE_RE.fullmatch(unit)
-        if unit in _OPERATORS or unit in "()":
+        if unit in OPERATORS or unit in "()":
             end_run()
             out.append(unit)
             after_not = unit == "NOT"
@@ -177,20 +171,15 @@ def affiliation_spellings(text):
         elif phrase:
             end_run()
             forms = _spell_phrase(words)
-            if len(forms) > 1:
-                slop = phrase.group(2) or ""
-                out.append(_any_of([f'"{form}"{slop}' for form in forms]))
-                spelled = True
-            else:
-                out.append(unit)
+            slop = phrase.group(2) or ""
+            out.append(_any_of([f'"{form}"{slop}' for form in forms]) if len(forms) > 1 else unit)
         elif after_not:
             # NOT takes the one word beside it: `NOT UMR 5635` still asks for 5635.
             parts, changed = _spell_words(words)
             out.append("(" + " ".join(parts) + ")" if changed else unit)
-            spelled = spelled or changed
         else:
             run.append((unit, words))
         after_not = False
     end_run()
     query = " ".join(out)
-    return query if spelled and len(query) <= MAX_QUERY_LENGTH else None
+    return query if out != units and len(query) <= MAX_QUERY_LENGTH else None

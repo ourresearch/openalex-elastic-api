@@ -22,7 +22,7 @@ dangling operator, `||`, a quote glued to a word) comes back unchanged, which is
 today's behavior, and so does a nesting too deep to walk. It is idempotent.
 """
 
-_OPERATORS = ("AND", "OR", "NOT")
+OPERATORS = ("AND", "OR", "NOT")
 
 
 class _Unreadable(Exception):
@@ -76,7 +76,7 @@ def _tokens(text):
         word = text[i:j]
         if word in ("||", "&&"):
             raise _Unreadable("Lucene symbol operator")
-        out.append(("OP" if word in _OPERATORS else "TERM", i, j))
+        out.append(("OP" if word in OPERATORS else "TERM", i, j))
         i = j
     return out
 
