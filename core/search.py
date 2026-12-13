@@ -2,6 +2,7 @@ import re
 
 from elasticsearch_dsl import Q
 
+from core.affiliation_spellings import affiliation_spellings
 from core.exceptions import APIQueryParamsError
 from core.keyword_search import STOP_EN
 from core.knn import KNNQuery
@@ -1541,11 +1542,15 @@ class SearchOpenAlex:
                 return raw_query
             return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
 
+        spelled = None
+        if self.primary_field == "authorships.raw_affiliation_strings":
+            # `UMR 5635` also finds `U.M.R. 5635` and `UMR5635` (oxjob #3396)
+            spelled = affiliation_spellings(separate_and_pair_quotes(self.search_terms))
         if (
             self.primary_field == "authorships.raw_affiliation_strings"
-            and len(self.search_terms.strip()) > 3
+            and (spelled or len(self.search_terms.strip()) > 3)
         ):
-            raw_query = self.query_string_query()
+            raw_query = self.query_string_query(spelled)
         elif self.is_author_name_query:
             raw_query = self.author_name_query()
         elif self.primary_field and self.secondary_field and self.tertiary_field:
@@ -1568,12 +1573,13 @@ class SearchOpenAlex:
     def match_all():
         return Q("match_all")
 
-    def query_string_query(self):
-        """Raw affiliation strings: query_string on the cleaned text, or the pasted
-        string as a phrase (analyzed, so it needs no cleaning)."""
+    def query_string_query(self, spelled=None):
+        """Raw affiliation strings: query_string on the cleaned text (`spelled`: the same
+        text with every word's other spellings), or the pasted string as a phrase
+        (analyzed, so it needs no cleaning)."""
         return Q(
             "query_string",
-            query=clean_query_string_text(self.search_terms),
+            query=clean_query_string_text(spelled or self.search_terms),
             default_operator="AND",
             default_field=self.primary_field,
             allow_leading_wildcard=False,
