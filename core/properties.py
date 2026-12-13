@@ -587,7 +587,10 @@ CAP_COLUMN = "column"
 # disclosure"; a GUI filter): the work itself says AI was used to make it; and the column `ai_disclosure`: that statement, word
 # for word, first 100 words. A doc without the fields reads false and null: no statement found, not "no AI used". Two
 # properties added = MINOR per classify_properties_diff.py.
-PROPERTIES_VERSION = "26.1.0"
+# 26.2.0 (oxjob #3396, 2026-12-13): supported_by follows the website's field pickers: works `raw_author_name.search` (OQL "byline")
+# and awards `has_proposal` gain "gui"; works `parent_works.relationship` loses it (the picker offers its new name,
+# `parent_works.link_type`; the old filter still works). No property added or removed = MINOR per classify_properties_diff.py.
+PROPERTIES_VERSION = "26.2.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

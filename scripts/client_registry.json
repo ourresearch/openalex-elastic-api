@@ -15,6 +15,20 @@
       "isId": false,
       "hasExport": false
     },
+    "ai_disclosure": {
+      "key": "ai_disclosure",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "AI disclosure",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "column"
+      ],
+      "actionsPopular": null,
+      "isId": false,
+      "hasExport": true
+    },
     "locations.is_accepted": {
       "key": "locations.is_accepted",
       "entityToFilter": "works",
@@ -34,20 +48,6 @@
       "entityToFilter": "works",
       "entityToSelect": null,
       "displayName": "any location CWTS core",
-      "displayNameVerbatim": false,
-      "type": "boolean",
-      "actions": [
-        "filter"
-      ],
-      "actionsPopular": [],
-      "isId": false,
-      "hasExport": false
-    },
-    "locations.source.is_suspected_hijacked": {
-      "key": "locations.source.is_suspected_hijacked",
-      "entityToFilter": "works",
-      "entityToSelect": null,
-      "displayName": "any location suspected hijacked",
       "displayNameVerbatim": false,
       "type": "boolean",
       "actions": [
@@ -171,6 +171,20 @@
       "isId": false,
       "hasExport": false
     },
+    "locations.source.is_suspected_hijacked": {
+      "key": "locations.source.is_suspected_hijacked",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "any location suspected hijacked",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
     "locations.version": {
       "key": "locations.version",
       "entityToFilter": "works",
@@ -228,6 +242,7 @@
         "column"
       ],
       "actionsPopular": [
+        "filter",
         "column"
       ],
       "isId": false,
@@ -371,6 +386,20 @@
       "entityToFilter": "works",
       "entityToSelect": null,
       "displayName": "best open version",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "raw_author_name.search": {
+      "key": "raw_author_name.search",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "byline",
       "displayNameVerbatim": false,
       "type": "search",
       "actions": [
@@ -600,21 +629,6 @@
       "entityToFilter": "works",
       "entityToSelect": null,
       "displayName": "CWTS core",
-      "displayNameVerbatim": false,
-      "type": "boolean",
-      "actions": [
-        "filter",
-        "group_by"
-      ],
-      "actionsPopular": null,
-      "isId": false,
-      "hasExport": false
-    },
-    "primary_location.source.is_suspected_hijacked": {
-      "key": "primary_location.source.is_suspected_hijacked",
-      "entityToFilter": "works",
-      "entityToSelect": null,
-      "displayName": "suspected hijacked",
       "displayNameVerbatim": false,
       "type": "boolean",
       "actions": [
@@ -878,6 +892,22 @@
       "actionsPopular": null,
       "isId": false,
       "hasExport": false
+    },
+    "has_ai_disclosure": {
+      "key": "has_ai_disclosure",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "has AI disclosure",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "column",
+        "group_by"
+      ],
+      "actionsPopular": null,
+      "isId": false,
+      "hasExport": true
     },
     "has_arxiv": {
       "key": "has_arxiv",
@@ -1144,6 +1174,21 @@
       "isId": false,
       "hasExport": false
     },
+    "ids.isbn": {
+      "key": "ids.isbn",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "ISBN",
+      "displayNameVerbatim": false,
+      "type": "search",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
     "primary_location.source.issn": {
       "key": "primary_location.source.issn",
       "entityToFilter": "works",
@@ -1238,7 +1283,7 @@
     "parent_works.link_type": {
       "key": "parent_works.link_type",
       "entityToFilter": "works",
-      "entityToSelect": "relationships",
+      "entityToSelect": "link-types",
       "displayName": "link type to parent work",
       "displayNameVerbatim": false,
       "type": "selectEntity",
@@ -1480,21 +1525,6 @@
       "isId": false,
       "hasExport": false
     },
-    "ids.isbn": {
-      "key": "ids.isbn",
-      "entityToFilter": "works",
-      "entityToSelect": null,
-      "displayName": "ISBN",
-      "displayNameVerbatim": false,
-      "type": "search",
-      "actions": [
-        "filter",
-        "column"
-      ],
-      "actionsPopular": [],
-      "isId": false,
-      "hasExport": false
-    },
     "ids.pmid": {
       "key": "ids.pmid",
       "entityToFilter": "works",
@@ -1643,7 +1673,7 @@
     "pull_notice_works.link_type": {
       "key": "pull_notice_works.link_type",
       "entityToFilter": "works",
-      "entityToSelect": "relationships",
+      "entityToSelect": "link-types",
       "displayName": "pull notice link type",
       "displayNameVerbatim": false,
       "type": "selectEntity",
@@ -1666,36 +1696,6 @@
         "filter",
         "column",
         "group_by"
-      ],
-      "actionsPopular": null,
-      "isId": false,
-      "hasExport": true
-    },
-    "has_ai_disclosure": {
-      "key": "has_ai_disclosure",
-      "entityToFilter": "works",
-      "entityToSelect": null,
-      "displayName": "has AI disclosure",
-      "displayNameVerbatim": false,
-      "type": "boolean",
-      "actions": [
-        "filter",
-        "column",
-        "group_by"
-      ],
-      "actionsPopular": null,
-      "isId": false,
-      "hasExport": true
-    },
-    "ai_disclosure": {
-      "key": "ai_disclosure",
-      "entityToFilter": "works",
-      "entityToSelect": null,
-      "displayName": "AI disclosure",
-      "displayNameVerbatim": false,
-      "type": "search",
-      "actions": [
-        "column"
       ],
       "actionsPopular": null,
       "isId": false,
@@ -1745,21 +1745,6 @@
       "actionsPopular": null,
       "isId": false,
       "hasExport": true
-    },
-    "parent_works.relationship": {
-      "key": "parent_works.relationship",
-      "entityToFilter": "works",
-      "entityToSelect": "relationships",
-      "displayName": "relationship to parent work",
-      "displayNameVerbatim": false,
-      "type": "selectEntity",
-      "actions": [
-        "filter",
-        "group_by"
-      ],
-      "actionsPopular": null,
-      "isId": false,
-      "hasExport": false
     },
     "is_retracted": {
       "key": "is_retracted",
@@ -1996,6 +1981,21 @@
         "group_by"
       ],
       "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "primary_location.source.is_suspected_hijacked": {
+      "key": "primary_location.source.is_suspected_hijacked",
+      "entityToFilter": "works",
+      "entityToSelect": null,
+      "displayName": "suspected hijacked",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": null,
       "isId": false,
       "hasExport": false
     },
@@ -2299,7 +2299,7 @@
         "group_by"
       ],
       "isId": false,
-      "hasExport": false
+      "hasExport": true
     },
     "currency": {
       "key": "currency",
@@ -2527,6 +2527,21 @@
         "filter",
         "group_by"
       ],
+      "isId": false,
+      "hasExport": false
+    },
+    "has_proposal": {
+      "key": "has_proposal",
+      "entityToFilter": "awards",
+      "entityToSelect": null,
+      "displayName": "has proposal",
+      "displayNameVerbatim": false,
+      "type": "boolean",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": [],
       "isId": false,
       "hasExport": false
     },
@@ -3349,21 +3364,6 @@
       "isId": false,
       "hasExport": false
     },
-    "is_suspected_hijacked": {
-      "key": "is_suspected_hijacked",
-      "entityToFilter": "sources",
-      "entityToSelect": null,
-      "displayName": "suspected hijacked",
-      "displayNameVerbatim": false,
-      "type": "boolean",
-      "actions": [
-        "filter",
-        "group_by"
-      ],
-      "actionsPopular": [],
-      "isId": false,
-      "hasExport": false
-    },
     "is_in_doaj": {
       "key": "is_in_doaj",
       "entityToFilter": "sources",
@@ -3715,6 +3715,21 @@
       "displayName": "Subfield",
       "displayNameVerbatim": false,
       "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "is_suspected_hijacked": {
+      "key": "is_suspected_hijacked",
+      "entityToFilter": "sources",
+      "entityToSelect": null,
+      "displayName": "suspected hijacked",
+      "displayNameVerbatim": false,
+      "type": "boolean",
       "actions": [
         "filter",
         "group_by"
@@ -6559,29 +6574,22 @@
     }
   },
   "relationships": {
-    "description": {
-      "key": "description",
+    "cited_by_count": {
+      "key": "cited_by_count",
       "entityToFilter": "relationships",
       "entityToSelect": null,
-      "displayName": "description",
+      "displayName": "cited_by_count",
       "displayNameVerbatim": false,
-      "type": "search",
-      "actions": [],
-      "actionsPopular": null,
-      "isId": false,
-      "hasExport": false
-    },
-    "display_name": {
-      "key": "display_name",
-      "entityToFilter": "relationships",
-      "entityToSelect": null,
-      "displayName": "name",
-      "displayNameVerbatim": false,
-      "type": "search",
+      "type": "range",
       "actions": [
-        "column"
+        "filter",
+        "column",
+        "sort"
       ],
-      "actionsPopular": null,
+      "actionsPopular": [
+        "column",
+        "sort"
+      ],
       "isId": false,
       "hasExport": false
     },

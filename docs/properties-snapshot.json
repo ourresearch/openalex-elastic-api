@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 30,
-    "fingerprint": "bc8fab90c61271a333570e7c8595b62b9846425983c8c5ca045db1d1faa77b36",
+    "fingerprint": "4ed333b26cc0accbe19998e8d597482551f525999265ced9dbb52266841bb3ff",
     "property_count": 1057,
-    "version": "26.1.0"
+    "version": "26.2.0"
   },
   "properties": {
     "author-types": {
@@ -2333,7 +2333,9 @@
           "eq",
           "null"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "boolean"
       },
       "has_recipient_country": {
@@ -20851,7 +20853,6 @@
           "or"
         ],
         "supported_by": [
-          "gui",
           "oxurl"
         ],
         "type": "string"
@@ -21831,7 +21832,9 @@
         "operators": [
           "search"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "search"
       },
       "referenced_works": {
