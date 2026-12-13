@@ -113,7 +113,7 @@ def test_public_turns_the_gate_off(app_ctx, monkeypatch):
 
 def test_hidden_values_left_out_of_lists_until_launch(monkeypatch):
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
-    assert release_gate.hidden_values_filter("link-types") == [{"id": "!results|protocol"}]
+    assert release_gate.hidden_values_filter("link-types") == [{"id": "!results"}]
     roles = release_gate.hidden_values_filter("contributor-roles")[0]["id"]
     assert roles.startswith("!principal-investigator|") and "editor" not in roles
 

@@ -4,149 +4,488 @@
   {
    "id": "https://openalex.org/trial-statuses/not-yet-recruiting",
    "display_name": "Not yet recruiting",
-   "description": "The study has not started enrolling participants.",
+   "description": "The study has not started recruiting participants.",
    "standard_terms": [
     {
      "vocabulary": "ClinicalTrials.gov",
-     "term": "NOT_YET_RECRUITING",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "term": "Not yet recruiting",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
     },
     {
      "vocabulary": "WHO Trial Registration Data Set",
      "term": "Pending",
-     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set"
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "In Review",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Approved",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Not yet recruiting",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Under evaluation",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Authorised, recruitment pending",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Not Yet Enrolling",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C211610",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "NotYetRecruiting",
+     "url": "https://schema.org/NotYetRecruiting",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Not yet recruiting",
+     "url": "https://www.wikidata.org/wiki/Q76649614",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/trial-statuses/recruiting",
    "display_name": "Recruiting",
-   "description": "The study is enrolling participants.",
+   "description": "The study is recruiting participants, whether or not anyone has enrolled yet.",
    "standard_terms": [
     {
      "vocabulary": "ClinicalTrials.gov",
-     "term": "RECRUITING",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "term": "Recruiting",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
     },
     {
      "vocabulary": "WHO Trial Registration Data Set",
      "term": "Recruiting",
-     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set"
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "close"
     },
     {
-     "vocabulary": "EU Clinical Trials Register (EudraCT)",
-     "term": "Restarted",
-     "url": "https://www.clinicaltrialsregister.eu/"
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Recruiting",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Active",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "close"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Authorised, recruiting",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Ongoing, recruiting",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Study is Recruiting",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C221713",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "Recruiting",
+     "url": "https://schema.org/Recruiting",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Recruiting",
+     "url": "https://www.wikidata.org/wiki/Q76649708",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/trial-statuses/enrolling-by-invitation",
    "display_name": "Enrolling by invitation",
-   "description": "The study is enrolling participants, but only people it invites.",
+   "description": "The study takes only people it invites, from a group the researchers chose in advance.",
    "standard_terms": [
     {
      "vocabulary": "ClinicalTrials.gov",
-     "term": "ENROLLING_BY_INVITATION",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "term": "Enrolling by invitation",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Recruiting",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Active",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Enrolling by invitation",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Enrolling by Invitation",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C211611",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "EnrollingByInvitation",
+     "url": "https://schema.org/EnrollingByInvitation",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Enrolling by invitation",
+     "url": "https://www.wikidata.org/wiki/Q92331923",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/trial-statuses/active-not-recruiting",
    "display_name": "Active, not recruiting",
-   "description": "The study is under way, with participants being treated or followed, but is no longer enrolling.",
+   "description": "The study is under way, with participants being treated or examined, but is not recruiting new ones.",
    "standard_terms": [
     {
      "vocabulary": "ClinicalTrials.gov",
-     "term": "ACTIVE_NOT_RECRUITING",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
-    }
-   ],
-   "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
-  },
-  {
-   "id": "https://openalex.org/trial-statuses/suspended",
-   "display_name": "Suspended",
-   "description": "The study has stopped early for now and may start again.",
-   "standard_terms": [
-    {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "SUSPENDED",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "term": "Active, not recruiting",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
     },
     {
      "vocabulary": "WHO Trial Registration Data Set",
-     "term": "Suspended",
-     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set"
+     "term": "Complete",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "broad"
     },
     {
-     "vocabulary": "EU Clinical Trials Register (EudraCT)",
-     "term": "Temporarily Halted",
-     "url": "https://www.clinicaltrialsregister.eu/"
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Active, not recruiting",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Closed to Accrual",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "close"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Closed to Accrual and Intervention",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Ongoing, recruitment ended",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Study Closed to Accrual",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C70751",
+     "match": "close"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Study Closed to Accrual and Treatment",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C70752",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "ActiveNotRecruiting",
+     "url": "https://schema.org/ActiveNotRecruiting",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Active, not recruiting",
+     "url": "https://www.wikidata.org/wiki/Q76649790",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
-  },
-  {
-   "id": "https://openalex.org/trial-statuses/terminated",
-   "display_name": "Terminated",
-   "description": "The study stopped early after enrolling participants and will not start again.",
-   "standard_terms": [
-    {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "TERMINATED",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
-    },
-    {
-     "vocabulary": "EU Clinical Trials Register (EudraCT)",
-     "term": "Prematurely Ended",
-     "url": "https://www.clinicaltrialsregister.eu/"
-    }
-   ],
-   "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/trial-statuses/completed",
    "display_name": "Completed",
-   "description": "The study has ended normally, and participants are no longer being examined or treated.",
+   "description": "The study ended normally, and participants are no longer being treated or examined.",
    "standard_terms": [
     {
      "vocabulary": "ClinicalTrials.gov",
-     "term": "COMPLETED",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "term": "Completed",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
     },
     {
-     "vocabulary": "EU Clinical Trials Register (EudraCT)",
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Complete",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
      "term": "Completed",
-     "url": "https://www.clinicaltrialsregister.eu/"
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Ended",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Completed Clinical Study",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C70756",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "Completed",
+     "url": "https://schema.org/Completed",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Completed",
+     "url": "https://www.wikidata.org/wiki/Q76651189",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
+  },
+  {
+   "id": "https://openalex.org/trial-statuses/suspended",
+   "display_name": "Suspended",
+   "description": "The study has stopped early but may start again.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "Suspended",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Suspended",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "close"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Temporarily Closed to Accrual",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "close"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Temporarily Closed to Accrual and Intervention",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Temporarily halted",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Suspended",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Study on Hold",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C70755",
+     "match": "close"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "Suspended",
+     "url": "https://schema.org/Suspended",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Suspended",
+     "url": "https://www.wikidata.org/wiki/Q76649855",
+     "match": "exact"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-12T00:00:00"
+  },
+  {
+   "id": "https://openalex.org/trial-statuses/terminated",
+   "display_name": "Terminated",
+   "description": "The study stopped early and will not start again.",
+   "standard_terms": [
+    {
+     "vocabulary": "ClinicalTrials.gov",
+     "term": "Terminated",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "WHO Trial Registration Data Set",
+     "term": "Complete",
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Administratively Completed",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Terminated",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Ended",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Revoked",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "related"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Study Terminated",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C70757",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "Terminated",
+     "url": "https://schema.org/Terminated",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Terminated",
+     "url": "https://www.wikidata.org/wiki/Q76649944",
+     "match": "exact"
+    }
+   ],
+   "created_date": "2026-12-10T00:00:00",
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/trial-statuses/withdrawn",
    "display_name": "Withdrawn",
-   "description": "The study stopped before enrolling its first participant.",
+   "description": "The study stopped before its first participant enrolled.",
    "standard_terms": [
     {
      "vocabulary": "ClinicalTrials.gov",
-     "term": "WITHDRAWN",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "term": "Withdrawn",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "HL7 FHIR ResearchStudy status",
+     "term": "Withdrawn",
+     "url": "https://hl7.org/fhir/R5/codesystem-research-study-status.html",
+     "match": "close"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Expired",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Revoked",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "related"
+    },
+    {
+     "vocabulary": "EU Clinical Trials Information System",
+     "term": "Cancelled",
+     "url": "https://www.ema.europa.eu/en/documents/other/clinical-trial-information-system-ctis-public-portal-summary_en.pdf",
+     "match": "related"
+    },
+    {
+     "vocabulary": "NCI Thesaurus",
+     "term": "Study Withdrawn",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C70758",
+     "match": "close"
+    },
+    {
+     "vocabulary": "schema.org",
+     "term": "Withdrawn",
+     "url": "https://schema.org/Withdrawn",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "Wikidata",
+     "term": "Withdrawn",
+     "url": "https://www.wikidata.org/wiki/Q76650124",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   }
  ],
  "intervention-types": [
@@ -156,173 +495,1298 @@
    "description": "A medicine or other chemical substance, including placebo.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Drug",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Drug",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C1909",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
      "term": "DRUG",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C1909",
+     "match": "exact"
     },
     {
      "vocabulary": "ISRCTN",
      "term": "Drug",
-     "url": "https://www.isrctn.com/"
+     "url": "https://www.isrctn.com/page/definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Medicamento",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Drug",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Fármacos (incluyendo placebo)",
+     "url": "https://rpcec.sld.cu/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "UMIN-CTR (Japan)",
+     "term": "Medicine",
+     "url": "https://www.umin.ac.jp/ctr/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Treatment - Drugs",
+     "url": "https://irct.ir/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Placebo",
+     "url": "https://irct.ir/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "LBCTR (Lebanon)",
+     "term": "pharmacological",
+     "url": "https://lbctr.moph.gov.lb/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "Medicine",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "MyTrial (Israel)",
+     "term": "Drug",
+     "url": "https://my.health.gov.il/CliniTrials/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "Chinese drug trial platform (CDE)",
+     "term": "化学药物",
+     "url": "http://www.chinadrugtrials.org.cn/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "Chinese drug trial platform (CDE)",
+     "term": "中药/天然药物",
+     "url": "http://www.chinadrugtrials.org.cn/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "REPEC (Peru)",
+     "term": "Producto farmacéutico",
+     "url": "https://ensayosclinicos-repec.ins.gob.pe/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "REPEC (Peru)",
+     "term": "Producto galénico",
+     "url": "https://ensayosclinicos-repec.ins.gob.pe/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "PACTR (Africa)",
+     "term": "Treatment: Drugs",
+     "url": "https://pactr.samrc.ac.za/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "SANCTR (South Africa)",
+     "term": "Treatment: Drugs",
+     "url": "https://sanctr.samrc.ac.za/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Drug",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Drug",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ANZCTR (Australia and New Zealand)",
+     "term": "Treatment: drugs",
+     "url": "https://www.anzctr.org.au/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Drug",
+     "url": "https://ctri.nic.in/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "jRCT (Japan)",
+     "term": "医薬品",
+     "url": "https://jrct.mhlw.go.jp/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Drug",
+     "url": "https://cris.nih.go.kr/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Drug",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "EDA (Egypt)",
+     "term": "Pharmaceutical",
+     "url": "https://edaegypt.gov.eg/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "JMACCT-CTR (Japan, closed)",
+     "term": "DRUG",
+     "url": "https://dbcentre3.jmacct.med.or.jp/",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/device",
    "display_name": "Device",
-   "description": "A medical device, including sham devices.",
+   "description": "A medical device, including a sham device.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Device",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Medical Device",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C16830",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
      "term": "DEVICE",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C16830",
+     "match": "exact"
     },
     {
      "vocabulary": "ISRCTN",
      "term": "Device",
-     "url": "https://www.isrctn.com/"
+     "url": "https://www.isrctn.com/page/definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Dispositivo",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Device",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Equipos médicos (incluyendo las simulaciones)",
+     "url": "https://rpcec.sld.cu/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "UMIN-CTR (Japan)",
+     "term": "Device / equipment",
+     "url": "https://www.umin.ac.jp/ctr/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Treatment - Devices",
+     "url": "https://irct.ir/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "LBCTR (Lebanon)",
+     "term": "devices",
+     "url": "https://lbctr.moph.gov.lb/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "Medical device",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "MyTrial (Israel)",
+     "term": "Medical Device",
+     "url": "https://my.health.gov.il/CliniTrials/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "REPEC (Peru)",
+     "term": "Dispositivo médico",
+     "url": "https://ensayosclinicos-repec.ins.gob.pe/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "PACTR (Africa)",
+     "term": "Treatment: Devices",
+     "url": "https://pactr.samrc.ac.za/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "SANCTR (South Africa)",
+     "term": "Treatment: Devices",
+     "url": "https://sanctr.samrc.ac.za/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Device",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Device",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ANZCTR (Australia and New Zealand)",
+     "term": "Treatment: devices",
+     "url": "https://www.anzctr.org.au/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Medical Device",
+     "url": "https://ctri.nic.in/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "jRCT (Japan)",
+     "term": "医療機器",
+     "url": "https://jrct.mhlw.go.jp/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Medical Device",
+     "url": "https://cris.nih.go.kr/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Medical devices",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "EDA (Egypt)",
+     "term": "medical device",
+     "url": "https://edaegypt.gov.eg/",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/biological",
-   "display_name": "Biological",
-   "description": "A product made from living sources, such as a vaccine, blood product, cell or tissue therapy.",
+   "display_name": "Biological/Vaccine",
+   "description": "A product made from living sources, such as a vaccine, an antibody or a blood product.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "BIOLOGICAL",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Biological/Vaccine",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Biologic",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C307",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Vaccine",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C923",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
+     "term": "BIOLOGIC",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C307",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
+     "term": "VACCINE",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C923",
+     "match": "narrow"
     },
     {
      "vocabulary": "ISRCTN",
      "term": "Biological/Vaccine",
-     "url": "https://www.isrctn.com/"
+     "url": "https://www.isrctn.com/page/definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Biológico/Vacunas",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Biological/vaccine",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Biológicos-Vacunas",
+     "url": "https://rpcec.sld.cu/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "UMIN-CTR (Japan)",
+     "term": "Vaccine",
+     "url": "https://www.umin.ac.jp/ctr/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "Chinese drug trial platform (CDE)",
+     "term": "生物制品",
+     "url": "http://www.chinadrugtrials.org.cn/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "PACTR (Africa)",
+     "term": "Prevention: Vaccines",
+     "url": "https://pactr.samrc.ac.za/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "SANCTR (South Africa)",
+     "term": "Prevention: Vaccines",
+     "url": "https://sanctr.samrc.ac.za/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Biological/Vaccine",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Biological/Vaccine",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Biological",
+     "url": "https://ctri.nic.in/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Vaccine",
+     "url": "https://ctri.nic.in/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "jRCT (Japan)",
+     "term": "再生医療等製品",
+     "url": "https://jrct.mhlw.go.jp/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Biological/Vaccine",
+     "url": "https://cris.nih.go.kr/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Vaccine",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "EDA (Egypt)",
+     "term": "Biological",
+     "url": "https://edaegypt.gov.eg/",
+     "match": "close"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/procedure",
-   "display_name": "Procedure",
-   "description": "A surgical or other medical procedure.",
+   "display_name": "Procedure/Surgery",
+   "description": "An operation or other medical procedure.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Procedure/Surgery",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Non-Surgical Procedure",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C218507",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Surgery",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C15329",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
      "term": "PROCEDURE",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C98769",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
+     "term": "NON-SURGICAL PROCEDURE",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C218507",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
+     "term": "SURGERY",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C15329",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Procedure/Surgery",
+     "url": "https://www.isrctn.com/page/definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Procedimiento/Cirugía",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Procedure/surgery",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Procedimientos-Quirúrgicos",
+     "url": "https://rpcec.sld.cu/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "UMIN-CTR (Japan)",
+     "term": "Maneuver",
+     "url": "https://www.umin.ac.jp/ctr/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Treatment - Surgery",
+     "url": "https://irct.ir/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "LBCTR (Lebanon)",
+     "term": "surgical",
+     "url": "https://lbctr.moph.gov.lb/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "Surigical procedure",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "PACTR (Africa)",
+     "term": "Treatment: Surgery",
+     "url": "https://pactr.samrc.ac.za/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "SANCTR (South Africa)",
+     "term": "Treatment: Surgery",
+     "url": "https://sanctr.samrc.ac.za/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Procedure/Surgery",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Procedure/Surgery",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ANZCTR (Australia and New Zealand)",
+     "term": "Treatment: surgery",
+     "url": "https://www.anzctr.org.au/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Surgical/Anesthesia",
+     "url": "https://ctri.nic.in/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Procedure/Surgery",
+     "url": "https://cris.nih.go.kr/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Surgical anesthesia",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "narrow"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/radiation",
    "display_name": "Radiation",
-   "description": "A radiation therapy.",
+   "description": "Treatment with radiation, such as radiotherapy.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Radiation",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Radiation",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C15313",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
      "term": "RADIATION",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C15313",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Radiación",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Radiation",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Radiación",
+     "url": "https://rpcec.sld.cu/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "LBCTR (Lebanon)",
+     "term": "radiation",
+     "url": "https://lbctr.moph.gov.lb/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "Intervention with ionizing radiation",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Radiation",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Radiation",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Radiation Therapy",
+     "url": "https://ctri.nic.in/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Radiation",
+     "url": "https://cris.nih.go.kr/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Radiation therapy",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "close"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/behavioral",
    "display_name": "Behavioral",
-   "description": "A behavioural intervention, such as psychotherapy, a lifestyle change or education.",
+   "description": "An intervention that works through behavior, such as psychotherapy or lifestyle counseling.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "BEHAVIORAL",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Behavioral",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Behavioral",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C15184",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
+     "term": "BEHAVIORAL THERAPY",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C15184",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Behavioural",
+     "url": "https://www.isrctn.com/page/definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Comportamiento",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Behavioural",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Conductual (psicoterapia, estilos de vida aconsejables)",
+     "url": "https://rpcec.sld.cu/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "UMIN-CTR (Japan)",
+     "term": "Behavior / custom",
+     "url": "https://www.umin.ac.jp/ctr/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Behavior",
+     "url": "https://irct.ir/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Lifestyle",
+     "url": "https://irct.ir/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "LBCTR (Lebanon)",
+     "term": "behavioral treatment",
+     "url": "https://lbctr.moph.gov.lb/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "LBCTR (Lebanon)",
+     "term": "life style changes",
+     "url": "https://lbctr.moph.gov.lb/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "Psychosocial intervention",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "Life style intervention",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "PACTR (Africa)",
+     "term": "Psychosocial",
+     "url": "https://pactr.samrc.ac.za/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "SANCTR (South Africa)",
+     "term": "Psychosocial",
+     "url": "https://sanctr.samrc.ac.za/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Behavioral",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Behavioral",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ANZCTR (Australia and New Zealand)",
+     "term": "Behaviour",
+     "url": "https://www.anzctr.org.au/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "ANZCTR (Australia and New Zealand)",
+     "term": "Lifestyle",
+     "url": "https://www.anzctr.org.au/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Behavioral",
+     "url": "https://ctri.nic.in/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Behavioral",
+     "url": "https://cris.nih.go.kr/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Behavioral",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/genetic",
    "display_name": "Genetic",
-   "description": "A genetic intervention, such as gene transfer or a genetic test.",
+   "description": "A genetic intervention, including gene transfer, stem cells and recombinant DNA.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Genetic",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Genetic",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C15238",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
      "term": "GENETIC",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C15238",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Genetic",
+     "url": "https://www.isrctn.com/page/definitions",
+     "match": "close"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Terapia génica o celular",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Genetics",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Genética (incluye transferencia de genes, células madres, y ADN recombinante)",
+     "url": "https://rpcec.sld.cu/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "UMIN-CTR (Japan)",
+     "term": "Gene",
+     "url": "https://www.umin.ac.jp/ctr/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "LBCTR (Lebanon)",
+     "term": "genetic",
+     "url": "https://lbctr.moph.gov.lb/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Genetic",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Genetic",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Stem Cell Therapy",
+     "url": "https://ctri.nic.in/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Genetic",
+     "url": "https://cris.nih.go.kr/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Stem cell therapy",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "narrow"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/dietary-supplement",
-   "display_name": "Dietary supplement",
-   "description": "A dietary supplement, such as a vitamin, mineral or herbal product.",
+   "display_name": "Dietary Supplement",
+   "description": "A supplement to the diet, such as vitamins or minerals.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "DIETARY_SUPPLEMENT",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Dietary Supplement",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Dietary Supplement",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C1505",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
+     "term": "DIETARY SUPPLEMENT",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C1505",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ISRCTN",
+     "term": "Supplement",
+     "url": "https://www.isrctn.com/page/definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Suplemento dietario",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Dietary supplement",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Suplementos nutricionales (vitaminas, minerales)",
+     "url": "https://rpcec.sld.cu/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "UMIN-CTR (Japan)",
+     "term": "Food",
+     "url": "https://www.umin.ac.jp/ctr/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "Food (substances)",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "REPEC (Peru)",
+     "term": "Producto dietético y edulcorante",
+     "url": "https://ensayosclinicos-repec.ins.gob.pe/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Dietary Supplement",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Dietary Supplement",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Nutraceutical",
+     "url": "https://ctri.nic.in/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Probiotic",
+     "url": "https://ctri.nic.in/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Dietary Supplement",
+     "url": "https://cris.nih.go.kr/",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/combination-product",
-   "display_name": "Combination product",
-   "description": "A product combining a drug, device or biological product.",
+   "display_name": "Combination Product",
+   "description": "A product that combines two or more of: a drug, a device, a biological product.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "COMBINATION_PRODUCT",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Combination Product",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Combination Product",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C54696",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
+     "term": "COMBINATION PRODUCT",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C54696",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Combination Product",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/diagnostic-test",
-   "display_name": "Diagnostic test",
-   "description": "A test used to diagnose or screen for a condition.",
+   "display_name": "Diagnostic Test",
+   "description": "A test used to find or identify a condition, such as imaging or a laboratory test.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "DIAGNOSTIC_TEST",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Diagnostic Test",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ICH M11 Intervention Type",
+     "term": "Diagnostic",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C18020",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "CDISC SDTM Intervention Type",
+     "term": "DIAGNOSTIC TEST",
+     "url": "https://evsexplore.semantics.cancer.gov/evsexplore/concept/ncit/C18020",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Diagnóstico",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Diagnosis",
+     "url": "https://irct.ir/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "LBCTR (Lebanon)",
+     "term": "diagnostic",
+     "url": "https://lbctr.moph.gov.lb/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "In-vitro diagnostic",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "narrow"
+    },
+    {
+     "vocabulary": "MyTrial (Israel)",
+     "term": "Genetic",
+     "url": "https://my.health.gov.il/CliniTrials/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "PACTR (Africa)",
+     "term": "Diagnosis / Prognosis",
+     "url": "https://pactr.samrc.ac.za/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "SANCTR (South Africa)",
+     "term": "Diagnosis / Prognosis",
+     "url": "https://sanctr.samrc.ac.za/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Diagnostic Test",
+     "url": "https://nmrr.gov.my/",
+     "match": "exact"
+    },
+    {
+     "vocabulary": "ANZCTR (Australia and New Zealand)",
+     "term": "Diagnosis / prognosis",
+     "url": "https://www.anzctr.org.au/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Diagnostic",
+     "url": "https://ctri.nic.in/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Diagnostic",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "close"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/other",
    "display_name": "Other",
-   "description": "Any other intervention.",
+   "description": "A treatment the registry itself lists as Other, such as usual care, exercise or physiotherapy. A treatment with no stated type has no type, not Other.",
    "standard_terms": [
     {
-     "vocabulary": "ClinicalTrials.gov",
-     "term": "OTHER",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "vocabulary": "ClinicalTrials.gov Intervention Type",
+     "term": "Other",
+     "url": "https://clinicaltrials.gov/policy/protocol-definitions",
+     "match": "exact"
     },
     {
      "vocabulary": "ISRCTN",
      "term": "Other",
-     "url": "https://www.isrctn.com/"
+     "url": "https://www.isrctn.com/page/definitions",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "RENIS (Argentina)",
+     "term": "Otro",
+     "url": "https://datos.salud.gob.ar/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "ReBEC (Brazil)",
+     "term": "Other",
+     "url": "https://ensaiosclinicos.gov.br/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "RPCEC (Cuba)",
+     "term": "Otros",
+     "url": "https://rpcec.sld.cu/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "UMIN-CTR (Japan)",
+     "term": "Other",
+     "url": "https://www.umin.ac.jp/ctr/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Treatment - Other",
+     "url": "https://irct.ir/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "IRCT (Iran)",
+     "term": "Other",
+     "url": "https://irct.ir/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "OMON (Netherlands)",
+     "term": "Other intervention",
+     "url": "https://onderzoekmetmensen.nl/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "REPEC (Peru)",
+     "term": "Otro",
+     "url": "https://ensayosclinicos-repec.ins.gob.pe/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "PACTR (Africa)",
+     "term": "Treatment: Other",
+     "url": "https://pactr.samrc.ac.za/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "PACTR (Africa)",
+     "term": "Other Interventions",
+     "url": "https://pactr.samrc.ac.za/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "SANCTR (South Africa)",
+     "term": "Treatment: Other",
+     "url": "https://sanctr.samrc.ac.za/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "SANCTR (South Africa)",
+     "term": "Other Interventions",
+     "url": "https://sanctr.samrc.ac.za/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "NMRR (Malaysia)",
+     "term": "Others (to specify)",
+     "url": "https://nmrr.gov.my/",
+     "match": "close"
+    },
+    {
+     "vocabulary": "TCTR (Thailand)",
+     "term": "Other",
+     "url": "https://www.thaiclinicaltrials.org/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "ANZCTR (Australia and New Zealand)",
+     "term": "Treatment: other",
+     "url": "https://www.anzctr.org.au/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "ANZCTR (Australia and New Zealand)",
+     "term": "Other interventions",
+     "url": "https://www.anzctr.org.au/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Physiotherapy (Not Including YOGA)",
+     "url": "https://ctri.nic.in/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "CTRI (India)",
+     "term": "Other (Specify)",
+     "url": "https://ctri.nic.in/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "CRiS (South Korea)",
+     "term": "Others",
+     "url": "https://cris.nih.go.kr/",
+     "match": "broad"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Physiotherapy",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "related"
+    },
+    {
+     "vocabulary": "NPCTR (Nepal)",
+     "term": "Others (Specify)",
+     "url": "https://npctr.nhrc.gov.np/",
+     "match": "related"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   }
  ],
  "contributor-roles": [
@@ -334,16 +1798,18 @@
     {
      "vocabulary": "ClinicalTrials.gov",
      "term": "PRINCIPAL_INVESTIGATOR",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure",
+     "match": "exact"
     },
     {
      "vocabulary": "ISRCTN",
      "term": "Principal investigator",
-     "url": "https://www.isrctn.com/"
+     "url": "https://www.isrctn.com/",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/contributor-roles/study-chair",
@@ -353,11 +1819,12 @@
     {
      "vocabulary": "ClinicalTrials.gov",
      "term": "STUDY_CHAIR",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/contributor-roles/study-director",
@@ -367,11 +1834,12 @@
     {
      "vocabulary": "ClinicalTrials.gov",
      "term": "STUDY_DIRECTOR",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/contributor-roles/sub-investigator",
@@ -381,11 +1849,12 @@
     {
      "vocabulary": "ClinicalTrials.gov",
      "term": "SUB_INVESTIGATOR",
-     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure"
+     "url": "https://clinicaltrials.gov/data-api/about-api/study-data-structure",
+     "match": "exact"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   },
   {
    "id": "https://openalex.org/contributor-roles/scientific-contact",
@@ -395,16 +1864,18 @@
     {
      "vocabulary": "ISRCTN",
      "term": "Scientific",
-     "url": "https://www.isrctn.com/"
+     "url": "https://www.isrctn.com/",
+     "match": "close"
     },
     {
      "vocabulary": "WHO Trial Registration Data Set",
      "term": "Contact for scientific queries",
-     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set"
+     "url": "https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set",
+     "match": "close"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-10T00:00:00"
+   "updated_date": "2026-12-12T00:00:00"
   }
  ]
 }

@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-12T16:32 CT",
+ "generated": "2026-12-12T18:23 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -34,7 +34,7 @@
   "tfda",
   "utn"
  ],
- "contract_version": "v2.8",
+ "contract_version": "v3.0-draft",
  "fields": [
   {
    "path": "id",
@@ -175,7 +175,7 @@
    "search": false,
    "fills": "day-one",
    "twin": "works.publication_year",
-   "note": "earliest over registrations; null when no registry prints a date (the Swiss, Canadian, French and Taiwanese registers)",
+   "note": "earliest over registrations; null when the registry data OpenAlex may use has no registration date",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -191,7 +191,7 @@
    "search": false,
    "fills": "day-one",
    "twin": "works.publication_date",
-   "note": "earliest over registrations; null when no registry prints a date (the Swiss, Canadian, French and Taiwanese registers)",
+   "note": "earliest over registrations; null when the registry data OpenAlex may use has no registration date",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -3360,7 +3360,7 @@
    "search": false,
    "fills": "links",
    "twin": "works.cited_by_count",
-   "note": "distinct works linked as citation, results or protocol (registry copies excluded)",
+   "note": "distinct works linked as citation or results (registry copies excluded)",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -4971,54 +4971,6 @@
    "list_view_cap": null
   },
   {
-   "path": "protocol_works_count",
-   "type": "integer",
-   "nullable": false,
-   "class": "fact",
-   "filter": true,
-   "sort": true,
-   "group_by": false,
-   "search": false,
-   "fills": "links",
-   "twin": null,
-   "note": "",
-   "nested": null,
-   "enum": null,
-   "list_view_cap": null
-  },
-  {
-   "path": "protocol_works",
-   "type": "list<string>",
-   "nullable": false,
-   "class": "fact",
-   "filter": true,
-   "sort": false,
-   "group_by": false,
-   "search": false,
-   "fills": "links",
-   "twin": null,
-   "note": "",
-   "nested": null,
-   "enum": null,
-   "list_view_cap": null
-  },
-  {
-   "path": "protocol_works[]",
-   "type": "string",
-   "nullable": false,
-   "class": "fact",
-   "filter": false,
-   "sort": false,
-   "group_by": false,
-   "search": false,
-   "fills": "links",
-   "twin": null,
-   "note": "",
-   "nested": null,
-   "enum": null,
-   "list_view_cap": null
-  },
-  {
    "path": "referenced_works_count",
    "type": "integer",
    "nullable": false,
@@ -5328,7 +5280,6 @@
    "group_by": true,
    "enum": [
     "results",
-    "protocol",
     "citation"
    ]
   },

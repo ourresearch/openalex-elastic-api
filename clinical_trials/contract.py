@@ -16,6 +16,8 @@ FIELDS = CONTRACT["fields"]
 NESTED_LISTS = {r["path"] for r in FIELDS if r.get("nested")}
 WORKS_NESTED_LISTS = {r["path"].removeprefix("works.") for r in CONTRACT["works_side"] if r.get("nested")}
 REGISTRY_KEYS = CONTRACT["registry_keys"]
+# the kinds of link between a work and a trial: results, citation (contract v3)
+LINK_TYPES = next(r["enum"] for r in CONTRACT["works_side"] if r["path"] == "works.clinical_trials[].link_type")
 INDEX_LABEL = "clinical-trials"   # SearchField's `index` (core.search dispatches on it)
 
 

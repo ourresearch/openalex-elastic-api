@@ -11,7 +11,7 @@ from core.schemas import (
 
 class StandardTermSchema(Schema):
     """The same thing in a standard vocabulary (oxjob #1490): Dublin Core, schema.org, DataCite, Crossref, DCAT.
-    Contributor roles use this shape as is (oxjob #2075)."""
+    Contributor roles use this shape with `match` (contributor_roles/schemas.py)."""
 
     vocabulary = fields.Str()
     term = fields.Str()
@@ -24,7 +24,7 @@ class StandardTermSchema(Schema):
 class LinkStandardTermSchema(StandardTermSchema):
     """A link type's standard term. `match` (oxjob #2264) is how close their term is to ours, as a SKOS mapping
     level: exact, close, broad, narrow or related. Served as the index holds it; null on a record written before
-    walden filled it. Link types only: contributor roles' terms keep the plain shape."""
+    walden filled it."""
 
     match = fields.Str(dump_default=None)
 

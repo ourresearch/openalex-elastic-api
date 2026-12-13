@@ -79,6 +79,15 @@ def test_the_record_shape():
     assert list(out["standard_terms"][0]) == ["vocabulary", "term", "url"]
 
 
+def test_a_standard_term_says_how_close_it_is_once_walden_fills_it():
+    """`match` (clinical trials contract v3), as on /link-types: absent before walden writes it (above), never null."""
+    terms = [{"vocabulary": "ISRCTN", "term": "Scientific", "url": "https://www.isrctn.com/", "match": "close"}]
+    out = ContributorRolesSchema(context={"display_relevance": False}).dump(
+        AttrDict({"id": "x", "standard_terms": terms, "meta": {"score": None}}))
+    assert out["standard_terms"] == terms
+    assert list(out["standard_terms"][0]) == ["vocabulary", "term", "url", "match"]
+
+
 def test_editor_has_no_credit_id():
     # editor is not a CRediT role: ids.credit is null and dumps as null (oxjob #2075)
     doc = {"id": "https://openalex.org/contributor-roles/editor", "display_name": "Editor",

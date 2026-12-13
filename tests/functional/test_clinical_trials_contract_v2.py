@@ -141,12 +141,53 @@ def test_trial_phases_answer_as_an_unknown_path_for_everyone(client, hidden, mon
     assert r.status_code == 404 and r.get_json() == NOT_RECOGNIZED
 
 
-def test_the_registration_link_type_is_gone(monkeypatch):
-    monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
-    assert release_gate.HIDDEN_VALUES["link-types"] == ("results", "protocol")
-    from clinical_trials.contract import CONTRACT
-    link_type = next(r for r in CONTRACT["works_side"] if r["path"] == "works.clinical_trials[].link_type")
-    assert link_type["enum"] == ["results", "protocol", "citation"]
+def test_a_paper_reports_a_trials_results_or_cites_it():
+    """v2 dropped the registration link type, v3 the protocol one (a protocol paper is a citation)."""
+    from clinical_trials.contract import LINK_TYPES
+
+    assert LINK_TYPES == ["results", "citation"]
+    assert release_gate.HIDDEN_VALUES["link-types"] == ("results",)      # works cite each other too
+    assert {"protocol_works", "protocol_works_count"} & set(fields_dict) == set()
+    assert {"results_works", "referenced_works"} <= {p for p, f in fields_dict.items()
+                                                    if getattr(f, "entity_type", None) == "works"}
+
+
+# --- v3: the two lists are ClinicalTrials.gov's own ----------------------------------------------------------------
+
+def test_the_lists_serve_the_contracts_values(client, monkeypatch):
+    from clinical_trials import vocabularies
+
+    monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", True)
+    monkeypatch.setattr(vocabularies, "_counts", lambda vocab: {"https://openalex.org/intervention-types/biological": 7})
+    statuses = client.get("/trial-statuses").get_json()
+    assert [r["id"].rsplit("/", 1)[-1] for r in statuses["results"]] == [
+        "not-yet-recruiting", "recruiting", "enrolling-by-invitation", "active-not-recruiting", "suspended",
+        "terminated", "completed", "withdrawn"]
+    types = client.get("/intervention-types").get_json()["results"]
+    assert len(types) == 11
+    assert {"Biological/Vaccine", "Procedure/Surgery", "Dietary Supplement", "Combination Product",
+            "Diagnostic Test"} <= {r["display_name"] for r in types}
+    biological = client.get("/intervention-types/biological").get_json()
+    assert biological["clinical_trials_count"] == 7
+    levels = {"exact", "close", "broad", "narrow", "related"}
+    for row in statuses["results"] + types:
+        assert row["description"] and row["standard_terms"]
+        for t in row["standard_terms"]:
+            assert set(t) == {"vocabulary", "term", "url", "match"} and t["match"] in levels
+
+
+def test_no_treatment_has_a_type():
+    """interventions.type.id:null is the trials where NO treatment has a type, trials with no treatments included
+    (contract v3): never one typed and one untyped treatment."""
+    q = url_query(fields_dict, "interventions.type.id:null")
+    assert q == [{"bool": {"must_not": [{"exists": {"field": "interventions.type.id.lower"}}]}}]
+    drug = {"type.id": "https://openalex.org/intervention-types/drug"}
+    assert matches(q[0], {"interventions": []})
+    assert matches(q[0], {"interventions": [{"type.id": None}]})
+    assert not matches(q[0], {"interventions": [drug, {"type.id": None}]})
+    assert oql_query("clinical-trials", fields_dict, LeafFilter("interventions.type.id", None)) == q[0]
+    # a trial is in a type's filter when any of its treatments has it
+    assert matches(url_query(fields_dict, "interventions.type.id:drug")[0], {"interventions": [{"type.id": None}, drug]})
 
 
 # --- a removed registry-copy work names its trial (SCHEMA § 1) ----------------------------------------------------

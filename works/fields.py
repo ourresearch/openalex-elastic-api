@@ -1398,13 +1398,13 @@ clinical_trial_fields = [
     TrialIdField(
         param="clinical_trials.id",
         entity_type="clinical-trials",
-        docstring="A clinical trial the work is linked to (its results or protocol, or a citation of it), by the "
+        docstring="A clinical trial the work is linked to (it reports the trial's results, or cites the trial), by the "
                   "trial's OpenAlex ID (R...)",
         documentation_link=TRIALS_DOCS,
     ),
     TermField(
         param="clinical_trials.link_type",
-        docstring="How the work is linked to a clinical trial: results, protocol or citation",
+        docstring="How the work is linked to a clinical trial: results or citation",
         documentation_link=TRIALS_DOCS,
     ),
     TermField(

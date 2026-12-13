@@ -52,9 +52,11 @@ def matches(q, doc, entry=None):
     if kind == "bool":
         return (all(matches(c, doc, entry) for c in body.get("filter", []) + body.get("must", []))
                 and not any(matches(c, doc, entry) for c in body.get("must_not", [])))
-    (field, value), = body.items()
+    field, value = (body["field"], None) if kind == "exists" else next(iter(body.items()))
     path, rest = field.removesuffix(".lower").split(".", 1)
     rows = [entry] if entry else doc[path]
+    if kind == "exists":
+        return any(r.get(rest) is not None for r in rows)
     held = {str(r.get(rest)) for r in rows}
     return bool(held & {str(v) for v in (value if kind == "terms" else [value])})
 
@@ -86,9 +88,9 @@ def test_negations_and_registration_numbers_hold_within_the_link():
 
 def test_one_field_of_a_list_reads_the_root_copies_as_before():
     assert url_query(work_fields, "clinical_trials.id:R1000112421") == [term("clinical_trials.id", R1)]
-    # the same field twice: a work with a results link AND a protocol link, as before (one link has one type)
-    assert url_query(work_fields, "clinical_trials.link_type:results,clinical_trials.link_type:protocol") == [
-        term("clinical_trials.link_type", "results"), term("clinical_trials.link_type", "protocol")]
+    # the same field twice: a work with a results link AND a citation link, as before (one link has one type)
+    assert url_query(work_fields, "clinical_trials.link_type:results,clinical_trials.link_type:citation") == [
+        term("clinical_trials.link_type", "results"), term("clinical_trials.link_type", "citation")]
     # a yes/no about the whole list is never grouped
     assert url_query(work_fields, "has_clinical_trials:true,clinical_trials.link_type:results") == [
         {"exists": {"field": "clinical_trials.link_type"}}, term("clinical_trials.link_type", "results")]

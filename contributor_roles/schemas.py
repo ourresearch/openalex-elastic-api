@@ -18,6 +18,13 @@ class IdsSchema(Schema):
         ordered = True
 
 
+class RoleStandardTermSchema(StandardTermSchema):
+    """A role's standard term. `match` (clinical trials contract v3, oxjob #3262): the SKOS mapping level, as on a link
+    type's. Left out, not null, until walden fills it on every role (oxjob #3261, with the investigator roles)."""
+
+    match = fields.Str()
+
+
 class ContributorRolesSchema(Schema):
     """One of the 16 contributor roles (oxjob #2075, #2512): CRediT's 14, plus `editor` (Crossref's: the person
     edited the work; not CRediT's writing-review-editing, which is commenting on a draft) and `translator` (the
@@ -28,7 +35,7 @@ class ContributorRolesSchema(Schema):
     id = fields.Str()
     display_name = fields.Str()
     description = fields.Str()
-    standard_terms = fields.List(fields.Nested(StandardTermSchema))
+    standard_terms = fields.List(fields.Nested(RoleStandardTermSchema))
     ids = fields.Nested(IdsSchema)
     relevance_score = fields.Method("get_relevance_score")
     works_count = fields.Int()
