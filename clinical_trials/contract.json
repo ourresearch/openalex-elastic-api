@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-12T18:23 CT",
+ "generated": "2026-12-12T18:37 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -2972,7 +2972,7 @@
   {
    "path": "primary_outcomes_count",
    "type": "integer",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": true,
    "sort": false,
@@ -2980,7 +2980,7 @@
    "search": false,
    "fills": "day-one",
    "twin": null,
-   "note": "whole count; list views show the first 100",
+   "note": "whole count; list views show the first 100; null when the primary registration is not ClinicalTrials.gov's: no other registry's outcomes are read, and 0 would say the trial stated none",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -2988,7 +2988,7 @@
   {
    "path": "secondary_outcomes_count",
    "type": "integer",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": true,
    "sort": false,
@@ -3004,7 +3004,7 @@
   {
    "path": "other_outcomes_count",
    "type": "integer",
-   "nullable": false,
+   "nullable": true,
    "class": "fact",
    "filter": true,
    "sort": false,
