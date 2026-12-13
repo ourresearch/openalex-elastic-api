@@ -103,7 +103,7 @@ def _lookup(app_client, path, follow=True):
     seen = {"ext_id": None, "es": None}
 
     def fake_execute(self):
-        seen["es"] = json.dumps(self.to_dict())
+        seen["es"] = seen["es"] or json.dumps(self.to_dict())   # a miss then asks the trials index (oxjob #3262)
         return []
 
     def fake_ext(ext_id):

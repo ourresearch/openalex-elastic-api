@@ -6,6 +6,7 @@ refuses as the catalog says, but not that the field it sorts on exists in the in
 against docs/index-fields.json (the live indexes' fields; refresh with scripts/filter_sweep.py --write-index-fields).
 """
 import importlib
+import re
 import json
 import pathlib
 
@@ -61,6 +62,8 @@ def _problems():
                 path = _sort_path(fields_dict, key) if cap == CAP_SORT else _group_by_path(field)
                 if path is None or path == "_score":
                     continue
+                if entity == "clinical-trials" and re.fullmatch(r"ids\.[a-z_]+", key) and cap == CAP_GROUP_BY:
+                    continue    # a registry no trial is in yet has no field: an empty group_by, never a 500 (oxjob #3262)
                 if INDEX_FIELDS[entity].get(path.replace("__", ".")) in (None, "text"):
                     out.add((entity, key, cap))
     return out

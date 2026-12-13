@@ -153,5 +153,6 @@ def test_the_two_vocabularies_hold_the_same_values():
 
     rel = [(v["id"].split("/")[1], v["display_name"]) for v in get_entity_type("relationships").values]
     lt = [(v["id"].split("/")[1], v["display_name"]) for v in get_entity_type("link-types").values]
-    assert rel == lt and ("review", "Review") in lt
+    # `results` links a trial to its paper (oxjob #3262): never between two works, so never under the old name
+    assert rel == [v for v in lt if v[0] != "results"] and ("review", "Review") in lt
     assert [v["id"].split("/")[0] for v in get_entity_type("link-types").values] == ["link-types"] * len(lt)
