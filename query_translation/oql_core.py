@@ -138,6 +138,7 @@ MEASURE_NAMES = {("count", None): "count of works",
                  ("percent", "open_access.is_oa"): "percent open access",
                  ("percent", "has_abstract"): "percent with an abstract",
                  ("percent", "has_fulltext"): "percent with full text",
+                 ("percent", "has_ai_disclosure"): "percent with an AI disclosure",  # oxjob #2788
                  ("percent", "has_doi"): "percent with a DOI",
                  ("percent_of_those", None): "share of the total",
                  ("value", "summary_stats.h_index"): "h-index",

@@ -584,17 +584,20 @@ CAP_COLUMN = "column"
 # `fields.id` and fields' `subfields.id` filters become id terms (number -> string, no `range`): as numeric ranges over
 # URL ids they matched nothing (/domains?filter=fields.id:27 -> 0), so no working query breaks. Type and operator
 # changes = MAJOR per classify_properties_diff.py.
-# 26.1.0 (oxjob #3262, Launch A): the clinical-trials entity joins the catalog, the shape Jason approved on 11 Dec 2026
-# ("Yes, trials should be a record of their own, the way grants became awards") and 12 Dec 2026 ("Yes, on the 3 new
-# types of record"). Contributor roles gain the column `clinical_trials_count`. Entity and property added = MINOR per
+# 26.1.0 (oxjob #2788, Jason 2026-12-12, RULINGS section 3): works gain `has_ai_disclosure` (a filter, group_by, sort; OQL "has AI
+# disclosure"; a GUI filter): the work itself says AI was used to make it; and the column `ai_disclosure`: that statement, word
+# for word, first 100 words. A doc without the fields reads false and null: no statement found, not "no AI used". Two
+# properties added = MINOR per classify_properties_diff.py.
+# 26.2.0 (oxjob #3262, Launch A): the clinical-trials entity joins the catalog, with its two lists (trial-statuses,
+# intervention-types). Contributor roles gain the column `clinical_trials_count`. Entity and property added = MINOR per
 # classify_properties_diff.py.
-# While CLINICAL_TRIALS_PUBLIC isn't 1 the catalog served is 26.0.0's, and says so (one version never names two catalogs): a
+# While CLINICAL_TRIALS_PUBLIC isn't 1 the catalog served is 26.1.0's, and says so (one version never names two catalogs): a
 # later change moves both numbers until trials are public for good, then drop the second.
-# 26.2.0 (oxjob #3262, Launch B, with CLINICAL_TRIALS_WORKS_PUBLIC): works gain `clinical_trials` (id, reports_results,
+# 26.3.0 (oxjob #3262, Launch B, with CLINICAL_TRIALS_WORKS_PUBLIC): works gain `clinical_trials` (id, reports_results,
 # registration_numbers), has_clinical_trials, cited_by_clinical_trial and cited_by_clinical_trial_count. Properties added
 # = MINOR.
-PROPERTIES_VERSION = ("26.2.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
-                      "26.1.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.0.0")
+PROPERTIES_VERSION = ("26.3.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
+                      "26.2.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.1.0")
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

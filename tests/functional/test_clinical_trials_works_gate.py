@@ -337,4 +337,4 @@ def test_a_public_boot_lists_them_everywhere():
     trial_and_yes = [["clinical_trials.id", "R1000112421"], ["clinical_trials.reports_results", True]]
     assert got["oql"][:3] == [[trial_and_yes, True, R1_RESULTS]] * 3
     assert [(tuple(rows[0]), valid) for rows, valid, _ in got["oql"][3:]] == [(want, True) for want in OQL_OTHERS.values()]
-    assert got["version"] == "26.2.0"          # one version never names two catalogs
+    assert got["version"] == "26.3.0"          # one version never names two catalogs
