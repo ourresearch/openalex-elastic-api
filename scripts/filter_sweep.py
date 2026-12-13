@@ -207,7 +207,14 @@ def write_index_fields():
 
 # A registry's numbers get their field when the first trial that holds one is indexed (the index's `ids.*` template,
 # oxjob #3262), so a filter on a registry no trial is in yet names no field: 0 trials is then the true answer.
-MAPPED_ON_FIRST_USE = {"clinical-trials": re.compile(r"ids\.[a-z_]+\.lower")}
+MAPPED_ON_FIRST_USE = {"clinical-trials": re.compile(r"(ids\.[a-z_]+)\.lower")}
+
+
+def not_yet_mapped(entity, path, mapping):
+    """Is `path` a field the index makes on first use, and holds in no form yet? Once any form of it is there, a
+    missing one is a real problem."""
+    m = entity in MAPPED_ON_FIRST_USE and MAPPED_ON_FIRST_USE[entity].fullmatch(path)
+    return bool(m) and m.group(1) not in mapping
 
 
 def index_field_problems():
@@ -221,9 +228,7 @@ def index_field_problems():
         if type(f).__name__ in SKIP_CLASSES or f.filter_refusal:
             continue
         d, fields, _ = static_query(f)
-        later = MAPPED_ON_FIRST_USE.get(e)
-        missing = [x for x in fields if x != "<script>" and not in_mapping(x, snap[e])
-                   and not (later and later.fullmatch(x))]
+        missing = [x for x in fields if x != "<script>" and not in_mapping(x, snap[e]) and not not_yet_mapped(e, x, snap[e])]
         if missing:
             problems.append((e, p, f"queries {missing}, not in the index"))
         text = sorted(exact_on_text(d, snap[e], set()))

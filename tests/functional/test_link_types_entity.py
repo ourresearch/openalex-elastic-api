@@ -16,8 +16,8 @@ from relationships.schemas import RelationshipsSchema
 VALUES = [("citation", "Citation"), ("subwork", "Subwork"), ("component", "Component"),
           ("data-series", "Data series"), ("review", "Review"),
           ("translation", "Translation"), ("summary", "Summary"), ("formalization", "Formalization"),
-          ("retraction", "Retraction"), ("withdrawal", "Withdrawal"), ("removal", "Removal"),
-          ("results", "Results")]   # a clinical trial's (oxjob #3262)
+          ("results", "Results"),   # a clinical trial's (oxjob #3262)
+          ("retraction", "Retraction"), ("withdrawal", "Withdrawal"), ("removal", "Removal")]
 
 
 class _FakeSearch:

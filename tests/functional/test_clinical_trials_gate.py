@@ -337,6 +337,9 @@ print(json.dumps({
     "link_types": [v["id"] for v in get("/link-types/config")["values"]], "links": RELATIONSHIPS,
     "properties": sorted(get("/properties")["properties"]),
     "role_properties": sorted(get("/properties/contributor-roles")["properties"]["contributor-roles"]),
+    "version": get("/properties")["meta"]["version"],
+    "term": ContributorRolesSchema(context={"display_relevance": False}, only=("standard_terms",)).dump(
+        {"standard_terms": [{"vocabulary": "JATS", "term": "x", "url": None, "match": "exact"}]})["standard_terms"][0],
     "name": __import__("query_translation.oql_renderer", fromlist=["x"])._builtin_name("contributor-roles", "study-chair"),
 }))
 """
@@ -351,6 +354,8 @@ def test_the_switch_hides_every_list_at_boot(public):
     import subprocess
     import sys
 
+    from core.properties import PROPERTIES_VERSION
+
     env = {**os.environ, "CLINICAL_TRIALS_PUBLIC": "1" if public else "0", "PYTHONPATH": "."}
     run = subprocess.run([sys.executable, "-W", "ignore", "-c", HIDDEN_BOOT], env=env, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr[-2000:]
@@ -363,6 +368,8 @@ def test_the_switch_hides_every_list_at_boot(public):
     assert ("clinical_trials_count" in seen["role_properties"]) is public
     assert ("clinical-trials" in seen["properties"]) is public
     assert (seen["name"] == "Study chair") is public
+    assert (seen["version"] == PROPERTIES_VERSION) is public          # one version never names two catalogs
+    assert ("match" in seen["term"]) is public                        # whatever the roles index already holds
     assert "results" not in seen["links"] and "citation" in seen["links"]     # works alone, on either side of the launch
 
 

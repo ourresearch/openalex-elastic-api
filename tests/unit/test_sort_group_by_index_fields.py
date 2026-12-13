@@ -62,7 +62,8 @@ def _problems():
                 path = _sort_path(fields_dict, key) if cap == CAP_SORT else _group_by_path(field)
                 if path is None or path == "_score":
                     continue
-                if entity == "clinical-trials" and re.fullmatch(r"ids\.[a-z_]+", key) and cap == CAP_GROUP_BY:
+                if (entity == "clinical-trials" and re.fullmatch(r"ids\.[a-z_]+", key) and cap == CAP_GROUP_BY
+                        and not any(p == key or p.startswith(key + ".") for p in INDEX_FIELDS[entity])):
                     continue    # a registry no trial is in yet has no field: an empty group_by, never a 500 (oxjob #3262)
                 if INDEX_FIELDS[entity].get(path.replace("__", ".")) in (None, "text"):
                     out.add((entity, key, cap))

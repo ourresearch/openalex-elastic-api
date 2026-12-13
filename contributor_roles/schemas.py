@@ -39,7 +39,8 @@ class ContributorRolesSchema(Schema):
     id = fields.Str()
     display_name = fields.Str()
     description = fields.Str()
-    standard_terms = fields.List(fields.Nested(RoleStandardTermSchema))
+    standard_terms = fields.List(fields.Nested(
+        RoleStandardTermSchema if settings.CLINICAL_TRIALS_PUBLIC else StandardTermSchema))
     ids = fields.Nested(IdsSchema)
     relevance_score = fields.Method("get_relevance_score")
     works_count = fields.Int()

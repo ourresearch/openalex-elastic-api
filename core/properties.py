@@ -32,6 +32,7 @@ import os
 import re
 from dataclasses import replace
 
+import settings
 from core.display_names import resolve_display_name
 from core.fields import Property, SearchField
 from core.oxurl_documented import OXURL_DOCUMENTED_WORKS_COLUMNS
@@ -587,7 +588,9 @@ CAP_COLUMN = "column"
 # ("Yes, trials should be a record of their own, the way grants became awards") and 12 Dec 2026 ("Yes, on the 3 new
 # types of record"). Contributor roles gain the column `clinical_trials_count`. Entity and property added = MINOR per
 # classify_properties_diff.py.
-PROPERTIES_VERSION = "26.1.0"
+# While CLINICAL_TRIALS_PUBLIC=0 the catalog served is 26.0.0's, and says so (one version never names two catalogs): a
+# later change moves both numbers until trials are public for good, then drop the second.
+PROPERTIES_VERSION = "26.1.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.0.0"
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │
