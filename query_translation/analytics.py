@@ -38,7 +38,7 @@ from elasticsearch_dsl import Q, Search
 
 from core.default_view import not_pulled_query, visible_works_query
 from core.exceptions import APIQueryParamsError
-from core.group_by.buckets import SINGLE_LIST_SHARD_SIZE, _MAP_HINT_FIELDS
+from core.group_by.buckets import SINGLE_LIST_SHARD_SIZE, _MAP_HINT_FIELDS, yes_no_queries
 from core.preference import clean_preference
 from query_translation.analytics_csv import split_meta
 from query_translation.measure_parts import MEASURE_PARTS
@@ -668,8 +668,10 @@ def build_level(i: int, g: GroupBy, oqo: OQO, fields_dict, index_name: str) -> L
     if ftype == "BooleanField":
         # the same true/false queries the filter and group_by run (oxjob #1859)
         lv = Level(i, g, "filters", column_id=column_id)
-        lv.agg = {"filters": {"filters": {"true": fld.query_for("true").to_dict(),
-                                          "false": fld.query_for("false").to_dict()}}}
+        from query_translation.oqo_to_es import filters_on_lists
+        on_lists = filters_on_lists(oqo, fields_dict) if fld.nested_path else []
+        lv.agg = {"filters": {"filters": {value: q.to_dict() for value, q in yes_no_queries(
+            fields_dict, fld, {"on_lists": on_lists}).items()}}}
         lv.labels = {"true": ("true", _label_bool(column_id, True)),
                      "false": ("false", _label_bool(column_id, False))}
         lv.order_keys = ["true", "false"]

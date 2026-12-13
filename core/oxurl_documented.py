@@ -16,6 +16,7 @@ these into `oql_lang._FIELDS` over time; once curated, a raw id parses via its
 own alias, so this set shrinks toward empty. Works-only by design (#572 strict
 GUI==OQL parity deleted the non-works extras). Curated by hand.
 """
+import settings
 
 OXURL_DOCUMENTED_WORKS_COLUMNS = frozenset({
     'abstract.search', 'apc_list.currency', 'apc_list.provenance', 'apc_list.value',
@@ -62,3 +63,9 @@ OXURL_DOCUMENTED_WORKS_COLUMNS = frozenset({
     # oxjob #2437: what kind of agent each author is
     'authorships.author.type',
 })
+
+if settings.CLINICAL_TRIALS_WORKS_PUBLIC:   # oxjob #3262, Launch B: until then works has no such fields
+    OXURL_DOCUMENTED_WORKS_COLUMNS |= {
+        'clinical_trials.id', 'clinical_trials.reports_results', 'clinical_trials.registration_numbers',
+        'has_clinical_trials', 'cited_by_clinical_trial', 'cited_by_clinical_trial_count',
+    }

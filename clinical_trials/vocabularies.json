@@ -540,7 +540,7 @@
      "vocabulary": "UMIN-CTR (Japan)",
      "term": "Medicine",
      "url": "https://www.umin.ac.jp/ctr/",
-     "match": "close"
+     "match": "broad"
     },
     {
      "vocabulary": "IRCT (Iran)",
@@ -600,13 +600,13 @@
      "vocabulary": "PACTR (Africa)",
      "term": "Treatment: Drugs",
      "url": "https://pactr.samrc.ac.za/",
-     "match": "close"
+     "match": "broad"
     },
     {
      "vocabulary": "SANCTR (South Africa)",
      "term": "Treatment: Drugs",
      "url": "https://sanctr.samrc.ac.za/",
-     "match": "close"
+     "match": "broad"
     },
     {
      "vocabulary": "NMRR (Malaysia)",
@@ -648,7 +648,7 @@
      "vocabulary": "NPCTR (Nepal)",
      "term": "Drug",
      "url": "https://npctr.nhrc.gov.np/",
-     "match": "exact"
+     "match": "broad"
     },
     {
      "vocabulary": "EDA (Egypt)",
@@ -660,11 +660,11 @@
      "vocabulary": "JMACCT-CTR (Japan, closed)",
      "term": "DRUG",
      "url": "https://dbcentre3.jmacct.med.or.jp/",
-     "match": "exact"
+     "match": "close"
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-12T00:00:00"
+   "updated_date": "2026-12-13T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/device",
@@ -912,7 +912,7 @@
      "vocabulary": "CTRI (India)",
      "term": "Biological",
      "url": "https://ctri.nic.in/",
-     "match": "close"
+     "match": "narrow"
     },
     {
      "vocabulary": "CTRI (India)",
@@ -946,7 +946,7 @@
     }
    ],
    "created_date": "2026-12-10T00:00:00",
-   "updated_date": "2026-12-12T00:00:00"
+   "updated_date": "2026-12-13T00:00:00"
   },
   {
    "id": "https://openalex.org/intervention-types/procedure",

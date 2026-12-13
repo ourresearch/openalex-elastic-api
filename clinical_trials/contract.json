@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-12T18:37 CT",
+ "generated": "2026-12-13T05:20 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -3360,7 +3360,7 @@
    "search": false,
    "fills": "links",
    "twin": "works.cited_by_count",
-   "note": "distinct works linked as citation or results (registry copies excluded)",
+   "note": "distinct works that list the trial in their clinical_trials",
    "nested": null,
    "enum": null,
    "list_view_cap": null
@@ -5249,7 +5249,7 @@
    "class": "fact",
    "fills": "links",
    "nested": true,
-   "note": "one entry per (trial, link_type); unresolved numbers: one entry per (number, link_type) until the trial resolves, then they collapse. Enters the works content hash only when non-empty"
+   "note": "one entry per trial the work cites, as referenced_works lists the works it cites; unresolved numbers: one entry per number until the trial resolves, then they collapse (true if any was). Enters the works content hash only when non-empty"
   },
   {
    "path": "works.clinical_trials[].id",
@@ -5271,17 +5271,14 @@
    "note": "the trial's registry numbers this link rests on, bare as papers print them (NCT04381936, ISRCTN50189673, 2020-001113-21 for EudraCT, 2020-001113-21-00 for CTIS): those the work names, else the listing registration's"
   },
   {
-   "path": "works.clinical_trials[].link_type",
-   "type": "string",
+   "path": "works.clinical_trials[].reports_results",
+   "type": "boolean",
    "nullable": false,
    "class": "fact",
    "fills": "links",
    "filter": true,
    "group_by": true,
-   "enum": [
-    "results",
-    "citation"
-   ]
+   "note": "true when the work reports results from the trial's participants (main, secondary, follow-up or pooled); every pair is judged before it is served, so never null"
   },
   {
    "path": "works.cited_by_clinical_trial_count",

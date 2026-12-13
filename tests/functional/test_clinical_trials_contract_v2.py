@@ -143,12 +143,18 @@ def test_trial_phases_answer_as_an_unknown_path_for_everyone(client, hidden, mon
     assert r.status_code == 404 and r.get_json() == NOT_RECOGNIZED
 
 
-def test_a_paper_reports_a_trials_results_or_cites_it():
-    """v2 dropped the registration link type, v3 the protocol one (a protocol paper is a citation)."""
-    from clinical_trials.contract import LINK_TYPES
+def test_a_work_lists_a_trial_once_and_says_whether_it_reports_its_results():
+    """v3 dropped the link types: no kind of link to a trial is a value of /link-types (SCHEMA § 5.1)."""
+    from clinical_trials.contract import CONTRACT
+    from core.entities import get_entity_type
 
-    assert LINK_TYPES == ["results", "citation"]
-    assert release_gate.HIDDEN_VALUES["link-types"] == ("results",)      # works cite each other too
+    works_side = {r["path"]: r for r in CONTRACT["works_side"]}
+    assert [p.split(".")[-1] for p in works_side if p.startswith("works.clinical_trials[]")] == [
+        "id", "registration_numbers", "reports_results"]
+    yes_no = works_side["works.clinical_trials[].reports_results"]
+    assert (yes_no["type"], yes_no["nullable"], yes_no["filter"], yes_no["group_by"]) == ("boolean", False, True, True)
+    assert set(release_gate.HIDDEN_VALUES) == {"contributor-roles"}
+    assert not {"results", "protocol"} & {v["id"].split("/")[-1] for v in get_entity_type("link-types").values}
     assert {"protocol_works", "protocol_works_count"} & set(fields_dict) == set()
     assert {"results_works", "referenced_works"} <= {p for p, f in fields_dict.items()
                                                     if getattr(f, "entity_type", None) == "works"}

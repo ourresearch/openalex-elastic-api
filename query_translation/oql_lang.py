@@ -28,6 +28,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Tuple
 
+import settings
 # Load the OQO data model without triggering the Flask-heavy package __init__.
 from query_translation.oqo import (  # noqa: E402
     OQO, LeafFilter, BranchFilter, FilterType, GroupBy, CURLY_DQUOTE_MAP,
@@ -449,6 +450,13 @@ _f("reviewed by count", "reviewed_by_count", "num")
 # pulled works back (core.default_view.PULLED_FIELD_KEYS).
 _f("pull notice", "pull_notice_works.id", "id")
 _f("pull notice link type", "pull_notice_works.link_type", "enum")
+# oxjob #3262 (Launch B): the clinical trials a work cites. Before it the words answer as any unknown field, for
+# everyone. "clinical trial is R1 and reports a trial's results is true" matches within one trial (core.same_entry).
+if settings.CLINICAL_TRIALS_WORKS_PUBLIC:
+    _f("clinical trial", "clinical_trials.id", "id")
+    _f("reports a trial's results", "clinical_trials.reports_results", "bool")
+    _f("clinical trial registration number", "clinical_trials.registration_numbers", "string")
+    _f("cited by clinical trials count", "cited_by_clinical_trial_count", "num")
 
 # --- oxjob #402 Tier-1 open-access first-class columns ---
 _f("best open version", "best_open_version", "string")
@@ -1061,7 +1069,7 @@ def match_field(toks: List[Tok], i: int) -> Optional[Tuple[str, "Field", int]]:
         t = toks[i + k] if i + k < len(toks) else None
         if not t or t.kind != "WORD":
             break
-        parts.append(t.val)
+        parts.append(t.val.replace("’", "'"))   # "a trial’s results", as a phone types it
         key = " ".join(parts).lower()
         if key in _ALIAS:
             best = _ALIAS[key]
@@ -1426,7 +1434,7 @@ def match_entity_fallback(toks: List[Tok], i: int, entity: Optional[str]
         t = toks[i + k] if i + k < len(toks) else None
         if not t or t.kind != "WORD":
             break
-        parts.append(t.val)
+        parts.append(t.val.replace("’", "'"))   # "a trial’s results", as a phone types it
         key = " ".join(parts).lower()
         if key in index:
             best = index[key]

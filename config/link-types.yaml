@@ -22,8 +22,6 @@ values:
   display_name: Summary
 - id: link-types/formalization
   display_name: Formalization
-- id: link-types/results
-  display_name: Results
 - id: link-types/retraction
   display_name: Retraction
 - id: link-types/withdrawal

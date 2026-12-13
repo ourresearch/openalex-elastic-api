@@ -27,8 +27,8 @@ W = "https://openalex.org/W2741809807"
 R = "https://openalex.org/R1000112421"
 TRIAL_FIELDS = release_gate.WORKS_TRIAL_FIELDS
 TRIAL_PARAMS = [f.param for f in clinical_trial_fields]
-LINKS = [{"id": R, "registration_numbers": ["NCT01131676"], "link_type": "results"},
-         {"id": None, "registration_numbers": ["ISRCTN50189673"], "link_type": "citation"}]
+LINKS = [{"id": R, "registration_numbers": ["NCT01131676"], "reports_results": True},
+         {"id": None, "registration_numbers": ["ISRCTN50189673"], "reports_results": False}]
 
 
 def linked_doc(**extra):
@@ -104,15 +104,15 @@ def _unknown_answer(client, template, name, headers):
     ("/works?select={}", "cited_by_clinical_trial_count"),
     ("/works/W2741809807?select=id,{}", "clinical_trials"),
     ("/works?filter={}:R1000112421", "clinical_trials.id"),
-    ("/works?filter={}:results", "clinical_trials.link_type"),
+    ("/works?filter={}:true", "clinical_trials.reports_results"),
     ("/works?filter={}:NCT01131676", "clinical_trials.registration_numbers"),
     ("/works?filter={}:true", "has_clinical_trials"),
     ("/works?filter={}:>0", "cited_by_clinical_trial_count"),
     ("/works?filter={}:R1000112421", "cited_by_clinical_trial"),
-    ("/works?group_by={}", "clinical_trials.link_type"),
+    ("/works?group_by={}", "clinical_trials.reports_results"),
     ("/works?group_by={}", "clinical_trials.id"),
     ("/works?sort={}:desc", "cited_by_clinical_trial_count"),
-    ("/works/filters/{}:results", "clinical_trials.link_type"),
+    ("/works/filters/{}:true", "clinical_trials.reports_results"),
 ])
 def test_a_trial_name_answers_non_admins_as_an_unknown_field(client, hidden, template, name):
     for headers in ({}, {"Authorization": "Bearer viewer-key"}):
@@ -196,7 +196,7 @@ def test_public_serves_both_on_every_work(app, public):
         assert nulls["clinical_trials"] == [] and nulls["cited_by_clinical_trial_count"] == 0
         out = dump(linked_doc())
         assert out["clinical_trials"] == LINKS and list(out["clinical_trials"][0]) == [
-            "id", "registration_numbers", "link_type"]
+            "id", "registration_numbers", "reports_results"]
         assert release_gate.no_store_when_gated(Response("{}")).headers.get("Cache-Control") is None
         for param in TRIAL_PARAMS:
             assert param in fields_dict
@@ -220,12 +220,13 @@ def test_the_trial_filters_query_the_mapped_fields():
         "term": {"clinical_trials.id.lower": R}}
     assert _query("clinical_trials.id", "!null") == {"exists": {"field": "clinical_trials.id.lower"}}
     assert _query("clinical_trials.id", " !R1000112421") == {"bool": {"must_not": [{"term": {"clinical_trials.id.lower": R}}]}}
-    assert _query("clinical_trials.link_type", "results") == {"term": {"clinical_trials.link_type.lower": "results"}}
+    for value in ("true", "false"):   # false: an entry says so, never a work that cites no trial
+        assert _query("clinical_trials.reports_results", value) == {"term": {"clinical_trials.reports_results": value}}
     assert _query("clinical_trials.registration_numbers", "NCT01131676") == {
         "term": {"clinical_trials.registration_numbers.lower": "NCT01131676"}}
-    assert _query("has_clinical_trials", "true") == {"exists": {"field": "clinical_trials.link_type"}}
+    assert _query("has_clinical_trials", "true") == {"exists": {"field": "clinical_trials.reports_results"}}
     assert _query("has_clinical_trials", "false") == {
-        "bool": {"must_not": [{"exists": {"field": "clinical_trials.link_type"}}]}}
+        "bool": {"must_not": [{"exists": {"field": "clinical_trials.reports_results"}}]}}
     zero = _query("cited_by_clinical_trial_count", "0")   # a work with no stored count has 0
     assert {"bool": {"must_not": [{"exists": {"field": "cited_by_clinical_trial_count"}}]}} in zero["bool"]["should"]
     assert "should" not in str(_query("cited_by_clinical_trial_count", ">0"))
@@ -263,11 +264,10 @@ def test_cited_by_clinical_trial_has_no_values_to_group_or_sort_by(client, hidde
         assert client.get(f"/works?{ask}", headers={"Authorization": "Bearer admin-key"}).status_code == 400
 
 
-def test_group_by_names_trials_from_the_trials_index_and_link_types_from_the_vocabulary(monkeypatch):
+def test_group_by_names_trials_from_the_trials_index(monkeypatch):
     from core.group_by import display_names as dn
     monkeypatch.setattr(dn, "get_display_names_clinical_trials", lambda ids, connection: {"via": "trials index"})
     assert dn.get_display_name_mapping([R], "clinical_trials.id") == {"via": "trials index"}
-    assert dn.LINK_TYPE_GROUP_BYS["clinical_trials.link_type"] == "link-types"
 
 
 def test_trial_names_come_from_the_trials_index(monkeypatch):
@@ -288,24 +288,53 @@ PUBLIC_BOOT = """
 import json
 from app import create_app
 from core.properties import ENTITY_PROPERTIES, get_selectable_fields
+from query_translation import oql_lang as L
+from query_translation.validator import validate_oqo
 from works.fields import fields_dict
+def oql(text):
+    oqo = L.parse(text)
+    return [[(r["column_id"], r["value"]) for r in oqo.to_dict()["filter_rows"]], validate_oqo(oqo).valid, L.render(oqo)]
 c = create_app("tests.settings").test_client()
-print(json.dumps({"keys": sorted(fields_dict), "props": sorted(ENTITY_PROPERTIES["works"]),
+print(json.dumps({"oql": [oql(q) for q in %r],
+                  "version": c.get("/properties/works").get_json()["meta"]["version"],
+                  "keys": sorted(fields_dict), "props": sorted(ENTITY_PROPERTIES["works"]),
                   "select": sorted(get_selectable_fields("works")), "valid": c.get("/works/valid_fields").get_json(),
                   "flat": c.get("/works/flattened_schema").get_json(), "catalog": sorted(c.get("/properties/works")
                   .get_json()["properties"]["works"])}))
 """
 
 
+R1_RESULTS = "works where clinical trial is (R1000112421)\n  and reports a trial's results is (true)"
+OQL_FORMS = ["works where clinical trial is R1000112421 and reports a trial's results is true",
+             "works where clinical_trials.id is R1000112421 and reports a trial’s results is true",
+             "works where clinical trial is R1000112421 and reports trial results is true"]
+OQL_OTHERS = {"works where clinical trial registration number is NCT01131676": ("clinical_trials.registration_numbers", "NCT01131676"),
+              "works where cited by clinical trials count is 3": ("cited_by_clinical_trial_count", 3),
+              "works where has_clinical_trials is true": ("has_clinical_trials", "true"),
+              "works where cited_by_clinical_trial is R1000112421": ("cited_by_clinical_trial", "R1000112421")}
+
+
+@pytest.mark.parametrize("word", ["clinical trial is R1", "reports a trial's results is true", "clinical_trials.reports_results is true"])
+def test_the_query_language_has_no_trial_words_for_works_before_launch_b(word):
+    from query_translation import oql_lang as L
+    with pytest.raises(L.OQLError, match="unknown field"):
+        L.parse(f"works where {word}")
+
+
 def test_a_public_boot_lists_them_everywhere():
     """CLINICAL_TRIALS_WORKS_PUBLIC=1 read at boot, as Heroku restarts the dynos on config:set (Launch B step B7)."""
     env = dict(os.environ, CLINICAL_TRIALS_WORKS_PUBLIC="1")
-    out = subprocess.run([sys.executable, "-W", "ignore", "-c", PUBLIC_BOOT], env=env, capture_output=True,
+    code = PUBLIC_BOOT % (OQL_FORMS + list(OQL_OTHERS),)
+    out = subprocess.run([sys.executable, "-W", "ignore", "-c", code], env=env, capture_output=True,
                          text=True, timeout=300, cwd=os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
     assert out.returncode == 0, out.stderr[-2000:]
     got = json.loads(out.stdout.strip().splitlines()[-1])
     for name in ("keys", "props", "valid", "catalog"):
         assert set(TRIAL_PARAMS) <= set(got[name]), name
     assert set(TRIAL_FIELDS) <= set(got["select"])
-    assert {"clinical_trials.id", "clinical_trials.registration_numbers", "clinical_trials.link_type",
+    assert {"clinical_trials.id", "clinical_trials.registration_numbers", "clinical_trials.reports_results",
             "cited_by_clinical_trial_count"} <= set(got["flat"])
+    trial_and_yes = [["clinical_trials.id", "R1000112421"], ["clinical_trials.reports_results", True]]
+    assert got["oql"][:3] == [[trial_and_yes, True, R1_RESULTS]] * 3
+    assert [(tuple(rows[0]), valid) for rows, valid, _ in got["oql"][3:]] == [(want, True) for want in OQL_OTHERS.values()]
+    assert got["version"] == "26.2.0"          # one version never names two catalogs

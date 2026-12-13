@@ -590,7 +590,11 @@ CAP_COLUMN = "column"
 # classify_properties_diff.py.
 # While CLINICAL_TRIALS_PUBLIC isn't 1 the catalog served is 26.0.0's, and says so (one version never names two catalogs): a
 # later change moves both numbers until trials are public for good, then drop the second.
-PROPERTIES_VERSION = "26.1.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.0.0"
+# 26.2.0 (oxjob #3262, Launch B, with CLINICAL_TRIALS_WORKS_PUBLIC): works gain `clinical_trials` (id, reports_results,
+# registration_numbers), has_clinical_trials, cited_by_clinical_trial and cited_by_clinical_trial_count. Properties added
+# = MINOR.
+PROPERTIES_VERSION = ("26.2.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
+                      "26.1.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.0.0")
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

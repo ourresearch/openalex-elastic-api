@@ -120,12 +120,11 @@ def test_public_turns_the_gate_off(app_ctx, monkeypatch):
     with app_ctx("/clinical-trials"):
         assert release_gate.gate_trial_endpoints() is None
         assert release_gate.trials_visible() is True
-    assert release_gate.hidden_values_filter("link-types") is None
+    assert release_gate.hidden_values_filter("contributor-roles") is None
 
 
 def test_hidden_values_left_out_of_lists_until_launch(monkeypatch):
     monkeypatch.setattr(release_gate.settings, "CLINICAL_TRIALS_PUBLIC", False)
-    assert release_gate.hidden_values_filter("link-types") == [{"id": "!results"}]
     roles = release_gate.hidden_values_filter("contributor-roles")[0]["id"]
     assert roles.startswith("!principal-investigator|") and "editor" not in roles
 
@@ -326,7 +325,6 @@ HIDDEN_BOOT = """
 import json
 from app import create_app
 from clinical_trials import vocabularies
-from links.views import RELATIONSHIPS
 vocabularies._counts = lambda vocab: 1 / 0          # no ordinary answer may ask the trials index
 c = create_app().test_client()
 def get(path): return c.get(path).get_json()
@@ -334,7 +332,7 @@ from contributor_roles.schemas import ContributorRolesSchema
 print(json.dumps({
     "entities": [e["id"] for e in get("/meta/entities")["results"]],
     "roles": len(get("/contributor-roles/config")["values"]), "role_fields": list(ContributorRolesSchema().fields),
-    "link_types": [v["id"] for v in get("/link-types/config")["values"]], "links": RELATIONSHIPS,
+    "link_types": [v["id"] for v in get("/link-types/config")["values"]],
     "properties": sorted(get("/properties")["properties"]),
     "role_properties": sorted(get("/properties/contributor-roles")["properties"]["contributor-roles"]),
     "version": get("/properties")["meta"]["version"],
@@ -365,14 +363,13 @@ def test_the_switch_hides_every_list_at_boot(switch, public):
     assert (len(seen["entities"]), seen["roles"]) == ((33, 21) if public else (30, 16))
     for name in release_gate.TRIAL_NAMES:
         assert (name in seen["entities"]) is public
-    assert ("link-types/results" in seen["link_types"]) is public
+    assert len(seen["link_types"]) == 11 and "link-types/results" not in seen["link_types"]   # none of them a trial's
     assert ("clinical_trials_count" in seen["role_fields"]) is public
     assert ("clinical_trials_count" in seen["role_properties"]) is public
     assert ("clinical-trials" in seen["properties"]) is public
     assert (seen["name"] == "Study chair") is public
     assert (seen["version"] == PROPERTIES_VERSION) is public          # one version never names two catalogs
     assert ("match" in seen["term"]) is public                        # whatever the roles index already holds
-    assert "results" not in seen["links"] and "citation" in seen["links"]     # works alone, on either side of the launch
 
 
 def test_a_failing_trials_index_is_asked_once_per_role_list(monkeypatch):
@@ -404,8 +401,6 @@ def test_the_config_lists_are_the_contracts():
         held = {v["id"]: v["display_name"] for v in get_entity_type(vocab).values}
         ours = {f"{vocab}/{slug}": row["display_name"] for slug, row in rows.items()}
         assert ours.items() <= held.items() and (vocab == "contributor-roles" or ours == held), vocab
-    from clinical_trials.contract import LINK_TYPES
-    assert all(is_vocab_member("link-types", t) for t in LINK_TYPES)
     assert vocab_name_to_code("intervention-types", "Biological/Vaccine") == "biological"
 
 

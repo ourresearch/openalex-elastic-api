@@ -408,14 +408,14 @@ class PullNoticeWorkSchema(Schema):
         ordered = True
 
 
-class ClinicalTrialLinkSchema(Schema):
-    """One of a work's links to a clinical trial (oxjob #3262, SCHEMA § 9): the trial's id (null while OpenAlex doesn't
-    hold the trial), the registry numbers the link rests on, and the link type (results or
-    citation). No title: trial titles change, and the work would re-stamp each time."""
+class CitedClinicalTrialSchema(Schema):
+    """A clinical trial the work cites (oxjob #3262, SCHEMA § 5.1), listed once: the trial's id (null while OpenAlex
+    doesn't hold the trial), the registry numbers the link rests on, and whether the work reports the trial's results.
+    No title: trial titles change, and the work would re-stamp each time."""
 
     id = fields.String(dump_default=None)
     registration_numbers = fields.Function(lambda link: list(get_value(link, "registration_numbers", None) or []))
-    link_type = fields.String()
+    reports_results = fields.Boolean()
 
     class Meta:
         ordered = True
@@ -517,8 +517,8 @@ class WorksSchema(Schema):
     study_designs = fields.Nested(StudyDesignSchema, many=True, dump_default=[])
     awards = fields.Nested(AwardsSchema, many=True)
     funders = fields.Nested(FundersSchema, many=True)
-    # oxjob #3262: the work's links to clinical trials, one per (trial, link type); [] when not stored (gated: __init__)
-    clinical_trials = EmptyWhenMissing(ClinicalTrialLinkSchema)
+    # oxjob #3262: the clinical trials the work cites, one entry per trial; [] when not stored (gated: __init__)
+    clinical_trials = EmptyWhenMissing(CitedClinicalTrialSchema)
     datasets = fields.List(fields.Str())
     versions = fields.List(fields.Str())
     has_content = fields.Nested(HasContentSchema)

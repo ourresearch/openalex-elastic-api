@@ -225,8 +225,7 @@ def get_relationship_display_name(key, entity_type="relationships"):
 # group_by key -> the vocabulary its rows are named from
 # parent_works.relationship is the old name of parent_works.link_type and reads the same field (oxjob #2481)
 LINK_TYPE_GROUP_BYS = {"parent_works.relationship": "link-types", "parent_works.link_type": "link-types",
-                       "pull_notice_works.link_type": "link-types",  # oxjob #2264
-                       "clinical_trials.link_type": "link-types"}  # oxjob #3262
+                       "pull_notice_works.link_type": "link-types"}  # oxjob #2264
 
 
 def get_key_display_name(b, group_by):

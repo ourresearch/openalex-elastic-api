@@ -63,6 +63,20 @@ def _and_query(nodes, fields_dict) -> Optional[Q]:
     return qs[0] if len(qs) == 1 else Q("bool", must=qs)
 
 
+def filters_on_lists(oqo: OQO, fields_dict):
+    """(nested list, entry_key, query) of each ANDed filter that reads one nested list: what a group on that list counts
+    within, as core.filter.list_filters says for a URL's filter= (core.group_by.buckets.entry_filter)."""
+    rows = list(oqo.filter_rows or ())
+    while any(_is_plain_and(n) for n in rows):   # "a and b" may arrive as one branch
+        rows = [m for n in rows for m in (n.filters if _is_plain_and(n) else [n])]
+    found = [(*_on_list(node, fields_dict), node) for node in rows]
+    return [(path, key, _translate(node, fields_dict)) for path, key, node in found if path]
+
+
+def _is_plain_and(node):
+    return isinstance(node, BranchFilter) and node.join == "and" and not node.is_negated
+
+
 def _on_list(node, fields_dict):
     """(nested list, entry_key) of a node every leaf of which reads one nested list (an OQL "I1 or I2" is a branch, as
     a URL's I1|I2 is one filter), else (None, None)."""
