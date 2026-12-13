@@ -1,6 +1,6 @@
 {
  "about": "Copied from the clinical-trials schema contract by scripts/sync_clinical_trials_contract.py (oxjob #3262). Edit upstream, then re-run the script.",
- "generated": "2026-12-13T07:02 CT",
+ "generated": "2026-12-13T08:51 CT",
  "registry_keys": [
   "nct",
   "eudract",
@@ -5220,6 +5220,12 @@
    "name": "lead_sponsor.id, lead_sponsor.type",
    "kind": "filter, group_by",
    "means": "the institution id or institution type of the sponsor with is_lead true (industry-led trials: lead_sponsor.type:company); no lead_sponsor field, as works have no first-author field",
+   "fills": "day-one"
+  },
+  {
+   "name": "lead_sponsor.lineage",
+   "kind": "filter, group_by",
+   "means": "trials led by this institution or any institution under it (NIH: its institutes too), the plain \"lead sponsor\", as lineage is the plain word on works and authors; lead_sponsor.id is the exact lead sponsor",
    "fills": "day-one"
   },
   {
