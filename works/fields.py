@@ -1410,6 +1410,7 @@ clinical_trial_fields = [
         param="clinical_trials.id",
         entity_type="clinical-trials",
         docstring="A clinical trial the work cites, by the trial's OpenAlex ID (R...)",
+        sortable=False,
         documentation_link=TRIALS_DOCS,
     ),
     # a work with entries of both kinds is in both groups, and both filters match it; with clinical_trials.id beside it,
@@ -1418,12 +1419,14 @@ clinical_trial_fields = [
         param="clinical_trials.reports_results",
         docstring="Whether the work reports results of a clinical trial it cites (true), or cites a trial without "
                   "reporting its results (false)",
+        sortable=False,
         documentation_link=TRIALS_DOCS,
     ),
     TermField(
         param="clinical_trials.registration_numbers",
         docstring="A registry number of a clinical trial the work cites, as papers print it (NCT04381936, "
                   "ISRCTN50189673, 2020-001113-21)",
+        sortable=False,
         documentation_link=TRIALS_DOCS,
     ),
     BooleanField(

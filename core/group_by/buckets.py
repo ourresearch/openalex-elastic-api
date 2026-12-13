@@ -84,8 +84,8 @@ def entry_filter(fields_dict, field, params):
     if not field.nested_path:
         return None
     from core.filter import list_filters   # core.filter imports this package's neighbours
-    if params.get("on_lists") is not None:   # an OQO's filters (query_translation.oqo_to_es.filters_on_lists)
-        found = [(key, q) for path, key, q in params["on_lists"] if path == field.nested_path]
+    if params.get("_oqo_on_lists") is not None:   # an OQO's filters (query_translation.oqo_to_es.filters_on_lists)
+        found = [(key, q) for path, key, q in params["_oqo_on_lists"] if path == field.nested_path]
     else:
         found = list_filters(fields_dict, params.get("filters"), field.nested_path)
     if not {key for key, _ in found} - {entry_key(field)}:

@@ -38,8 +38,10 @@ from elasticsearch_dsl import Q, Search
 
 from core.default_view import not_pulled_query, visible_works_query
 from core.exceptions import APIQueryParamsError
-from core.group_by.buckets import SINGLE_LIST_SHARD_SIZE, _MAP_HINT_FIELDS, yes_no_queries
+from core.group_by.buckets import SINGLE_LIST_SHARD_SIZE, _MAP_HINT_FIELDS, entry_filter, yes_no_queries
+from core.fields import BooleanField
 from core.preference import clean_preference
+from core.same_entry import entry_key
 from query_translation.analytics_csv import split_meta
 from query_translation.measure_parts import MEASURE_PARTS
 from query_translation.oqo import (
@@ -556,9 +558,30 @@ def _row_key(k, lv: "Level", index_name: str) -> str:
     return key
 
 
+def _check_split_reads_one_entry(i: int, fld, oqo: OQO, fields_dict, on_lists):
+    """A split of a nested list must count within the entry that the query's filters on the list's other fields match
+    (core.same_entry). A yes/no split does (yes_no_queries), and so does a plain group by; any other split here counts
+    every entry of the record, so one investigator's trials would split by their colleagues' roles. Two splits by two
+    fields of one list would pair the fields of different entries. Both are refused, never counted wrong."""
+    from core.utils import get_field
+    others = [get_field(fields_dict, o.column_id) for j, o in enumerate(oqo.group_by)
+              if j != i and o.conditions is None and o.column_id in fields_dict]
+    if fld.nested_path and any(o.nested_path == fld.nested_path and entry_key(o) != entry_key(fld) for o in others):
+        raise AnalyticsError(
+            "split_not_available",
+            f"Splitting by two fields of one list ({fld.nested_path}) isn't available yet.",
+            "Filter by one of them and group by the other, without a calculation.")
+    if not isinstance(fld, BooleanField) and entry_filter(fields_dict, fld, {"_oqo_on_lists": on_lists}) is not None:
+        raise AnalyticsError(
+            "split_not_available",
+            f"Splitting by {fld.param} isn't available in calculations beside a filter on the same list "
+            f"({fld.nested_path}) yet.",
+            "Group by it without a calculation, or split by another field.")
+
+
 def build_level(i: int, g: GroupBy, oqo: OQO, fields_dict, index_name: str) -> Level:
     from core.utils import get_field
-    from query_translation.oqo_to_es import _translate
+    from query_translation.oqo_to_es import _translate, filters_on_lists
     from query_translation.oql_lang import _group_entity
     from query_translation.oql_pipeline import _expr_text, _search_item_text
 
@@ -587,6 +610,9 @@ def build_level(i: int, g: GroupBy, oqo: OQO, fields_dict, index_name: str) -> L
         lv.agg = {"filters": {"filters": filters}}
         return lv
     fld = get_field(fields_dict, column_id)
+    on_lists = filters_on_lists(oqo, fields_dict) if fld.nested_path or fld.entry_query is not None else []
+    if fld.nested_path or fld.entry_query is not None:
+        _check_split_reads_one_entry(i, fld, oqo, fields_dict, on_lists)
     if g.values is not None:
         lv = Level(i, g, "filters", column_id=column_id, group_entity=group_entity)
         values = list(g.values)
@@ -668,10 +694,8 @@ def build_level(i: int, g: GroupBy, oqo: OQO, fields_dict, index_name: str) -> L
     if ftype == "BooleanField":
         # the same true/false queries the filter and group_by run (oxjob #1859)
         lv = Level(i, g, "filters", column_id=column_id)
-        from query_translation.oqo_to_es import filters_on_lists
-        on_lists = filters_on_lists(oqo, fields_dict) if fld.nested_path else []
         lv.agg = {"filters": {"filters": {value: q.to_dict() for value, q in yes_no_queries(
-            fields_dict, fld, {"on_lists": on_lists}).items()}}}
+            fields_dict, fld, {"_oqo_on_lists": on_lists}).items()}}}
         lv.labels = {"true": ("true", _label_bool(column_id, True)),
                      "false": ("false", _label_bool(column_id, False))}
         lv.order_keys = ["true", "false"]

@@ -79,7 +79,9 @@ def _is_plain_and(node):
 
 def _on_list(node, fields_dict):
     """(nested list, entry_key) of a node every leaf of which reads one nested list (an OQL "I1 or I2" is a branch, as
-    a URL's I1|I2 is one filter), else (None, None)."""
+    a URL's I1|I2 is one filter), else (None, None). "not (a and b)" over two fields describes entries on its own: no
+    entry of the record is both. Beside another filter it must stay that, or adding the filter would let in records the
+    "not" leaves out."""
     if isinstance(node, LeafFilter):
         try:
             field = get_field(fields_dict, node.column_id)
@@ -91,6 +93,8 @@ def _on_list(node, fields_dict):
         paths = {path for path, _ in found}
         if len(paths) == 1 and None not in paths:
             keys = frozenset(key for _, key in found)
+            if node.is_negated and (len(keys) > 1 or any(isinstance(k, frozenset) for k in keys)):
+                return None, None
             return paths.pop(), next(iter(keys)) if len(keys) == 1 else keys
     return None, None
 

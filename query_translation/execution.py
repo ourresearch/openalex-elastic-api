@@ -640,7 +640,7 @@ def _execute_oqo(oqo_or_dict, view_params=None):
     params["_oqo_search_q"] = search_q
     params["_oqo_filter_qs"] = ([filter_q] if filter_q is not None else []) + extra_qs
     if params["group_by"]:   # a group on a nested list counts within the entries these match (core.group_by.buckets)
-        params["on_lists"] = filters_on_lists(oqo, fields_dict)
+        params["_oqo_on_lists"] = filters_on_lists(oqo, fields_dict)
 
     # The pipeline language's analytics (oxjob #1530): splits by listed values,
     # searches, bins or conditions, group filters, calculations. One ES request

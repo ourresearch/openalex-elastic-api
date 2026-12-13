@@ -55,7 +55,8 @@ def matches(q, doc, entry=None):
         return any(matches(body["query"], doc, e) for e in doc[body["path"]])
     if kind == "bool":
         return (all(matches(c, doc, entry) for c in body.get("filter", []) + body.get("must", []))
-                and not any(matches(c, doc, entry) for c in body.get("must_not", [])))
+                and not any(matches(c, doc, entry) for c in body.get("must_not", []))
+                and (not body.get("should") or any(matches(c, doc, entry) for c in body["should"])))
     field, value = (body["field"], None) if kind == "exists" else next(iter(body.items()))
     path, rest = field.removesuffix(".lower").split(".", 1)
     rows = [entry] if entry else doc[path]
@@ -266,7 +267,7 @@ def test_reports_results_groups_split_one_trials_papers(sort):
 def oql_group_aggs(get_rows, fields_dict, group_by, *rows):
     oqo = OQO(get_rows=get_rows, filter_rows=list(rows))
     params = {"per_page": 200, "cursor": None, "q": None, "sort": None, "filters": None,
-              "on_lists": filters_on_lists(oqo, fields_dict)}
+              "_oqo_on_lists": filters_on_lists(oqo, fields_dict)}
     return create_group_by_buckets(fields_dict, group_by, False, Search(), params).to_dict()["aggs"]
 
 
@@ -302,3 +303,40 @@ def test_conditions_inside_an_entry_hold_no_nested_query_on_its_list():
     q = oql_query("clinical-trials", trial_fields, LeafFilter("investigators.countries", "US"), either)
     assert str(q).count("'nested'") == 1 and q["nested"]["path"] == "investigators"
     assert str(q).count("must_not") == 0 and str(q).count(A) == 2
+
+
+def test_not_both_stays_about_the_whole_record_beside_another_filter():
+    """"not (trial R1 and reports results)" leaves out a paper that reports R1's results. Adding "and trial R2" must not
+    let it back in through its R2 entry."""
+    both = BranchFilter("and", [LeafFilter("clinical_trials.id", R1), LeafFilter(YES_NO, True)], is_negated=True)
+    reports_r1_cites_r2 = {"clinical_trials": [{"id": R1, "reports_results": "true"}, {"id": R2, "reports_results": "false"}]}
+    cites_both = {"clinical_trials": [{"id": R1, "reports_results": "false"}, {"id": R2, "reports_results": "false"}]}
+    r2, r3 = (LeafFilter("clinical_trials.id", r) for r in (R2, R2.replace("169660", "169661")))
+    for rows in ([both], [both, r2], [BranchFilter("or", [both, r3]), r2]):
+        q = oql_query("works", work_fields, *rows)
+        assert [matches(q, d) for d in (reports_r1_cites_r2, cites_both)] == [False, True], rows
+
+
+ROLE = "investigators.contributor_roles.id"
+
+
+@pytest.mark.parametrize("entity, fields_dict, rows, columns, ok", [
+    ("clinical-trials", trial_fields, [LeafFilter("phases", 3)], [ROLE], True),
+    ("clinical-trials", trial_fields, [LeafFilter("investigators.author.id", A)], ["status.id"], True),
+    ("clinical-trials", trial_fields, [LeafFilter("investigators.author.id", A)], [ROLE], False),
+    ("clinical-trials", trial_fields, [], [ROLE, "investigators.countries"], False),
+    ("clinical-trials", trial_fields, [], [ROLE, "status.id"], True),
+    ("clinical-trials", trial_fields, [], ["lead_sponsor.id"], False),
+    ("works", work_fields, [LeafFilter(YES_NO, True)], ["clinical_trials.id"], False),
+    ("works", work_fields, [], ["clinical_trials.id", YES_NO], False),
+    ("works", work_fields, [LeafFilter("clinical_trials.id", R1)], [YES_NO, "publication_year"], True),
+])
+def test_a_calculation_never_splits_across_entries(entity, fields_dict, rows, columns, ok):
+    from query_translation.analytics import AnalyticsError, build_level
+    oqo = OQO(get_rows=entity, filter_rows=rows, group_by=[GroupBy(c) for c in columns])
+    build = lambda: [build_level(i, g, oqo, fields_dict, entity) for i, g in enumerate(oqo.group_by)]  # noqa: E731
+    if ok:
+        assert len(build()) == len(columns)
+    else:
+        with pytest.raises(AnalyticsError, match="isn't available"):
+            build()
