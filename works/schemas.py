@@ -285,6 +285,12 @@ class LocationSchema(Schema):
         prefix_map = {
             'crossref': 'doi',
             'datacite': 'doi',
+            # The other DOI registration agencies (oxjob #2955): /locations already serves these copies as
+            # doi:<doi>, and a location curation names its copy by that id.
+            'medra': 'doi',
+            'kisti': 'doi',
+            'op': 'doi',
+            'airiti': 'doi',
             'pubmed': 'pmid',
             'mag': 'mag',
             'repo': 'pmh',
