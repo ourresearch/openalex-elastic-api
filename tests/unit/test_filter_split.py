@@ -66,6 +66,8 @@ def test_colonless_non_search_value_still_400s():
     ("Music and British Culture, 1785", "Music and British Culture 1785"),
     ("3,4-methylenedioxymethamphetamine treatment", '"3,4-methylenedioxymethamphetamine" treatment'),
     ("costs of 1,000, patients", 'costs of "1,000" patients'),
+    ("(quaternary OR 1,1-disubstituted) AND x", '(quaternary OR "1,1-disubstituted") AND x'),
+    ("(a OR (1,3)-beta-glucan) AND x", '(a OR "(1,3)-beta-glucan") AND x'),
     ('"Dept of Chemistry, UCLA" cancer', '"Dept of Chemistry, UCLA" cancer'),
 ])
 def test_echo_keeps_digit_commas(value, echoed):

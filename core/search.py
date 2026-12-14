@@ -385,10 +385,9 @@ def span_boolean_tree(text):
     from query_translation.oqo import BranchFilter
     from query_translation.url_parser import _parse_search_boolean, _tokenize_search_boolean
 
-    # Only the structural repairs the query_string cleaner makes (clean_query_string_text):
-    # a quote or parenthesis with no partner, a dangling operator. Each operand gets the
-    # rest of the cleaning when it is built (tilde_as_text here would split `"a"~3~"b"`).
-    cleaned = _trim_dangling(pair_parens(pair_quotes(text.strip())))
+    # Only the structural repairs. Each operand gets the rest of the cleaning when it is
+    # built (tilde_as_text here would split `"a"~3~"b"`).
+    cleaned = repair_structure(text.strip())
     tokens = _tokenize_search_boolean(cleaned)
     runs = [t for kind, t in tokens if kind == "PHRASE"]
     if not any(_holds_span(r) for r in runs):
@@ -1045,6 +1044,21 @@ def _trim_dangling(text):
     while parts and parts[0] in ("AND", "OR"):
         del parts[:2]
     return "".join(parts) or text
+
+
+def repair_structure(text):
+    """The structural repairs of clean_query_string_text alone: a quote or parenthesis with
+    no partner and a dangling operator go. The URL parser reads a search through it, so the
+    echo and the website run the Boolean the engine runs (oxjob #3396)."""
+    return _trim_dangling(pair_parens(pair_quotes(text)))
+
+
+def is_boolean_text(text):
+    """True when the engine reads `text` as a Boolean search. A leading NOT (multi-operand
+    shapes like `NOT dog cat`; the single-operand shape is complemented in build_query) must
+    reach the query_string parser: the plain `match` branch would drop `not` as a stopword
+    and silently run the positive query (oxjob #857)."""
+    return any(word in text for word in (" AND ", " OR ", " NOT ")) or has_leading_not(text)
 
 
 def separate_and_pair_quotes(text):
@@ -2106,14 +2120,7 @@ class SearchOpenAlex:
         return self.search_terms.count('"') >= 2
 
     def is_boolean_search(self):
-        boolean_words = [" AND ", " OR ", " NOT "]
-        # A leading NOT (multi-operand shapes like `NOT dog cat` — the single-
-        # operand shape is complemented in build_query) must reach the
-        # query_string parser; the plain `match` branch would drop `not` as a
-        # stopword and silently run the positive query (oxjob #857).
-        return any(word in self.search_terms for word in boolean_words) or has_leading_not(
-            self.search_terms
-        )
+        return is_boolean_text(self.search_terms)
 
     def has_wildcard(self):
         """Detect intentional wildcard/fuzzy patterns in search terms.

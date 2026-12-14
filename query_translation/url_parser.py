@@ -11,6 +11,7 @@ from core.filter_split import split_filter_string  # same split as the filter do
 from core.institution_ror import oqo_rors_to_ids
 from core.quoted_values import unquote_filter_value  # same quote reading as the filter door (oxjob #2140)
 from core.validate import has_xpac_clause
+from core.search import is_boolean_text, repair_structure  # the repairs the engine makes (oxjob #3396)
 from core.search_punctuation import pasted_door, wildcard_chars_as_punctuation
 from query_translation.oqo import OQO, LeafFilter, BranchFilter, FilterType, GroupBy, SortBy, CURLY_DQUOTE_MAP, VALID_SORT_AGGREGATES, canonicalize_oqo_column_ids, normalize_corpus
 from query_translation.oql_lang import (
@@ -348,6 +349,15 @@ def parse_filter_string(
 _DIGIT_COMMA_RE = re.compile(r"\d,\d")
 
 
+def _outer_parens(word: str) -> Tuple[str, str, str]:
+    """`word` with the parentheses that group it with other words split off: the `)` of
+    `(quaternary OR 1,1-disubstituted)`. Those it opens and closes itself stay: `(1,3)-beta`."""
+    extra = word.count("(") - word.count(")")
+    opens = min(max(extra, 0), len(word) - len(word.lstrip("(")))
+    closes = min(max(-extra, 0), len(word) - len(word.rstrip(")")))
+    return word[:opens], word[opens:len(word) - closes], word[len(word) - closes:]
+
+
 def _search_value_commas(value: str) -> str:
     """A search value's commas outside quotes: a word with a comma between two digits
     is quoted (one phrase, as the analyzer reads it); any other comma becomes a space."""
@@ -356,7 +366,8 @@ def _search_value_commas(value: str) -> str:
         words = []
         for word in parts[k].split(" "):
             if _DIGIT_COMMA_RE.search(word):
-                words.append('"' + word.strip(",") + '"')
+                before, word, after = _outer_parens(word.strip(","))
+                words.append(f'{before}"{word}"{after}')
             else:
                 words.append(word.replace(",", " "))
         parts[k] = " ".join(words)
@@ -392,6 +403,14 @@ def parse_single_filter(
     # alias canonicalization at this boundary names it `.search.exact` again.
     if _stemless(field):
         field = field[: -len(".exact")]
+    # A quote or parenthesis with no partner and a dangling operator go where the engine drops
+    # them: `policy OR law) AND climate` stopped at the `)` here, so the echo, and the website
+    # that runs it, lost `AND climate` (9.5M works for the API's 5.9M, oxjob #3396). Before the
+    # comma step, which reads and adds quotes; a `|` list is split into its values first.
+    if field.endswith((".search", ".search.exact")) and "|" not in value and (
+        is_boolean_text(value) or value.count('"') >= 2
+    ):
+        value = repair_structure(value)
     # A raw comma OUTSIDE quotes in a search value (legal in top-level
     # `search[.…]=` params, where the analyzer strips it) would render an
     # x_query.url whose filter clause the API edge REJECTS (the comma reads as

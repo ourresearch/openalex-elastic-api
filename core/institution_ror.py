@@ -28,7 +28,7 @@ _lock = threading.Lock()
 
 def takes_institution_ids(param):
     """True for a filter whose values are institution IDs. `lineage` is /institutions' own;
-    /publishers has one too, where a ROR ID stays the 400 it was."""
+    /publishers has one too, where a ROR ID finds nothing, as an institution's OpenAlex ID does."""
     from core.fields import ENTITY_ID_PARAM_TYPES
     return ENTITY_ID_PARAM_TYPES.get(param) == "institutions" or bool(_INSTITUTION_PARAM_RE.search(param))
 
