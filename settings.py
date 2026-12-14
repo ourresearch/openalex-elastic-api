@@ -27,6 +27,8 @@ COLLECTION_RESOLVER_KEY = os.environ.get("COLLECTION_RESOLVER_KEY")
 # without it is only logged or refused (oxjob #1782; core/origin_key.py). Set on both apps.
 ORIGIN_SHARED_SECRET = os.environ.get("ORIGIN_SHARED_SECRET")
 ORIGIN_KEY_MODE = os.environ.get("ORIGIN_KEY_MODE")  # unset = "log"
+# "serve" runs requests however long they queued (oxjob #1682; core/stale_requests.py). Set on both apps.
+STALE_REQUESTS = os.environ.get("STALE_REQUESTS")
 if USERS_API_URL and not COLLECTION_RESOLVER_KEY:
     import logging
     logging.getLogger(__name__).error(

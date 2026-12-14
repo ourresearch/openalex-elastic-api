@@ -58,6 +58,7 @@ from core import release_gate, rerank
 from core.collection_resolver import CollectionUrlIdsInQuery
 from core.exceptions import APIError, APIQueryParamsError, QueryTimeoutError
 from core.origin_key import init_origin_key_check
+from core.stale_requests import init_stale_request_check
 from core.user_query_errors import user_query_error_message
 from extensions import cache
 from sentry_setup import init_sentry
@@ -67,6 +68,8 @@ def create_app(config_object="settings"):
     app = Flask(__name__)
     app.config.from_object(config_object)
 
+    # oxjob #1682: first, so a request that queued too long to answer in time costs nothing more.
+    init_stale_request_check(app)
     # oxjob #1782: note (later refuse) requests that skip the api.openalex.org proxy.
     init_origin_key_check(app)
     # oxjob #3262: clinical trials answer only admin keys until launch, and those answers are never cached
