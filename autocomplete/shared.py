@@ -14,6 +14,7 @@ from autocomplete.utils import (
 from autocomplete.validate import validate_entity_autocomplete_params
 from core.default_view import default_view_query, hides_pulled, include_parts_param, shows_pieces
 from core.filter import filter_records
+from core.name_search import full_name_query, is_name_search_index, name_spellings
 from core.validate import XPAC_PARAMS, xpac_flag_value
 from core.search import full_search_query
 from core.utils import map_filter_params
@@ -25,6 +26,9 @@ from ids import utils as id_utils
 KEYWORD_NAME_MATCH_BONUS = 2
 # Lifts an exact display_name above an exact alternative; above any works_count gap.
 KEYWORD_EXACT_NAME_BONUS = 100
+# Same log10 scale (oxjob #3430): on "the lan", a name found only without the typed "the"
+# (Langmuir) needs 10x the works of one found as typed (The Lancet).
+TYPED_SPELLING_BONUS = 1
 
 
 def hides_pieces_in_autocomplete(request, filter_params=None):
@@ -92,6 +96,10 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
             #     earns the top tier.
             exact_fields = ["display_name.keyword"]
             tier_functions = None  # None: the default primary tier below
+            # Institutions, sources, publishers and funders: `The University of Ox` also finds
+            # names without the article, and `and` and `&` find each other (oxjob #3430).
+            entity_names = is_name_search_index(index_name)
+            spellings = name_spellings(q) if entity_names else [q]
             if index_name.startswith("author"):
                 # The .folded subfields (lowercase + asciifolding) let a name typed
                 # without accents match: "jose garcia" finds José García (oxjob #1882).
@@ -105,20 +113,14 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                     | Q("match_phrase_prefix", display_name_alternatives__folded=q)
                 )
             elif index_name.startswith("institution"):
-                primary_query = Q(
-                    "match_phrase_prefix", display_name__autocomplete=q
-                ) | Q("match_phrase_prefix", display_name_acronyms__autocomplete=q)
-                autocomplete_query = primary_query | Q(
-                    "match_phrase_prefix", display_name_alternatives__autocomplete=q
-                )
+                primary_fields = ["display_name", "display_name_acronyms"]
+                primary_query = name_prefix_query(primary_fields, spellings)
+                autocomplete_query = primary_query | name_prefix_query(["display_name_alternatives"], spellings)
             elif index_name.startswith("source"):
                 # A source's alternate_titles are curated (real journal acronyms
                 # like "JACS"), so all of its match fields count as primary.
-                primary_query = (
-                    Q("match_phrase_prefix", display_name__autocomplete=q)
-                    | Q("match_phrase_prefix", abbreviated_title__autocomplete=q)
-                    | Q("match_phrase_prefix", alternate_titles__autocomplete=q)
-                )
+                primary_fields = ["display_name", "abbreviated_title", "alternate_titles"]
+                primary_query = name_prefix_query(primary_fields, spellings)
                 autocomplete_query = primary_query
             elif index_name.startswith("topic"):
                 primary_query = Q("match_phrase_prefix", display_name__autocomplete=q)
@@ -171,8 +173,15 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                 ]
                 source_fields = KEYWORD_AUTOCOMPLETE_SOURCE
             else:
-                primary_query = Q("match_phrase_prefix", display_name__autocomplete=q)
+                primary_fields = ["display_name"]
+                primary_query = name_prefix_query(primary_fields, spellings)
                 autocomplete_query = primary_query
+
+            if entity_names and " ".join(q.split()) not in spellings:
+                tier_functions = [
+                    {"filter": primary_query, "weight": 1000000},
+                    {"filter": name_prefix_query(primary_fields, [q]), "weight": TYPED_SPELLING_BONUS},
+                ]
 
             # Rank the suggestions in three popularity-ordered tiers so the
             # canonical high-works entity floats to the top (e.g. "nature" -> the
@@ -198,7 +207,7 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                 query=autocomplete_query,
                 functions=[
                     {
-                        "filter": exact_match_query(exact_fields, q),
+                        "filter": full_name_query(q) if entity_names else exact_match_query(exact_fields, q),
                         "weight": 2000000,
                     },
                     *(tier_functions or [{"filter": primary_query, "weight": 1000000}]),
@@ -254,6 +263,18 @@ def set_matched_alternatives(hits, q):
         )
         if alternative:
             hit.matched_alternative = alternative
+
+
+def name_prefix_query(fields, spellings):
+    """The words of any of the spellings in order, the last one maybe unfinished, in any field."""
+    return reduce(
+        operator.or_,
+        (
+            Q("match_phrase_prefix", **{f"{field}.autocomplete": spelling})
+            for field in fields
+            for spelling in spellings
+        ),
+    )
 
 
 def exact_match_query(exact_fields, q):

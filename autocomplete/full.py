@@ -3,7 +3,8 @@ from collections import OrderedDict
 from elasticsearch_dsl import Q
 
 import settings
-from autocomplete.shared import is_year_query
+from autocomplete.shared import is_year_query, name_prefix_query
+from core.name_search import name_spellings
 
 
 def get_indices(data_version='1'):
@@ -176,14 +177,21 @@ def get_filter_results(q):
 
 
 def build_full_search_query(q, s, sort):
-    s = s.filter(
-        Q("match_phrase_prefix", display_name__autocomplete=q)
-        | Q("match_phrase_prefix", alternate_titles__autocomplete=q)
-        | Q("match_phrase_prefix", abbreviated_title__autocomplete=q)
-        | Q("match_phrase_prefix", display_name_acronyms__autocomplete=q)
-        | Q("match_phrase_prefix", display_name_alternatives__autocomplete=q)
-        | Q("match_phrase_prefix", description__autocomplete=q)
-    )
+    name_fields = [
+        "display_name", "alternate_titles", "abbreviated_title", "display_name_acronyms", "display_name_alternatives",
+    ]
+    matches = name_prefix_query(name_fields + ["description"], [q])
+    other_spellings = [spelling for spelling in name_spellings(q) if spelling != q]
+    if other_spellings:
+        # `The University of Ox` finds institutions, sources, publishers and funders named
+        # without the article, as their own autocompletes do (oxjob #3430).
+        name_indexes = [
+            settings.INSTITUTIONS_INDEX, settings.SOURCES_INDEX, settings.PUBLISHERS_INDEX, settings.FUNDERS_INDEX,
+        ]
+        matches = matches | Q(
+            "bool", must=[name_prefix_query(name_fields, other_spellings)], filter=[Q("terms", _index=name_indexes)]
+        )
+    s = s.filter(matches)
     # do not show repository
     s = s.exclude("term", type="repository")
     s = s.sort(sort)

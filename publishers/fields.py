@@ -77,6 +77,7 @@ fields = [
     SearchField(param="default.search", index="publishers", alternate_of="text.search"),
     SearchField(
         param="display_name.search",
+        index="publishers",
         docstring="Free text search among publishers' names",
         documentation_link="https://developers.openalex.org/guides/searching",
     ),

@@ -84,6 +84,7 @@ fields = [
     SearchField(param="description.search", custom_es_field="description"),
     SearchField(
         param="display_name.search",
+        index="funders",
         docstring="Free text search among funders' names",
         documentation_link="https://developers.openalex.org/guides/searching",
     ),

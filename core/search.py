@@ -5,6 +5,7 @@ from elasticsearch_dsl import Q
 from core.affiliation_spellings import affiliation_spellings
 from core.exceptions import APIQueryParamsError
 from core.keyword_search import STOP_EN
+from core.name_search import FULL_NAME_WEIGHT, full_name_query, looser_names
 from core.knn import KNNQuery
 from core.search_negation import has_leading_not, whole_query_negation_operand
 from core.search_precedence import explicit_boolean_precedence
@@ -1094,6 +1095,7 @@ class SearchOpenAlex:
         alternate_titles=False,
         thai_words=True,
         keep_joiners=False,
+        entity_names=False,
     ):
         terms = normalize_search_input(search_terms, keep_joiners=True)
         # oxjob #2753: the half-space joiners U+200C / U+200D. keep_joiners is set only on the
@@ -1109,6 +1111,8 @@ class SearchOpenAlex:
         # A works search whose title field also covers the work's alternate_titles
         # (oxjob #1610); see _alternate_titles_search. Set only by the works builders.
         self.alternate_titles = alternate_titles
+        # A search of institution, source, publisher or funder names (oxjob #3430); see entity_name_query.
+        self.entity_names = entity_names
         # A works search: its text fields have the `.no_stem` siblings stop-word phrases
         # use (oxjob #1883). Other indexes search display_name too, without them.
         self.works_text = works_text
@@ -1151,6 +1155,7 @@ class SearchOpenAlex:
             alternate_titles=self.alternate_titles,
             thai_words=self.thai_words,
             keep_joiners=self.keep_joiners,
+            entity_names=self.entity_names,
         )
         return SearchOpenAlex(**{**settings_now, **changes})
 
@@ -1406,6 +1411,22 @@ class SearchOpenAlex:
         variant.search_terms = quote_thai_runs(self.search_terms)
         return variant
 
+    def entity_name_query(self):
+        """A plain name search as typed, ORed (dis_max) with the same search without its small
+        words, a full-name match ranked up (core/name_search.py); None for any other search."""
+        if not self.entity_names or self.is_boolean_search() or self.has_phrase() or self.has_wildcard():
+            return None
+        queries = [self._copy(entity_names=False).build_query(skip_citation_boost=True)]
+        for name, weight in looser_names(self.search_terms):
+            looser = self._copy(entity_names=False, search_terms=name).build_query(skip_citation_boost=True)
+            queries.append(looser if weight == 1 else Q("bool", must=[looser], boost=weight))
+        return Q(
+            "function_score",
+            query=Q("dis_max", queries=queries) if len(queries) > 1 else queries[0],
+            functions=[{"filter": full_name_query(self.search_terms), "weight": FULL_NAME_WEIGHT}],
+            boost_mode="multiply",
+        )
+
     def _title_weight(self):
         """The boost the title field carries in this search's builder: 1.5 on the plain
         (match) path of a three-field search, else 1 (see the match builders)."""
@@ -1457,6 +1478,12 @@ class SearchOpenAlex:
             if skip_citation_boost:
                 return raw_query
             return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
+
+        names = self.entity_name_query()
+        if names is not None:
+            if skip_citation_boost:
+                return names
+            return self.citation_boost_query(names, scaling_type=self.citation_scaling)
 
         stop_words_only = self._stop_words_only_search()
         if stop_words_only is not None:
@@ -2146,6 +2173,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
     elif index_name.lower().startswith("funders"):
         search_oa = SearchOpenAlex(
             search_terms=typed,
+            entity_names=True,
             secondary_field="alternate_titles",
             tertiary_field="description",
         )
@@ -2165,6 +2193,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
     elif index_name.lower().startswith("institutions"):
         search_oa = SearchOpenAlex(
             search_terms=typed,
+            entity_names=True,
             secondary_field="display_name_alternatives",
             tertiary_field="display_name_acronyms",
         )
@@ -2180,6 +2209,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
     elif index_name.lower().startswith("publishers"):
         search_oa = SearchOpenAlex(
             search_terms=typed,
+            entity_names=True,
             secondary_field="alternate_titles",
         )
     elif index_name.lower().startswith("topics"):
@@ -2191,6 +2221,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
     elif index_name.lower().startswith("sources"):
         search_oa = SearchOpenAlex(
             search_terms=typed,
+            entity_names=True,
             secondary_field="alternate_titles",
             tertiary_field="abbreviated_title",
         )

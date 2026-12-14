@@ -135,6 +135,7 @@ fields = [
     SearchField(param="default.search", index="institutions", alternate_of="text.search"),
     SearchField(
         param="display_name.search",
+        index="institutions",
         docstring="Free text search among institutions' names",
         documentation_link="https://developers.openalex.org/guides/searching",
     ),

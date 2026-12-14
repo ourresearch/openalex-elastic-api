@@ -24,6 +24,7 @@ from core.search import (
     validate_wildcard_requires_exact,
     validate_wildcards,
 )
+from core.name_search import is_name_search_index
 from core.merged_ids import merged_winner, note_resolved, with_winners
 from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, parent_link_type_key
 from core.utils import SHORT_OPENALEX_ID_PATTERN, get_full_openalex_id, normalize_openalex_id, strict_openalex_id
@@ -1260,7 +1261,8 @@ class SearchField(Field):
                 "works with filters: /works?search.semantic=coral reef bleaching&filter=publication_year:2020"
             )
         else:
-            search_oa = make_search(search_terms=self.value)
+            # display_name.search; entity names need no small words (oxjob #3430)
+            search_oa = make_search(search_terms=self.value, entity_names=is_name_search_index(self.index))
             q = search_oa.build_query()
         return q
 

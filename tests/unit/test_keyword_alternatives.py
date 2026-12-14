@@ -253,14 +253,19 @@ class TestKeywordAutocompleteRanking:
         assert "display_name_alternatives" in body["_source"]
 
     def test_other_entities_keep_the_display_name_only_exact_filter(self):
-        # The exact-tier filter for every other entity renders as before.
+        # Other entities' exact tier reads display_name alone, for sources with or without `The` (oxjob #3430).
         assert exact_match_query(["display_name.keyword"], "nature").to_dict() == {
             "term": {"display_name.keyword": {"value": "nature", "case_insensitive": True}}
         }
         body, _ = _run_autocomplete("nature", index_name="sources-v3")
         exact = body["query"]["function_score"]["functions"][0]["filter"]
         assert exact == {
-            "term": {"display_name.keyword": {"value": "nature", "case_insensitive": True}}
+            "bool": {
+                "should": [
+                    {"term": {"display_name.keyword": {"value": name, "case_insensitive": True}}}
+                    for name in ("nature", "The nature")
+                ]
+            }
         }
         assert "display_name_alternatives" not in body["_source"]
 
