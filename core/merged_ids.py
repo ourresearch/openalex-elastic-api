@@ -1,4 +1,4 @@
-"""Merged work, author, source, institution, funder and award IDs resolve to the surviving record, best effort with no
+"""Merged work, author, source, institution, funder, award and publisher IDs resolve to the surviving record, best effort with no
 permanence promise (oxjob #1124; works and the no-promise wording, Jason 2026-10-27, #1037; institutions 2026-11-16, #1037;
 awards 2026-11-17).
 
@@ -29,7 +29,7 @@ from core.rerank import Breaker
 logger = logging.getLogger(__name__)
 
 MERGE_INDEXES = {"W": "merge-works", "A": "merge-authors", "S": "merge-sources", "F": "merge-funders",
-                 "I": "merge-institutions", "G": "merge-awards"}
+                 "I": "merge-institutions", "G": "merge-awards", "P": "merge-publishers"}  # P: oxjob #1024 (publisher merges)
 URL_PREFIX = "https://openalex.org/"
 
 # Longer ID lists are not looked up: saved collections can carry 260K source IDs, built from live IDs.
@@ -44,7 +44,7 @@ _lock = threading.Lock()
 # fail open: after repeated errors on an index, skip it for a minute and serve IDs as given
 _breakers = {index: Breaker(failures=3, window_s=30, open_s=60) for index in MERGE_INDEXES.values()}
 
-_ID_TOKEN = re.compile(r"(?<![A-Za-z0-9])[WASFIGwasfig]\d{2,}(?![0-9])")
+_ID_TOKEN = re.compile(r"(?<![A-Za-z0-9])[WASFIGPwasfigp]\d{2,}(?![0-9])")
 
 
 def merged_winners(short_ids, connection="default"):

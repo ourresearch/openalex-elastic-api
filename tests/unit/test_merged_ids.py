@@ -13,7 +13,8 @@ from awards.fields import fields_dict as awards_fields_dict
 from works.fields import fields_dict as works_fields_dict
 
 MERGES = {"A5107411446": "A5107863564", "S4306502279": "S4306502280", "F4320307874": "F4320311904",
-          "W4251036366": "W1623399274", "I4210133110": "I166825849", "G5706016782": "G8222464832"}
+          "W4251036366": "W1623399274", "I4210133110": "I166825849", "G5706016782": "G8222464832",
+          "P4310319702": "P4310319703"}
 
 
 class FakeES:
@@ -101,6 +102,17 @@ def test_institution_filter_on_loser_also_matches_winner(es):
     body = _body([{"authorships.institutions.id": "I4210133110"}])
     assert "https://openalex.org/I166825849" in body and "https://openalex.org/I4210133110" in body
     assert es.calls == [("merge-institutions", ["https://openalex.org/I4210133110"])]
+
+
+def test_publisher_filters_on_loser_also_match_winner(es):
+    # #1024: two Palgrave Macmillan records became one; a filter on the old ID finds the kept record's works
+    for param in ("primary_location.source.host_organization", "primary_location.source.host_organization_lineage",
+                  "locations.source.host_organization_lineage"):
+        merged_ids._cache.clear()
+        es.calls.clear()
+        body = _body([{param: "P4310319702"}])
+        assert "https://openalex.org/P4310319703" in body and "https://openalex.org/P4310319702" in body, param
+        assert es.calls == [("merge-publishers", ["https://openalex.org/P4310319702"])], param
 
 
 def test_award_filters_on_loser_also_match_winner(es):
@@ -194,6 +206,7 @@ def app_client(monkeypatch):
     ("/sources/S4306502279", "/sources/S4306502280"),
     ("/funders/F4320307874", "/funders/F4320311904"),
     ("/works/W4251036366?select=id", "/works/W1623399274?select=id"),
+    ("/publishers/P4310319702?select=id", "/publishers/P4310319703?select=id"),
 ])
 def test_get_on_loser_redirects_301(es, app_client, path, location):
     with mock.patch("elasticsearch_dsl.Search.execute", return_value=[]), \
