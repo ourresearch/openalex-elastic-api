@@ -20,11 +20,12 @@ EMPTY_WORDS = {"the", "and"}
 SMALL_WORDS = EMPTY_WORDS | set("an at by for in of on to with".split())
 SMALL_WORDS_WEIGHT = 0.1
 # A name typed in full outranks one that only holds it: `Genomics` the journal over BMC
-# Genomics, `Trends in Chemistry` over TrAC Trends in Analytical Chemistry. Not higher: a near-empty duplicate with the typed spelling would then beat the real journal.
+# Genomics, `Trends in Chemistry` over TrAC Trends in Analytical Chemistry. Not higher: a near-empty
+# duplicate with the typed spelling would then beat the real journal.
 FULL_NAME_WEIGHT = 20
-# Elasticsearch refuses a case-blind term past about 1,000 characters (HTTP 500 here); 99.9% of
-# names are under 190.
-FULL_NAME_MAX_CHARS = 300
+# Elasticsearch refuses a case-blind term over 1,000 characters ("input automaton is too large"),
+# which was an HTTP 500: 104 a day on autocomplete (Sentry, 14 Dec 2026).
+CASE_BLIND_MAX_CHARS = 900
 
 _LEADING_THE_RE = re.compile(r"^the\s+(?=.*\w)", re.IGNORECASE)
 _AND_RE = re.compile(r"(?<=\s)and(?=\s)", re.IGNORECASE)
@@ -61,15 +62,20 @@ def name_spellings(text):
     return list(dict.fromkeys([name, _AND_RE.sub("&", name), _AMPERSAND_RE.sub("and", name)]))
 
 
+def case_blind_term(field, value):
+    """The field's whole value is `value`, in any case of the letters A-Z."""
+    if len(value) > CASE_BLIND_MAX_CHARS:
+        return Q("match_none")
+    return Q("term", **{field: {"value": value, "case_insensitive": True}})
+
+
 def full_name_query(text):
     """Matches the records whose whole display_name is the typed name, with or without a leading
     `The`, in any case of the letters A-Z."""
-    if len(text) > FULL_NAME_MAX_CHARS:
-        return Q("match_none")
     return Q(
         "bool",
         should=[
-            Q("term", **{"display_name.keyword": {"value": name, "case_insensitive": True}})
+            case_blind_term("display_name.keyword", name)
             for spelling in name_spellings(text)
             for name in (spelling, f"The {spelling}")
         ],

@@ -8,7 +8,7 @@ import json
 import pytest
 
 from autocomplete.full import build_full_search_query
-from autocomplete.shared import name_prefix_query
+from autocomplete.shared import exact_match_query, name_prefix_query
 from core.name_search import full_name_query, is_name_search_index, looser_names, name_spellings
 from core.search import full_search_query
 from elasticsearch_dsl import Search
@@ -47,7 +47,12 @@ def test_name_spellings():
 def test_full_name_with_or_without_the():
     terms = [c["term"]["display_name.keyword"]["value"] for c in full_name_query("the lancet").to_dict()["bool"]["should"]]
     assert terms == ["lancet", "The lancet"]
-    assert full_name_query("The " + "x" * 3500).to_dict() == {"match_none": {}}  # ES answers 400 (oxjob #3430)
+
+
+def test_text_too_long_for_a_case_blind_term_matches_no_whole_name():
+    # Elasticsearch answers 400 past 1,000 characters; here that was an HTTP 500.
+    assert "case_insensitive" not in _dump(full_name_query("The " + "x" * 3500))
+    assert "case_insensitive" not in _dump(exact_match_query(["display_name.keyword"], "x" * 3500))
 
 
 def _dump(query):

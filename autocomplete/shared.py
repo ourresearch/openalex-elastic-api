@@ -14,7 +14,7 @@ from autocomplete.utils import (
 from autocomplete.validate import validate_entity_autocomplete_params
 from core.default_view import default_view_query, hides_pulled, include_parts_param, shows_pieces
 from core.filter import filter_records
-from core.name_search import full_name_query, is_name_search_index, name_spellings
+from core.name_search import case_blind_term, full_name_query, is_name_search_index, name_spellings
 from core.validate import XPAC_PARAMS, xpac_flag_value
 from core.search import full_search_query
 from core.utils import map_filter_params
@@ -282,7 +282,7 @@ def exact_match_query(exact_fields, q):
     return reduce(
         operator.or_,
         (
-            Q("term", **{field: {"value": q, "case_insensitive": True}})
+            case_blind_term(field, q)
             for field in exact_fields
         ),
     )
