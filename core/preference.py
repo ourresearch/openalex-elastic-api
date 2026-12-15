@@ -1,6 +1,8 @@
 import hashlib
 import json
 
+from settings import WORKS_INDEX
+
 
 def _hash_preference(value):
     """Hash a preference value to a short, fixed-length key.
@@ -104,8 +106,17 @@ def pin_paged_list(s, params):
     #2855 EXPLORE 25), and paged filter lists are 14% of list time where unpaged ones (count probes, ID lookups)
     are 38% (10 Dec 2026). So a first page asked for without `page=` may still come from the other copy than the
     page=2 after it. A walk that is open while its own copy refreshes can still skip a work.
+
+    Works lists are no longer pinned (15 Dec 2026). The nightly syncs now hold the works index's refresh while they
+    write and refresh every copy at once when they finish (walden sync_works, sync_work_metrics; delete_works also ends
+    with a refresh), so the two copies of a shard serve the same data: on the first night of it, 0 works differed
+    between copies in every 10-min check except the one that caught a closing refresh (~30 s) under way. The pin had
+    cost paged works lists Elasticsearch's choice of the less busy copy: p95 about 1.8 times, pinned against free
+    (14 Dec). Other indexes have no such hold, so they stay pinned.
     """
     key = params.get("paged_list_key")
     if not key or params.get("group_by") or params.get("sample") or s._params.get("preference"):
+        return s
+    if WORKS_INDEX in (s._index or ()):
         return s
     return s.params(preference=clean_preference(key))
