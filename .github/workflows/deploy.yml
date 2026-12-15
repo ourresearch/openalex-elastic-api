@@ -10,9 +10,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Heroku auto-deploys via GitHub hook - wait for it to complete
-      - name: Wait for Heroku deploy
-        run: sleep 120
+      # Heroku auto-deploys via GitHub hook. Both apps run preboot (oxjob #1682): the release lands
+      # ~30 s after the push (longer when dependencies change), and the router moves traffic to the
+      # new dynos ~3 min after the release. A shorter wait would smoke-test the OLD code.
+      - name: Wait for Heroku deploy and the preboot switchover
+        run: sleep 480
 
       - name: Set up Python
         uses: actions/setup-python@v5
