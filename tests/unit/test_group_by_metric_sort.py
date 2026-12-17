@@ -102,8 +102,10 @@ class TestSortedBucketBuilder:
         aggs = self._build({"cited_by_count.mean": "desc"})
         terms = aggs["groupby_funders_id"]
         assert terms["terms"]["field"] == "funders.id"
-        # ordered by the metric sub-agg path, desc
-        assert terms["terms"]["order"] == {GROUP_BY_METRIC_AGG_NAME: "desc"}
+        # ordered by the metric sub-agg path, desc, groups with a value first: an
+        # empty mean is NaN, which ES ranks above every number (oxjob #3642)
+        assert terms["terms"]["order"] == [{"group_by_metric_present": "desc"},
+                                           {GROUP_BY_METRIC_AGG_NAME: "desc"}]
         # the sub-agg is an `avg` over cited_by_count (mean -> ES avg)
         sub = terms["aggs"][GROUP_BY_METRIC_AGG_NAME]
         assert sub == {"avg": {"field": "cited_by_count"}}
@@ -117,9 +119,11 @@ class TestSortedBucketBuilder:
         sub = aggs["groupby_funders_id"]["aggs"][GROUP_BY_METRIC_AGG_NAME]
         assert es_type in sub
         assert sub[es_type]["field"] == "cited_by_count"
-        assert aggs["groupby_funders_id"]["terms"]["order"] == {
-            GROUP_BY_METRIC_AGG_NAME: "asc"
-        }
+        # an empty max is -inf: under asc it would rank first, so groups with a value lead
+        expected = {GROUP_BY_METRIC_AGG_NAME: "asc"}
+        if metric == "max":
+            expected = [{"group_by_metric_present": "desc"}, expected]
+        assert aggs["groupby_funders_id"]["terms"]["order"] == expected
 
     def test_count_sort_unchanged_no_metric_sub_agg(self):
         # Regression: plain count sort builds no metric sub-agg.

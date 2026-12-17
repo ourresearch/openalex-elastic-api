@@ -24,7 +24,7 @@ from core.group_by.buckets import (REPOSITORY_EXTRA_GROUPS, create_group_by_buck
 from core.group_by.display_names import (get_display_name_mapping,
                                          get_display_names_repositories)
 from core.group_by.results import (get_group_by_results, get_nested_group_by_results,
-                                   outer_group_is_repository, keep_repository_buckets)
+                                   outer_group_drops_buckets, keep_repository_buckets)
 from core.group_by.utils import parse_group_by_dimensions
 from core.utils import get_field
 from works.fields import fields_dict
@@ -240,13 +240,13 @@ def test_nested_repository_level_drops_journals(sources):
 
 # --- meta.groups_count -----------------------------------------------------------------
 
-def test_outer_group_is_repository():
-    assert outer_group_is_repository("repository")
-    assert outer_group_is_repository("repository:include_unknown")
-    assert outer_group_is_repository("repository,publication_year")
-    assert not outer_group_is_repository("publication_year,repository")
-    assert not outer_group_is_repository("locations.source.id")
-    assert not outer_group_is_repository(None)
+def test_outer_group_drops_buckets():
+    assert outer_group_drops_buckets("repository")
+    assert outer_group_drops_buckets("repository:include_unknown")
+    assert outer_group_drops_buckets("repository,publication_year")
+    assert not outer_group_drops_buckets("publication_year,repository")
+    assert not outer_group_drops_buckets("locations.source.id")
+    assert not outer_group_drops_buckets(None)
 
 
 def test_format_response_counts_the_groups_served(sources):

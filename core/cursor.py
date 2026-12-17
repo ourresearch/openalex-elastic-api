@@ -6,7 +6,7 @@ from elasticsearch_dsl import AttrDict
 
 import settings
 from core.exceptions import APIPaginationError
-from core.group_by.utils import parse_group_by, get_bucket_keys
+from core.group_by.utils import get_bucket_keys, lineage_kind_prefix, parse_group_by
 
 
 def encode_cursor(cursor):
@@ -111,6 +111,10 @@ def get_group_by_after_key(group_by, response, per_page=None):
     ):
         return None
     agg = response.aggregations[bucket_keys["default"]]
+    # an institution walk ends at the first publisher id: every key after it is one (oxjob #3642)
+    prefix = lineage_kind_prefix(group_by)
+    if prefix and agg.buckets and _past_kind(agg.buckets[-1].key, prefix):
+        return None
     # Elasticsearch gives a composite aggregation an after_key on its last, short page too, so every group-by
     # cursor walk ended with one call for an empty page (oxjob #1029; 16 Nov: institution.id, 196 groups on page
     # 635, then 0). The composite asks for per_page buckets: fewer means none follow, unless the 5 s soft
@@ -118,6 +122,13 @@ def get_group_by_after_key(group_by, response, per_page=None):
     if per_page and len(agg.buckets) < per_page and not response_timed_out(response):
         return None
     return agg.after_key["sub_key"]
+
+
+def _past_kind(key, prefix):
+    """A key sorting after every id of the kind: a publisher id on an institution walk. A key before
+    them (an institution id from a publisher cursor issued before #3642) is not past them."""
+    key = key["sub_key"] if isinstance(key, AttrDict) else key
+    return key is not None and key > prefix and not key.startswith(prefix)
 
 
 def response_timed_out(response):

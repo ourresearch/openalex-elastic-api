@@ -20,6 +20,7 @@ from core.group_by.utils import (
     get_all_groupby_values,
     is_boolean_field,
     is_works_version_group_by,
+    lineage_kind_prefix,
 )
 
 from core.utils import (
@@ -304,13 +305,14 @@ def keep_repository_buckets(buckets, group_by, key_display_names):
     return [b for b in buckets if b.key == "unknown" or b.key in key_display_names]
 
 
-def outer_group_is_repository(group_by_param):
-    """True when the (outer) group list is `repository`, whose groups are dropped
-    after the ES agg, so `meta.groups_count` must count the groups served."""
+def outer_group_drops_buckets(group_by_param):
+    """True when the (outer) group list drops buckets after the ES agg, so
+    `meta.groups_count` must count the groups served: `repository`, and a one-kind
+    lineage group, whose institution walk's last page can hold publisher ids (#3642)."""
     if not group_by_param:
         return False
     (outer, _), *_ = parse_group_by_dimensions(group_by_param)
-    return outer == "repository"
+    return outer == "repository" or lineage_kind_prefix(outer) is not None
 
 
 def get_topics_group_by_results(

@@ -5,6 +5,33 @@ from core.exceptions import APIQueryParamsError
 from settings import GROUPBY_VALUES_INDEX
 
 
+# host_organization_lineage holds both kinds of host: publishers (P ids) and the institutions that
+# run repositories (I ids). Its two one-kind spellings group their own kind alone, ranked by
+# Elasticsearch among that kind: dropping the other kind after ES had picked the top N served 2 of
+# 10 groups on preprints and 0 on datasets, and a cursor walk began with 41 empty pages of
+# institution ids (oxjob #3642).
+PUBLISHER_ID_PREFIX = "https://openalex.org/P"
+INSTITUTION_ID_PREFIX = "https://openalex.org/I"
+LINEAGE_KIND_PREFIXES = {
+    "publisher_lineage": PUBLISHER_ID_PREFIX,
+    "host_institution_lineage": INSTITUTION_ID_PREFIX,
+}
+
+
+def lineage_kind_prefix(group_by):
+    """The id prefix a one-kind lineage group keeps (`...publisher_lineage` -> P ids), or None."""
+    for suffix, prefix in LINEAGE_KIND_PREFIXES.items():
+        if group_by and group_by.endswith(suffix):
+            return prefix
+    return None
+
+
+def lineage_kind_include(prefix):
+    """A terms agg `include` regex for one kind's ids, and the `unknown` a work with no lineage takes
+    under include_unknown."""
+    return prefix.replace(".", "\\.") + ".*|unknown"
+
+
 def is_works_version_group_by(field):
     """True only for the WORKS `version` param — an alias whose es field is the
     nested `locations_full.version` inside the works index, served by the bespoke

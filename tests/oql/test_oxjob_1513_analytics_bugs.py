@@ -91,11 +91,20 @@ def _nested_outer_agg(sort):
 
 
 def test_a_nested_group_orders_every_level_by_the_metric_and_carries_its_value():
-    outer = _nested_outer_agg({"cited_by_count.mean": "desc"})
+    outer = _nested_outer_agg({"cited_by_count.mean": "asc"})
     (inner,) = [v for k, v in outer["aggs"].items() if k != "group_by_metric"]
     for level in (outer, inner):
-        assert level["terms"]["order"] == {"group_by_metric": "desc"}
+        assert level["terms"]["order"] == {"group_by_metric": "asc"}
         assert level["aggs"]["group_by_metric"] == {"avg": {"field": "cited_by_count"}}
+
+
+def test_a_mean_desc_ranks_groups_with_a_value_first_at_every_level():
+    """An empty mean is NaN, which ES ranks above every number (oxjob #3642)."""
+    outer = _nested_outer_agg({"cited_by_count.mean": "desc"})
+    (inner,) = [v for k, v in outer["aggs"].items() if not k.startswith("group_by_metric")]
+    for level in (outer, inner):
+        assert level["terms"]["order"] == [{"group_by_metric_present": "desc"}, {"group_by_metric": "desc"}]
+        assert level["aggs"]["group_by_metric_present"]["max"]["script"]["params"] == {"f": "cited_by_count"}
 
 
 @pytest.mark.parametrize("sort,order", [({"key": "asc"}, {"_key": "asc"}),

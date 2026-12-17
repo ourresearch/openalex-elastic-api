@@ -1160,13 +1160,24 @@ def _build_registry_fallback() -> Dict[str, "Field"]:
             continue
         curated = _BY_COLUMN.get(canon) if canon else None
         if curated is not None and curated.kind not in ("search", "collection"):
-            out[key] = curated
+            # A one-kind lineage spelling (`publisher_lineage`) groups other ids than its canonical
+            # (#3642), so it parses to itself: the URL echo's `group by ...publisher_lineage`
+            # reruns as asked. A filter on it still folds (oqo.canonicalize_oqo_column_ids).
+            out[key] = replace(curated, column=cid, oql=cid) if _lineage_kind(cid) else curated
             continue
         kind = _registry_kind(target, surface_rich_kinds=False)
         col = canon or cid
         out[key] = Field(column=col, kind=kind, oql=col, casing="",
                          is_float=(kind == "num"))
     return out
+
+
+def _lineage_kind(column_id: str) -> bool:
+    try:
+        from core.group_by.utils import lineage_kind_prefix
+    except Exception:
+        return False
+    return lineage_kind_prefix(column_id) is not None
 
 
 def _registry_fallback_field(word: str) -> Optional["Field"]:

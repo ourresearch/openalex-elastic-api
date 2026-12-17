@@ -4,8 +4,9 @@ from flask import current_app as app
 
 from core.cursor import decode_group_by_cursor
 from core.exceptions import APIQueryParamsError
-from core.group_by.utils import (get_bucket_keys, group_page_size, is_boolean_field,
-                                 is_custom_group_by)
+from core.group_by.utils import (PUBLISHER_ID_PREFIX, get_bucket_keys, group_page_size,
+                                 is_boolean_field, is_custom_group_by, lineage_kind_include,
+                                 lineage_kind_prefix)
 from core.validate import validate_group_by
 from core.preference import clean_preference
 from core.same_entry import entry_key, within_entry
@@ -35,6 +36,8 @@ GROUP_BY_METRICS = {
 # The sub-agg name we attach to each bucket and order by. Also the prefix of the
 # surfaced response key (`<metric>_<field>`, e.g. `mean_cited_by_count`).
 GROUP_BY_METRIC_AGG_NAME = "group_by_metric"
+# Orders groups with no value of the metric after those with one (see _apply_group_order).
+GROUP_BY_METRIC_PRESENT_AGG_NAME = "group_by_metric_present"
 
 
 def parse_metric_sort_key(key):
@@ -143,6 +146,7 @@ def create_group_by_buckets(fields_dict, group_by, include_unknown, s, params, s
         )
 
     group_by_field = field.alias if field.alias else field.es_sort_field()
+    kind_prefix = lineage_kind_prefix(field.param)
 
     missing = get_missing(field)
     shard_size = determine_shard_size(q)
@@ -184,7 +188,7 @@ def create_group_by_buckets(fields_dict, group_by, include_unknown, s, params, s
         else:
             after_key = None
         create_pagination_group_by_buckets(
-            bucket_keys, group_by_field, include_unknown, missing, params, s, after_key
+            bucket_keys, group_by_field, include_unknown, missing, params, s, after_key, kind_prefix
         )
     else:
         create_default_group_by_buckets(
@@ -196,6 +200,9 @@ def create_group_by_buckets(fields_dict, group_by, include_unknown, s, params, s
             target,
             shard_size,
         )
+    terms = target.aggs._params.get("aggs", {}).get(bucket_keys["default"])
+    if kind_prefix and terms is not None and terms.name == "terms":
+        terms.include = lineage_kind_include(kind_prefix)
     if entry is not None:
         _count_records(target.aggs[bucket_keys["default"]])
 
@@ -263,11 +270,32 @@ def _metric_options(field):
 
 def _apply_group_order(a, spec):
     """Order a terms agg by `spec` (from `_group_order`). ES orders by the metric
-    sub-agg natively; get_result reads its value back per group."""
+    sub-agg natively; get_result reads its value back per group.
+
+    A group none of whose works has a value (mean NaN, min +inf, max -inf) sorted
+    FIRST under mean:desc, min:desc and max:asc: `fwci.mean:desc` on 2020's computer
+    science sources served 200 groups with no mean (oxjob #3642). There a 0/1
+    "has a value" sub-agg orders groups first. It reads every matched work's doc
+    values once more: +0.1 s on 50K works, ~+1 s on 10M."""
     order, metric = spec
     a.order = order
     if metric:
         a.metric(GROUP_BY_METRIC_AGG_NAME, metric[0], field=metric[1], **metric[2])
+        if _empty_groups_sort_first(metric, order[GROUP_BY_METRIC_AGG_NAME]):
+            a.metric(GROUP_BY_METRIC_PRESENT_AGG_NAME, "max", script={
+                "source": "doc.containsKey(params.f) && doc[params.f].size() != 0 ? 1 : 0",
+                "params": {"f": metric[1]}})
+            a.order = [{GROUP_BY_METRIC_PRESENT_AGG_NAME: "desc"}, order]
+
+
+def _empty_groups_sort_first(metric, direction):
+    """True when ES ranks a group with no metric value ahead of the rest: an empty
+    avg is NaN (above every number), min +inf, max -inf. A metric whose missing
+    values count as a number (`missing`) is never empty; an empty sum is 0."""
+    agg, _, options = metric
+    if "missing" in options:
+        return False
+    return (agg, direction) in {("avg", "desc"), ("min", "desc"), ("max", "asc")}
 
 
 def resolve_metric_es_field(fields_dict, metric_field):
@@ -314,15 +342,22 @@ def create_boolean_group_by_buckets(
 
 
 def create_pagination_group_by_buckets(
-    bucket_keys, group_by_field, include_unknown, missing, params, s, after_key
+    bucket_keys, group_by_field, include_unknown, missing, params, s, after_key, kind_prefix=None
 ):
+    """`kind_prefix` (a one-kind lineage group): a composite walks keys in id order, all I ids before
+    all P ids. A publisher walk starts after the last institution id, its unknown group (asked for)
+    last; an institution walk ends at the first publisher id (core.cursor.get_group_by_after_key)."""
     terms_source = {"field": group_by_field}
     if include_unknown and missing is not None:
         terms_source["missing_bucket"] = True
+        if kind_prefix == PUBLISHER_ID_PREFIX:
+            terms_source["missing_order"] = "last"
     sources = [{"sub_key": {"terms": terms_source}}]
 
     composite_agg = A("composite", sources=sources, size=params["per_page"])
 
+    if kind_prefix == PUBLISHER_ID_PREFIX and _sorts_before(after_key, kind_prefix):
+        after_key = {"sub_key": kind_prefix}   # a cursor issued mid-way through the institution ids too
     if after_key:
         composite_agg.after = after_key
 
@@ -335,6 +370,12 @@ def create_pagination_group_by_buckets(
         app.logger.warn(f"No field available for {group_by_field}.es_field()")
     s.aggs.bucket(bucket_keys["default"], composite_agg)
     return s
+
+
+def _sorts_before(after_key, prefix):
+    """True for no after key, or one whose key sorts before `prefix`'s ids (null sorts last here)."""
+    key = after_key["sub_key"] if after_key else None
+    return not after_key or (isinstance(key, str) and key < prefix)
 
 
 def create_default_group_by_buckets(
@@ -445,6 +486,8 @@ def create_nested_group_by_buckets(fields_dict, dimensions, s, params):
         a = A("terms", field=group_by_field, size=per_page, shard_size=shard_size)
         if include_unknown:
             a.missing = get_missing(field)
+        if lineage_kind_prefix(field.param):
+            a.include = lineage_kind_include(lineage_kind_prefix(field.param))
         _apply_field_hints(a, group_by_field)
         if specs:
             _apply_group_order(a, specs[-1])
@@ -552,11 +595,10 @@ def transform_paginated_buckets(buckets):
 
 
 def buckets_to_keep(buckets, group_by):
-    if group_by.endswith("host_institution_lineage"):
-        buckets = keep_institution_buckets(buckets)
-    elif group_by.endswith("publisher_lineage"):
-        buckets = keep_publisher_buckets(buckets)
-    return buckets
+    """A one-kind lineage group keeps its own kind. ES ranks only that kind (`include`), but an
+    institution cursor walk's last page can still hold publisher ids."""
+    prefix = lineage_kind_prefix(group_by)
+    return filter_buckets_by_key_start(buckets, prefix) if prefix else buckets
 
 
 def filter_buckets_by_key_start(buckets, key_prefix):
@@ -565,14 +607,6 @@ def filter_buckets_by_key_start(buckets, key_prefix):
         for b in buckets
         if b["key"] and (b["key"].startswith(key_prefix) or b["key"] == "unknown")
     ]
-
-
-def keep_institution_buckets(buckets):
-    return filter_buckets_by_key_start(buckets, "https://openalex.org/I")
-
-
-def keep_publisher_buckets(buckets):
-    return filter_buckets_by_key_start(buckets, "https://openalex.org/P")
 
 
 def create_apc_sum(params, index_name, s):

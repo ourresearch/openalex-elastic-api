@@ -368,6 +368,10 @@ def canonicalize_oqo_column_ids(oqo: "OQO") -> "OQO":
         from core.properties import canonicalize_column_id
     except Exception:
         return oqo
+    try:
+        from core.group_by.utils import lineage_kind_prefix
+    except Exception:
+        lineage_kind_prefix = lambda column_id: None   # noqa: E731  fold every group, as before #3642
     start = oqo.get_rows
     # splits, calculations and sorts belong to the things the query holds at the
     # end: after a walk, the walk's (oxjob #1535)
@@ -401,8 +405,15 @@ def canonicalize_oqo_column_ids(oqo: "OQO") -> "OQO":
             where = _canon_filter(where, walked_entity(column_id) or "works")
         return replace(w, column_id=column_id, where=where)
 
+    # A one-kind lineage group (`publisher_lineage`, `host_institution_lineage`) lists other groups
+    # than its canonical host_organization_lineage, which holds both kinds: a list's group keeps its
+    # spelling (core.group_by.buckets ranks that kind alone); a calculation's split still folds (#3642).
+    keeps_lineage_kind = not oqo.runs_as_analytics
+
     def _canon_group(g):
         if g.is_plain:
+            if keeps_lineage_kind and lineage_kind_prefix(g.column_id):
+                return g
             return replace(g, column_id=_canon(g.column_id))
         column_id = _canon(g.column_id) if g.column_id is not None else None
         if g.values is not None and g.column_id and column_id == g.column_id + ".exact":
