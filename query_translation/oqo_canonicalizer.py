@@ -387,8 +387,8 @@ def canonicalize_value(value: Any, column_id: str) -> Any:
     if value is None:
         return None
 
-    # Boolean normalization
-    if isinstance(value, str):
+    # Boolean normalization; a search word "true" or "false" stays a word (oxjob #2348)
+    if isinstance(value, str) and ".search" not in str(column_id):
         lower_val = value.lower()
         if lower_val == "true":
             return True

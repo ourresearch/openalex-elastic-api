@@ -413,7 +413,10 @@ def render_all_formats(oqo: OQO, validation_result: ValidationResult, sort_opera
     if style == "core":
         # OQL core v3 (oxjob #1555), previewed per request with ?oql_style=core
         from query_translation.oql_core import render_core
-        core_text = render_core(canonical_oqo, resolver)
+        try:
+            core_text = render_core(canonical_oqo, resolver)
+        except OQLError:
+            core_text = None  # no core form (#3110 refuses on purpose): the legs below say so (oxjob #2348)
     # the new form beside the old until the flip (oxjob #1555, Jason 2026-10-13)
     x_new_oql = core_text or new_oql(canonical_oqo, resolver)
     if canonical_oqo.uses_pipeline:
