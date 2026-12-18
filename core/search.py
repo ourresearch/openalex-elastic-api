@@ -87,6 +87,14 @@ IN_WORD_APOSTROPHE_RE = re.compile(r"(?<=\w)'(?=\w)")
 # A word glued to other punctuation (`10.1038/nature12373`, `co2-capturing`, `b12*`) keeps
 # its form: a quoted phrase there could change how query_string reads the rest.
 MIXED_WORD_RE = re.compile(r"(?<![^\s(])[^\W_]+(?:\.[^\W_]+)*(?![^\s),;:!.])(?!\.[^\s])")
+# An abbreviation typed in capitals without periods (`US`, `JA`, `USA`): see
+# SearchOpenAlex.acronym_spelling (oxjob #3640). Only one standing alone: not glued to a word,
+# a period, a hyphen, an apostrophe or a wildcard (`US-led`, `US's`, `UK*` keep their form).
+PLAIN_ACRONYM_RE = re.compile(r"(?<![\w.'’\-])[A-Z]{2,5}(?![\w.'’*?\-])")
+# The dotted spelling's weight beside the typed one: about the ratio of their IDFs for a common
+# abbreviation (`ai` 625K titles, IDF 6.6; `a.i` 2.5K, 12.1), so a work found only by the dotted
+# spelling ranks among, not above, the works found as typed.
+ACRONYM_SPELLING_WEIGHT = 0.5
 # Its letter runs and digit runs (a decimal point stays inside its number: `pm2.5` -> pm, 2.5).
 FORMULA_PART_RE = re.compile(r"[^\W\d_]+|\d+(?:\.\d+)*")
 # shortcut: an id or hash pasted into a search (`a3f9c2e81b`) would become a long phrase of
@@ -1108,6 +1116,7 @@ class SearchOpenAlex:
         works_text=False,
         alternate_titles=False,
         thai_words=True,
+        acronyms=True,
         keep_joiners=False,
         entity_names=False,
     ):
@@ -1122,6 +1131,8 @@ class SearchOpenAlex:
         self.search_terms = delete_joiners(terms) if has_joiner else terms
         # False on the copy thai_words_search ORs beside, so it isn't built twice (oxjob #2645).
         self.thai_words = thai_words
+        # False on the copies acronym_spelling ORs together, so it isn't spelled twice (oxjob #3640).
+        self.acronyms = acronyms
         # A works search whose title field also covers the work's alternate_titles
         # (oxjob #1610); see _alternate_titles_search. Set only by the works builders.
         self.alternate_titles = alternate_titles
@@ -1168,6 +1179,7 @@ class SearchOpenAlex:
             works_text=self.works_text,
             alternate_titles=self.alternate_titles,
             thai_words=self.thai_words,
+            acronyms=self.acronyms,
             keep_joiners=self.keep_joiners,
             entity_names=self.entity_names,
         )
@@ -1312,14 +1324,7 @@ class SearchOpenAlex:
         FULLTEXT_FIELDS), and not at all on a full-text-only search.
         """
         t = self.search_terms.translate(SUBSUP_DIGITS)
-        if (
-            not t or self.is_semantic_query or self.is_author_name_query
-            or self.primary_field == "authorships.raw_affiliation_strings"
-            or self.primary_field in FULLTEXT_FIELDS
-            or t.count('"') % 2
-            or " NOT " in t or has_leading_not(t)
-            or not any(ch.isdigit() for ch in t)
-        ):
+        if self._title_abstract_spelling_skipped(t) or t.count('"') % 2 or not any(ch.isdigit() for ch in t):
             return None
 
         def split(word):
@@ -1349,13 +1354,59 @@ class SearchOpenAlex:
             out.append(MIXED_WORD_RE.sub(repl, segment))
         if not changed:
             return None
-        # The variant reads titles and abstracts, never full text.
-        variant = self._copy(
-            secondary_field=None if self.secondary_field in FULLTEXT_FIELDS else self.secondary_field,
-            tertiary_field=None if self.tertiary_field in FULLTEXT_FIELDS else self.tertiary_field,
-        )
+        variant = self._copy_off_full_text()
         variant.search_terms = '"'.join(out)
         return variant
+
+    def _title_abstract_spelling_skipped(self, t):
+        """True when a spelling ORed in over titles and abstracts (formula_split_spelling,
+        acronym_spelling) doesn't apply to the terms `t`: not under NOT, where ORing two spellings
+        would let the other one through; not on semantic, author-name or raw-affiliation
+        searches, nor on a full-text-only search."""
+        return (
+            not t or self.is_semantic_query or self.is_author_name_query
+            or self.primary_field == "authorships.raw_affiliation_strings"
+            or self.primary_field in FULLTEXT_FIELDS
+            or " NOT " in t or has_leading_not(t)
+        )
+
+    def _copy_off_full_text(self, **changes):
+        """A copy of this search that reads its titles and abstracts, never full text."""
+        return self._copy(
+            secondary_field=None if self.secondary_field in FULLTEXT_FIELDS else self.secondary_field,
+            tertiary_field=None if self.tertiary_field in FULLTEXT_FIELDS else self.tertiary_field,
+            **changes,
+        )
+
+    def acronym_spelling(self):
+        """This works search with each abbreviation typed in capitals also written with periods
+        (`US` -> `U.S.`, `JA` -> `J.A.`), when it has one; else None (oxjob #3640).
+
+        The index keeps an abbreviation's periods inside its token (`U.S.` is indexed `u.s`), so
+        `US Army` missed the 6,798 titles that say `U.S. Army`. build_query ORs the dotted
+        spelling in. One way only: typed with periods, an abbreviation runs as typed, since its
+        plain letters are often another word or abbreviation in a lowercased index (`U.S.` would
+        match the pronoun `us`, `D.C.` dendritic cells: 2.7M -> 9.5M works).
+        Titles and abstracts, never full text, whose reference lists are full of initials
+        (`J.A.`); not on a wildcard search, whose expansion would run twice.
+        shortcut: every abbreviation dotted at once, so `US and UK` finds titles written that
+        way or `U.S. and U.K.`, not `U.S. and UK`; a variant per abbreviation is the upgrade if
+        mixed spellings show up in the misses.
+        """
+        t = self.search_terms
+        # Only the works builders set works_text or alternate_titles (search= sets just the latter).
+        if (
+            not self.acronyms or not (self.works_text or self.alternate_titles)
+            or self._title_abstract_spelling_skipped(t) or self.has_wildcard()
+        ):
+            return None
+        # Operators and stop words typed in capitals (`AND`, `THE`) stay as typed.
+        spelled = PLAIN_ACRONYM_RE.sub(
+            lambda m: m.group(0) if m.group(0).lower() in STOP_EN else ".".join(m.group(0)) + ".", t
+        )
+        if spelled == t:
+            return None
+        return self._copy_off_full_text(search_terms=spelled, acronyms=False)
 
     def _alternate_titles_search(self):
         """The same search over the work's alternate_titles alone, when this works search
@@ -1476,6 +1527,16 @@ class SearchOpenAlex:
             typed = self._copy(thai_words=False).build_query(skip_citation_boost=True)
             # dis_max: a work matching as typed and by its Thai words scores once.
             raw_query = Q("dis_max", queries=[typed, thai.build_query(skip_citation_boost=True)])
+            if skip_citation_boost:
+                return raw_query
+            return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
+
+        acronyms = self.acronym_spelling()
+        if acronyms is not None:
+            typed = self._copy(acronyms=False).build_query(skip_citation_boost=True)
+            dotted = Q("bool", must=[acronyms.build_query(skip_citation_boost=True)], boost=ACRONYM_SPELLING_WEIGHT)
+            # dis_max: a work holding both spellings scores as its best one, not twice.
+            raw_query = Q("dis_max", queries=[typed, dotted])
             if skip_citation_boost:
                 return raw_query
             return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)

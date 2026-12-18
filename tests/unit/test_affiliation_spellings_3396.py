@@ -141,6 +141,8 @@ def test_unspelled_searches_run_as_before():
 
 @pytest.mark.parametrize("field", ["display_name", "abstract", "display_name.no_stem", "authorships.raw_author_name"])
 def test_only_affiliation_strings(field):
-    """In a title `U.S.` without periods is the word "us"."""
-    assert "U.M.R" not in json.dumps(_query("UMR 5635 study", field=field))
+    """In a title `U.S.` without periods is the word "us". Other fields add only the dotted
+    spelling of a plain abbreviation (oxjob #3640, core/search.py acronym_spelling)."""
+    body = json.dumps(_query("UMR 5635 study", field=field))
+    assert "(UMR OR U.M.R)" not in body and "UMR5635" not in body
     assert "US " not in json.dumps(_query("U.S. study", field=field))

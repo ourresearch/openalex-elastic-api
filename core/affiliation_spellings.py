@@ -11,9 +11,10 @@ search as an OR of its spellings, so either one finds both:
 `CNRS UMR 5635` -> `(CNRS OR C.N.R.S) (((UMR OR U.M.R) AND 5635) OR UMR5635)`. Each word is
 spelled on its own, so an address that writes one word one way and the next another way is
 found, and NOT excludes every spelling. `cnrs` gets the same spellings as `CNRS`; a capitalized word
-(`Paris`, `Lab`) is a name, never an abbreviation. Only for affiliation strings: in titles and abstracts `U.S.` without its
-periods is the word "us". An abbreviation whose letters spell a stop word (`O.R.`) has no other
-spelling, for the same reason.
+(`Paris`, `Lab`) is a name, never an abbreviation. Both ways only for affiliation strings: in titles and abstracts `U.S.`
+without its periods is the word "us", so there a plain abbreviation only gains its dotted spelling
+(SearchOpenAlex.acronym_spelling, oxjob #3640). An abbreviation whose letters spell a stop word
+(`O.R.`) has no other spelling, for the same reason.
 
 A search for words near each other (`"UMR"~3~"Lyon"`) runs as typed.
 
