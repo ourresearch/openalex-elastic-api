@@ -599,8 +599,11 @@ CAP_COLUMN = "column"
 # 26.6.0 (oxjob #3262, Launch B, with CLINICAL_TRIALS_WORKS_PUBLIC): works gain `clinical_trials` (id, reports_results,
 # registration_numbers), has_clinical_trials, cited_by_clinical_trial and cited_by_clinical_trial_count. Properties added
 # = MINOR.
-PROPERTIES_VERSION = ("26.6.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
-                      "26.5.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.3.0")
+# 26.4.0 / 26.6.0 / 26.7.0 (oxjob #2437, shape approved by Jason 19 Dec 2026): authors gain ids.ror and the ids.ror / ror
+# filters (an organization author's ROR ID). Properties added = MINOR, each branch one step, as 5a0d1aee did. 26.4.0 named
+# only the never-served trials catalog of d32f0d59; production served 26.3.0 until this change.
+PROPERTIES_VERSION = ("26.7.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
+                      "26.6.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.4.0")
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

@@ -18,10 +18,18 @@ class IDsSchema(Schema):
     openalex = fields.Str()
     orcid = fields.Str()
     observed_orcids = fields.List(fields.Str())
+    # oxjob #2437: an organization author's ROR ID (Jason, 19 Dec 2026: in ids, never a field on seats); left out when null
+    ror = fields.Str()
     mag = fields.Str()
     twitter = fields.Str()
     wikipedia = fields.Str()
     scopus = fields.Str()
+
+    @post_dump
+    def drop_null_ror(self, data, many, **kwargs):
+        if data.get("ror") is None:
+            data.pop("ror", None)
+        return data
 
     class Meta:
         ordered = True

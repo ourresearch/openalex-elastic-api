@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 31,
-    "fingerprint": "a9c8fad4dbfe355acec82627188e5a6180c75cc072f64a7156e9873d0c1eb1d6",
-    "property_count": 1256,
-    "version": "26.5.0"
+    "fingerprint": "7d88985e81362484b843a5f193306af665f1a48e1d22958d86db29de6564fe83",
+    "property_count": 1257,
+    "version": "26.6.0"
   },
   "properties": {
     "author-types": {
@@ -805,6 +805,31 @@
         ],
         "supported_by": [],
         "type": "openalex_id"
+      },
+      "ids.ror": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [
+          "ror"
+        ],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "ids ror",
+        "entity_type": null,
+        "name": "ids.ror",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
       },
       "is_claimed": {
         "actions": [

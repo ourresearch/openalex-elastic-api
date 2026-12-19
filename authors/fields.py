@@ -208,6 +208,10 @@ fields = [
         alias="ids.orcid",
         docstring="The author's ORCID. Matches the primary orcid or any entry of observed_orcids (there is no separate observed_orcids filter; the field stays in the response)",
     ),
+    # oxjob #2437: an organization author by its ROR ID (ids.ror, Jason 19 Dec 2026), as funders and publishers have it
+    TermField(param="ids.ror", custom_es_field="ids.ror.lower",
+              docstring="An organization author's ROR ID, when the source gives one (null on people and most organizations)"),
+    TermField(param="ror", custom_es_field="ids.ror.lower", alternate_of="ids.ror"),
     TermField(param="scopus", alias="ids.scopus.keyword",
               filter_refusal="authors carry no Scopus IDs. Find an author by orcid:, by display_name.search:, "
                              "or with search=."),

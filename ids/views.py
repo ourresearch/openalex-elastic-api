@@ -426,6 +426,12 @@ def authors_id_get(id):
             ],
         )
         s = s.query(query)
+    elif id.startswith("ror:") or ("ror.org" in id):
+        # oxjob #2437: an organization author by its ROR ID (ids.ror); the profile with the most works
+        clean_ror = normalize_ror(id)
+        if not clean_ror:
+            return abort(404)
+        s = s.filter(Q("term", ids__ror=f"https://ror.org/{clean_ror}"))
     elif id.startswith("scopus:") or id.startswith("https://www.scopus.com"):
         scopus_id = id.replace("scopus:", "")
         clean_scopus = normalize_scopus_id(scopus_id)
