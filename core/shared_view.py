@@ -756,13 +756,72 @@ def add_highlighting(params, index_name, s):
     return s
 
 
+SEARCH_TIMEOUT_S = 5  # oxjob #521: 10s -> 5s
+WEBSITE_MAILTO = "ui@openalex.org"
+
+
+def from_website():
+    """openalex.org's own request: the proxy's website mark (UI token or openalex.org origin, oxjob #1533) or the
+    website's mailto, which its executeOql/executeOqo put on every OQL-page search (oxjob #2500)."""
+    from flask import request
+    return (request.headers.get("X-Credits-Website") == "1"
+            or (request.args.get("mailto") or "").strip().lower() == WEBSITE_MAILTO)
+
+
+def search_timeout_s(params):
+    """Elasticsearch's soft timeout for this request, in seconds.
+
+    oxjob #2500 (card C4d4933a67b): a list search an API caller sends by POST / gets
+    settings.POST_LIST_SEARCH_TIMEOUT_S, at most 10, so a systematic-review strategy of a few hundred proximity
+    phrases can finish (ZD 28095: cut at 5 s it counted 826, then 1,063). The setting is 5 (off) until the search
+    cluster has shown it has room. Every website search (openalex.org's OQL page also uses POST /), every GET,
+    every other path, every group_by and a query whose walks or sets already ran (g.oql_deadline set) keep #521's 5 s."""
+    if params.get("group_by") or params.get("group_bys"):
+        return SEARCH_TIMEOUT_S
+    try:
+        from flask import g, has_request_context, request
+        if (has_request_context() and request.method == "POST" and request.path == "/"
+                and getattr(g, "oql_deadline", None) is None and not from_website()):
+            # at most 10 s: the client waits 1 s more, and gunicorn kills a worker at 12 s (Procfile)
+            budget = min(max(SEARCH_TIMEOUT_S, getattr(settings, "POST_LIST_SEARCH_TIMEOUT_S", SEARCH_TIMEOUT_S)), 10)
+            left = proxy_time_left_s()
+            if left is not None:
+                # never search on after the proxy stopped waiting (oxjob #1682, 13 Dec): keep 1.5 s to answer
+                budget = min(budget, left - 1.5)
+            # whole seconds: Elasticsearch refuses fractional time values
+            return max(SEARCH_TIMEOUT_S, int(budget))
+    except Exception:  # pragma: no cover: a request we can't read keeps the default
+        pass
+    return SEARCH_TIMEOUT_S
+
+
+def proxy_time_left_s():
+    """Seconds before the api.openalex.org proxy stops waiting for this request, or None without its headers
+    (core/stale_requests.py: X-Request-Start from Heroku's router, X-OpenAlex-Wait-Ms from the proxy)."""
+    import time
+    from flask import request
+    from core.stale_requests import STARTED_HEADER, WAIT_HEADER
+    started = request.headers.get(STARTED_HEADER, type=int)
+    wait = request.headers.get(WAIT_HEADER, type=int)
+    if started is None or wait is None:
+        return None
+    waited = max(0, int(time.time() * 1000) - started)  # the router's clock ahead of ours: count no wait
+    return (wait - waited) / 1000
+
+
 def execute_search(s, params):
     paginate = get_pagination(params)
 
     # Add query timeout to prevent long-running queries (oxjob #521: 10s -> 5s).
     # Soft/best-effort ES timeout: returns partial results with timed_out=true rather
     # than hard-cancelling. Applies to both search and group_by aggregations below.
-    s = s.params(timeout='5s')
+    timeout_s = search_timeout_s(params)
+    if timeout_s > SEARCH_TIMEOUT_S:
+        # oxjob #2500: the client waits 1 s past the soft timeout (app.py's 7 s would cut a 10 s search off);
+        # gunicorn's 12 s worker kill stays the ceiling.
+        s = s.params(timeout=f"{timeout_s}s", request_timeout=timeout_s + 1)
+    else:
+        s = s.params(timeout='5s')
     s = pin_paged_list(s, params)
 
     # A repeat of the same ES request within a few minutes can come from Redis (oxjob #1682).

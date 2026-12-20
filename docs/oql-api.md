@@ -188,6 +188,10 @@ Rules of the road:
 - `sample`/`seed` belong **inside the OQO**: they change which rows you get, not how
   they're presented; `{"oql": "…", "sample": 5}` is rejected. A sample comes back in random order, so a
   `sort` beside it (or a `sort_by` in the OQO) is a **400** that says so, as on `/works?sample=`.
+- A search sent by `POST /` gets the same **5 seconds** in the search engine as one sent by GET. A list
+  or table of groups that needs longer answers with what it found by then, and its `meta` carries
+  `"timed_out": true`: the count and results are incomplete. No `timed_out` means complete. See
+  [When a search runs out of time](https://help.openalex.org/api/searching/#when-a-search-runs-out-of-time).
 
 ### Errors
 

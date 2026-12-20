@@ -116,6 +116,12 @@ RERANK_WINDOW = 100
 RERANK_TIMEOUT_S = float(os.environ.get("RERANK_TIMEOUT_S", "0.6"))
 RERANK_CACHE_SECONDS = 24 * 3600
 
+# oxjob #2500 (card C4d4933a67b, decided 14 Dec 2026): a list search an API caller sends by POST / (a query too long for
+# a URL, e.g. a systematic-review strategy) gets this many seconds of Elasticsearch time instead of #521's 5. Searches
+# from openalex.org's OQL page keep 5. Default 5 = off. Set 10 on BOTH Heroku apps only after the search cluster's
+# busiest hour stays under 70% CPU for three days after the step-down (#1642, #1682); set 5 again to turn it off.
+POST_LIST_SEARCH_TIMEOUT_S = float(os.environ.get("POST_LIST_SEARCH_TIMEOUT_S", "5"))
+
 # Repeated ES searches served from Redis (oxjob #1682, #2864; core/es_response_cache.py):
 # off | shadow | on | switchback (on and shadow in alternating hours: the on-vs-off test).
 # Set it on BOTH Heroku apps (openalex-elastic-api and openalex-search-api). It stays off without its own
