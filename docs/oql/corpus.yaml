@@ -2626,7 +2626,7 @@ rows:
   oql: |-
     works where title-abstract has (
         (biology or chemistry or physics or "ensino de ciências")
-        and ("blended learning" or "ensino híbrido" or "b-learning")
+        and ("b-learning" or "blended learning" or "ensino híbrido")
       )
   oqo: {get_rows: works, filter_rows: [{join: or, filters: [{column_id: title_and_abstract.search, value: biology,
     operator: has}, {column_id: title_and_abstract.search, value: chemistry, operator: has},
@@ -2634,7 +2634,7 @@ rows:
     value: '"ensino de ciências"', operator: has}]}, {join: or, filters: [{column_id: title_and_abstract.search.exact,
     value: '"blended learning"', operator: has}, {column_id: title_and_abstract.search.exact,
     value: '"ensino híbrido"', operator: has}, {column_id: title_and_abstract.search.exact,
-    value: b-learning, operator: has}]}]}
+    value: '"b-learning"', operator: has}]}]}
 
 - id: 152
   tags: [boolean-nesting, sr-transcription]
@@ -3063,7 +3063,7 @@ rows:
     filters: [{column_id: title_and_abstract.search, value: cigarette, operator: has}, {
     column_id: title_and_abstract.search, value: vapourizer, operator: has}]}, {join: and,
     filters: [{column_id: title_and_abstract.search, value: cigarette, operator: has}, {
-    column_id: title_and_abstract.search.exact, value: e-vaping, operator: has}]}, {
+    column_id: title_and_abstract.search.exact, value: '"e-vaping"', operator: has}]}, {
     join: and, filters: [{column_id: title_and_abstract.search, value: evaping, operator: has},
     {column_id: title_and_abstract.search, value: nicotine, operator: has}]}, {join: and,
     filters: [{column_id: title_and_abstract.search, value: nicotine, operator: has}, {
@@ -3087,7 +3087,7 @@ rows:
     filters: [{column_id: title_and_abstract.search, value: nicotine, operator: has}, {
     column_id: title_and_abstract.search, value: vapourizer, operator: has}]}, {join: and,
     filters: [{column_id: title_and_abstract.search, value: nicotine, operator: has}, {
-    column_id: title_and_abstract.search.exact, value: e-vaping, operator: has}]}]}]}
+    column_id: title_and_abstract.search.exact, value: '"e-vaping"', operator: has}]}]}]}
 - id: 162
   tags: [phrase-exact, sr-transcription]
   provenance:
@@ -3221,10 +3221,10 @@ rows:
         )
         and (evidence or literature)
         and (
-          "Self-Assessment" or "Annual School Review" or "Annual School Reviews"
-          or "School Assessment" or "School Development Plan"
-          or "School Development Plans" or "School Improvement Plan"
-          or "School Improvement Plans" or "educational accountability"
+          "Annual School Review" or "Annual School Reviews" or "School Assessment"
+          or "School Development Plan" or "School Development Plans"
+          or "School Improvement Plan" or "School Improvement Plans"
+          or "Self-Assessment" or "educational accountability"
           or "evaluation structures" or "school accountability" or "school audit"
           or "school effectiveness" or "school effectiveness" or "school evaluation"
           or "school excellence" or "school improvement" or "school inspection"
@@ -3318,7 +3318,7 @@ rows:
     {column_id: title_and_abstract.search.exact, value: influence*, operator: has}]},
     {join: or, filters: [{column_id: title_and_abstract.search, value: evidence, operator: has},
     {column_id: title_and_abstract.search, value: literature, operator: has}]}, {join: or,
-    filters: [{column_id: title_and_abstract.search.exact, value: Self-Assessment, operator: has},
+    filters: [{column_id: title_and_abstract.search.exact, value: '"Self-Assessment"', operator: has},
     {column_id: title_and_abstract.search.exact, value: '"Annual School Review"', operator: has},
     {column_id: title_and_abstract.search.exact, value: '"Annual School Reviews"', operator: has},
     {column_id: title_and_abstract.search.exact, value: '"School Assessment"', operator: has},
@@ -3543,10 +3543,10 @@ rows:
           or (teachers and not "academic teachers")
         )
         and (
-          "Self-Assessment" or "Annual School Review" or "Annual School Reviews"
-          or "School Assessment" or "School Development Plan"
-          or "School Development Plans" or "School Improvement Plan"
-          or "School Improvement Plans" or "educational accountability"
+          "Annual School Review" or "Annual School Reviews" or "School Assessment"
+          or "School Development Plan" or "School Development Plans"
+          or "School Improvement Plan" or "School Improvement Plans"
+          or "Self-Assessment" or "educational accountability"
           or "evaluation structures" or "school accountability" or "school audit"
           or "school effectiveness" or "school effectiveness" or "school evaluation"
           or "school excellence" or "school improvement" or "school inspection"
@@ -3652,7 +3652,7 @@ rows:
     filters: [{column_id: title_and_abstract.search, value: teachers, operator: has},
     {column_id: title_and_abstract.search.exact, value: '"academic teachers"', operator: has,
     is_negated: true}]}]}, {join: or, filters: [{column_id: title_and_abstract.search.exact,
-    value: Self-Assessment, operator: has}, {column_id: title_and_abstract.search.exact,
+    value: '"Self-Assessment"', operator: has}, {column_id: title_and_abstract.search.exact,
     value: '"Annual School Review"', operator: has}, {column_id: title_and_abstract.search.exact,
     value: '"Annual School Reviews"', operator: has}, {column_id: title_and_abstract.search.exact,
     value: '"School Assessment"', operator: has}, {column_id: title_and_abstract.search.exact,
@@ -3732,10 +3732,10 @@ rows:
           or (teachers and not "academic teachers")
         )
         and (
-          "Self-Assessment" or "Annual School Review" or "Annual School Reviews"
-          or "School Assessment" or "School Development Plan"
-          or "School Development Plans" or "School Improvement Plan"
-          or "School Improvement Plans" or "educational accountability"
+          "Annual School Review" or "Annual School Reviews" or "School Assessment"
+          or "School Development Plan" or "School Development Plans"
+          or "School Improvement Plan" or "School Improvement Plans"
+          or "Self-Assessment" or "educational accountability"
           or "evaluation structures" or "school accountability" or "school audit"
           or "school effectiveness" or "school effectiveness" or "school evaluation"
           or "school excellence" or "school improvement" or "school inspection"
@@ -3820,7 +3820,7 @@ rows:
     filters: [{column_id: title_and_abstract.search, value: teachers, operator: has},
     {column_id: title_and_abstract.search.exact, value: '"academic teachers"', operator: has,
     is_negated: true}]}]}, {join: or, filters: [{column_id: title_and_abstract.search.exact,
-    value: Self-Assessment, operator: has}, {column_id: title_and_abstract.search.exact,
+    value: '"Self-Assessment"', operator: has}, {column_id: title_and_abstract.search.exact,
     value: '"Annual School Review"', operator: has}, {column_id: title_and_abstract.search.exact,
     value: '"Annual School Reviews"', operator: has}, {column_id: title_and_abstract.search.exact,
     value: '"School Assessment"', operator: has}, {column_id: title_and_abstract.search.exact,

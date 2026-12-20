@@ -4061,16 +4061,18 @@ class _Parser:
         # `3xTg-AD` 2354; `"APP/PS1"` 6440 vs 8056). So keep the quotes whenever
         # dropping them would change tokenization; a truly atomic single token (cat)
         # still renders bare so the common case stays unquoted. (oxjob #363 case W3.3)
-        # The single-token subtoken exception is STEMMED-only: on `.search.exact`
-        # the column suffix already carries exactness (and wildcard patterns like
-        # "foo*bar" live there — `*`/`?` are metachars, not delimiters), so an exact
-        # single token stays bare. On the stemmed `.search` column a quoted
-        # hyphen/slash token diverges from bare, so keep its quotes.
+        # On `.search.exact` the same holds (oxjob #3479): the column suffix carries
+        # exactness, but bare `post-growth` there is still post AND growth anywhere
+        # (310,714 works on title_and_abstract, 15 Dec 2026) and `"post-growth"` the
+        # phrase (5,938). So a quoted exact token the engine splits keeps its quotes
+        # (exact_token_words); one word (`"cat"`, `"don't"`) and a wildcard pattern
+        # ("foo*bar": `*`/`?` are metachars there, not delimiters) stay bare.
         if stemless:
             # one value, as typed; quotes kept where they make a phrase (oxjob #400)
             value = canonical_stemless_search_value(f'"{text}"') if phrase else text
         elif phrase and (len(text.split()) > 1
-                         or (stemmed and len(re.findall(r"\w+", text)) > 1)):
+                         or (stemmed and len(re.findall(r"\w+", text)) > 1)
+                         or (not stemmed and exact_token_words(text))):
             value = f'"{text}"'
         else:
             value = text
@@ -6650,7 +6652,12 @@ def split_exact_words(value: str, column: Optional[str] = None):
     query a natural OQL surface, `title has ("cancer" and "treatment")`, with
     no new grammar (surface per Jason, 2026-07-20).
 
-    None (don't split) when: single token; any token carries structural /
+    A token the engine's analyzer splits (`post-growth`, `APP/PS1`) is the AND of
+    its words there too (310,714 works for `title_and_abstract.search.exact:post-growth`
+    = post AND growth, 15 Dec 2026), so it splits into those words, alone or in a run
+    (oxjob #3479; see exact_token_words). Only a quoted token is the phrase.
+
+    None (don't split) when: single word; any token carries structural /
     cross-token Lucene chars (see _EXACT_SPLIT_BANNED_RE); a token is an
     uppercase Lucene operator word (`Windows AND DLL` — AND is an operator,
     not a term). Those stay one bare leaf: the URL/OQO echo stays faithful, and the OQL
@@ -6665,14 +6672,16 @@ def split_exact_words(value: str, column: Optional[str] = None):
     if exact_run_finds_keywords(column):
         return None
     toks = (value or "").split()
-    if len(toks) < 2:
+    if not toks:
         return None
     for tk in toks:
         if _EXACT_SPLIT_BANNED_RE.search(tk):
             return None
         if tk in _LUCENE_OPERATOR_WORDS:
             return None
-    return toks
+    # a token the engine splits (`post-growth`) is the AND of its words (oxjob #3479)
+    words = [w for tk in toks for w in (exact_token_words(tk) or [tk])]
+    return words if len(words) > 1 else None
 
 
 def canonical_exact_search_value(value: str) -> str:
@@ -6680,7 +6689,9 @@ def canonical_exact_search_value(value: str) -> str:
     spelling (oxjob #568): a single token is BARE (`machin*`, `teacher` — the
     parser strips singleton quotes, mirroring the raw API's
     strip_singleton_wildcard_quotes), a quoted phrase KEEPS its quotes, and
-    proximity forms (`"a b"~3`, `"a"~3~"b"`) pass through untouched.
+    proximity forms (`"a b"~3`, `"a"~3~"b"`) pass through untouched. A quoted
+    single token the engine splits into words (`"post-growth"`, `"APP/PS1"`)
+    is a phrase too and keeps its quotes (oxjob #3479; see exact_token_words).
 
     A BARE multi-word value stays BARE (#633; this REVERSES the #568 behavior
     of quoting it into a phrase): on the engine, bare = no-stem AND-of-words
@@ -6704,8 +6715,37 @@ def canonical_exact_search_value(value: str) -> str:
         inner = v[1:-1]
         if '"' in inner:
             return v                            # nested quotes — don't touch
-        return inner if inner and not any(c.isspace() for c in inner) else v
+        # a token the engine splits into words (`"post-growth"`) is a phrase only
+        # while quoted: bare, it is the AND of its words (oxjob #3479)
+        if not inner or any(c.isspace() for c in inner) or exact_token_words(inner):
+            return v
+        return inner
     return v                                    # bare (single token OR AND-of-words)
+
+
+# One word of exact (no-stem) text as the engine's analyzer cuts it: letters and digits,
+# joined inside the word by an apostrophe or a dot (`don't`, `U.S.`, `E.coli`, `3.5`) or
+# by a comma between digits (`5,000`). Any other character in a token (a hyphen or dash,
+# a slash, a colon, `+`, `=`) splits it into several words. Measured on the live API,
+# display_name.search.exact, quoted vs bare (15 Dec 2026, oxjob #3479): the same count
+# for don't, U.S., E.coli, 3.5, 5,000, x_y, C++, covid19; different counts for
+# post-growth (1,174 vs 11,979), co-management, well-being, IL-6, APP/PS1, a:b, x+y,
+# p=0.05, n-3 and post–growth (en dash).
+_EXACT_WORD_RE = re.compile(r"\w+(?:(?:['’.]|(?<=\d),(?=\d))\w+)*")
+
+
+def exact_token_words(value) -> Optional[List[str]]:
+    """The words the engine splits ONE bare exact token into, or None when it stays one
+    word (oxjob #3479). Where it splits, quotes change the query: on `.search.exact`
+    `"post-growth"` is the phrase (5,938 works on title_and_abstract, 15 Dec 2026) and
+    bare `post-growth` is post AND growth (310,714). None for a run of several words, a
+    wildcard (the engine unquotes those, and a hyphenated wildcard has its own rules,
+    oxjob #2860) or a value with a quote in it."""
+    v = (value or "").strip() if isinstance(value, str) else ""
+    if not v or any(c.isspace() for c in v) or any(c in v for c in '*?"'):
+        return None
+    words = _EXACT_WORD_RE.findall(v)
+    return words if len(words) > 1 else None
 
 
 def is_stemless_search_column(column) -> bool:

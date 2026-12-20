@@ -57,7 +57,9 @@ def _rows(oqo):
 @pytest.mark.parametrize("value,expected", [
     ("learning machine", ["learning", "machine"]),          # control, no colon
     ("learning: machine", ["learning:", "machine"]),         # trailing colon
-    ("foo:bar machine", ["foo:bar", "machine"]),             # colon mid-token
+    # a mid-token colon splits the token into words on the engine (`a:b` = a AND b),
+    # so the words are the leaves (oxjob #3479)
+    ("foo:bar machine", ["foo", "bar", "machine"]),          # colon mid-token
     ("learning : machine", ["learning", ":", "machine"]),    # colon-only token
     ("Beyond Data Gaps: Tracking",
      ["Beyond", "Data", "Gaps:", "Tracking"]),               # real title shape

@@ -47,10 +47,12 @@ def _scoped(param, value):
 # --- the splitter ---------------------------------------------------------------
 
 @pytest.mark.parametrize("value,expected", [
-    ("machine^3 learning", ["machine^3", "learning"]),
+    # a mid-token `^` splits the token (`machine^3` = `machine 3`, 3,320 = 3,320 on
+    # display_name, 15 Dec 2026), so its words are the leaves (oxjob #3479)
+    ("machine^3 learning", ["machine", "3", "learning"]),
     ("+cancer -treatment", ["+cancer", "-treatment"]),
     ("cancer -treatment", ["cancer", "-treatment"]),
-    ("x^2 y", ["x^2", "y"]),
+    ("x^2 y", ["x", "2", "y"]),
     ("Small -Farm Technical", ["Small", "-Farm", "Technical"]),   # real pasted-title shape
 ])
 def test_operator_shaped_tokens_now_split(value, expected):
@@ -73,11 +75,16 @@ def test_structural_values_still_refuse(value):
 # --- both legs round-trip the split --------------------------------------------
 
 CASES = ["machine^3 learning", "+cancer -treatment", "Small -Farm Technical"]
+WORDS = {"machine^3 learning": ["machine", "3", "learning"]}   # oxjob #3479
+
+
+def _words(value):
+    return WORDS.get(value, value.split())
 
 
 @pytest.mark.parametrize("value", CASES)
 def test_exact_param_parses_to_per_token_leaves(value):
-    assert [r["value"] for r in _rows(_scoped("search.title_and_abstract.exact", value))] == value.split()
+    assert [r["value"] for r in _rows(_scoped("search.title_and_abstract.exact", value))] == _words(value)
 
 
 @pytest.mark.parametrize("value", CASES)
@@ -96,7 +103,7 @@ def test_url_leg_round_trips(value):
 def test_oql_leg_round_trips_and_is_the_quoted_and(value):
     oqo = _scoped("search.title_and_abstract.exact", value)
     oql = render_oqo_to_oql(oqo)
-    assert oql == "works where title-abstract has (" + " and ".join(f'"{t}"' for t in value.split()) + ")"
+    assert oql == "works where title-abstract has (" + " and ".join(f'"{t}"' for t in _words(value)) + ")"
     assert _rows(parse_oql_to_oqo(oql)) == _rows(oqo)
 
 
