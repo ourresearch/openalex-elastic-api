@@ -1906,7 +1906,7 @@ rows:
   tags: [filter]
   provenance:
     type: "spec design"
-    label: "OQL date kind (#407): the created-date axis (Premium/Institutional/Partner only) — same surface, gated at query time"
+    label: "OQL date kind (#407): the created-date axis (daily sync: Member+ and Partner) — same surface, gated at query time"
   oxurl_status: has-oxurl
   oxurl: 'https://openalex.org/works?filter=from_created_date:2024-01-01'
   status: ok
