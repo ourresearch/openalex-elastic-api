@@ -45,15 +45,16 @@ def registry_number_query(terms):
 # condition searches ("semaglutide obesity"), and `ARISTOTLE apixaban` found nothing. Now each word must match some
 # broad field (MeSH terms too), all of a hyphenated word's parts in the same field, so "SURMOUNT-1" stays narrow.
 # A trial whose one field holds every word, the phrase boosted, still ranks first (the old query, as a should), and a
-# word that is a trial's whole acronym lifts it by its citations, so RECOVERY or SPRINT comes first. Phrases, quotes,
+# query that is a trial's whole acronym lifts it by its citations, so RECOVERY or SPRINT comes first ("ARISTOTLE
+# apixaban" wins by matching every word). Phrases, quotes,
 # Booleans and wildcards keep the old query.
 WORD_FIELDS = [f"{field}^{weight}" for field, weight in BROAD_FIELDS + [("mesh.descriptor_name", 0.5)]]
 ACRONYM_BOOST = 60
 
 
-def _acronym_boosts(terms, words):
+def _acronym_boosts(terms):
     out = []
-    for word in dict.fromkeys([terms, *words]):
+    for word in [terms]:   # the whole query only: per word, ATTACK led "heart attack" (#3860, 22 Dec)
         exact = Q("term", **{"acronym.lower": {"value": word.lower(), "boost": ACRONYM_BOOST}})
         out.append(Q("function_score", query=exact, boost_mode="multiply", functions=[
             {"field_value_factor": {"field": "cited_by_count", "modifier": "log1p", "missing": 0}}]))
@@ -68,7 +69,7 @@ def broad_text_query(terms):
         return trial_text_query(terms, BROAD_FIELDS)
     must = [Q("multi_match", query=w, fields=WORD_FIELDS, type="best_fields", operator="and", tie_breaker=0.1)
             for w in words]
-    return Q("bool", must=must, should=[trial_text_query(terms, BROAD_FIELDS), *_acronym_boosts(terms, words)])
+    return Q("bool", must=must, should=[trial_text_query(terms, BROAD_FIELDS), *_acronym_boosts(terms)])
 
 
 def trial_search_query(terms):
