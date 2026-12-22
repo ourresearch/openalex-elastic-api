@@ -93,8 +93,20 @@ class ClinicalTrialsSchema(_TrialBase):
         for inv in data.get("investigators") or []:
             if inv.get("raw_author_name"):
                 inv["raw_author_name"] = strip_phones(inv["raw_author_name"], min_digits=7) or None
+            author = inv.get("author")
+            if isinstance(author, dict) and author.get("display_name"):   # an unmatched investigator: the raw name
+                author["display_name"] = strip_phones(author["display_name"], min_digits=7) or None
             if inv.get("raw_affiliation_strings"):
                 inv["raw_affiliation_strings"] = [a for a in map(strip_phones, inv["raw_affiliation_strings"]) if a]
+            if inv.get("affiliations"):
+                kept = []
+                for aff in inv["affiliations"]:
+                    if isinstance(aff, dict) and aff.get("raw_affiliation_string"):
+                        aff["raw_affiliation_string"] = strip_phones(aff["raw_affiliation_string"]) or None
+                        if aff["raw_affiliation_string"] is None and not aff.get("institution_ids"):
+                            continue   # only a phone number, matched to nothing
+                    kept.append(aff)
+                inv["affiliations"] = kept
         return data
 
     @staticmethod

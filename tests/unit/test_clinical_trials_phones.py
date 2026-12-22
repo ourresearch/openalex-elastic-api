@@ -49,9 +49,17 @@ def test_phones_in_names_are_taken_out(raw, served):
 
 def test_served_record_has_no_investigator_phone():
     from clinical_trials.schemas import ClinicalTrialsSchema
-    trial = {"investigators": [{"raw_author_name": "Jianda Hu, 86-13959169016",
-                                "raw_affiliation_strings": ["Fujian Medical University", "13959169016"]}]}
+    trial = {"investigators": [{
+        "raw_author_name": "Jane(JiEun) Lee, 8227090092",
+        "author": {"id": None, "display_name": "Jane(JiEun) Lee, 8227090092"},
+        "raw_affiliation_strings": ["Fujian Medical University", "13959169016"],
+        "affiliations": [{"raw_affiliation_string": "Tel Aviv, Israel. Phone: 972-3-6974790", "institution_ids": ["x"]},
+                         {"raw_affiliation_string": "Telephone: 886-2-23123456 Ext. 65025", "institution_ids": []}],
+    }]}
     out = ClinicalTrialsSchema(only=("investigators",)).dump(trial)
     inv = out["investigators"][0]
-    assert inv["raw_author_name"] == "Jianda Hu"
+    assert inv["raw_author_name"] == "Jane(JiEun) Lee"
+    assert inv["author"]["display_name"] == "Jane(JiEun) Lee"
     assert inv["raw_affiliation_strings"] == ["Fujian Medical University"]
+    assert [a["raw_affiliation_string"] for a in inv["affiliations"]] == ["Tel Aviv, Israel."]
+    assert "8227090092" not in str(out) and "6974790" not in str(out) and "23123456" not in str(out)
