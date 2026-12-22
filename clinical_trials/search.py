@@ -40,7 +40,38 @@ def registry_number_query(terms):
         "term", **{"registration_number.lower": {"value": number.lower(), "boost": 100}})
 
 
+# The broad search's words may match in different fields (oxjob #3255, 22 Dec 2026, from #3860's check before launch):
+# asking for every word inside ONE field found 43% of the trials ClinicalTrials.gov finds for 12 ordinary drug +
+# condition searches ("semaglutide obesity"), and `ARISTOTLE apixaban` found nothing. Now each word must match some
+# broad field (MeSH terms too), all of a hyphenated word's parts in the same field, so "SURMOUNT-1" stays narrow.
+# A trial whose one field holds every word, the phrase boosted, still ranks first (the old query, as a should), and a
+# word that is a trial's whole acronym lifts it by its citations, so RECOVERY or SPRINT comes first. Phrases, quotes,
+# Booleans and wildcards keep the old query.
+WORD_FIELDS = [f"{field}^{weight}" for field, weight in BROAD_FIELDS + [("mesh.descriptor_name", 0.5)]]
+ACRONYM_BOOST = 60
+
+
+def _acronym_boosts(terms, words):
+    out = []
+    for word in dict.fromkeys([terms, *words]):
+        exact = Q("term", **{"acronym.lower": {"value": word.lower(), "boost": ACRONYM_BOOST}})
+        out.append(Q("function_score", query=exact, boost_mode="multiply", functions=[
+            {"field_value_factor": {"field": "cited_by_count", "modifier": "log1p", "missing": 0}}]))
+    return out
+
+
+def broad_text_query(terms):
+    """search= and text.search on trials: every word somewhere in the broad fields (see WORD_FIELDS above)."""
+    plain = SearchOpenAlex(search_terms=terms)
+    words = terms.split()
+    if plain.is_boolean_search() or plain.has_phrase() or plain.has_wildcard() or not words:
+        return trial_text_query(terms, BROAD_FIELDS)
+    must = [Q("multi_match", query=w, fields=WORD_FIELDS, type="best_fields", operator="and", tie_breaker=0.1)
+            for w in words]
+    return Q("bool", must=must, should=[trial_text_query(terms, BROAD_FIELDS), *_acronym_boosts(terms, words)])
+
+
 def trial_search_query(terms):
-    q = trial_text_query(terms, BROAD_FIELDS)
+    q = broad_text_query(terms)
     by_number = registry_number_query(terms)
     return q | by_number if by_number is not None else q
