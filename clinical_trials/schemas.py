@@ -11,6 +11,7 @@ from marshmallow import Schema, fields, post_dump, pre_dump
 
 import settings
 from clinical_trials.contract import FIELDS
+from clinical_trials.phones import strip_phones
 from core.schemas import GroupBySchema, GroupBysSchema, MetaSchema, hide_relevance, relevance_score
 
 _SCALARS = {"string": fields.Str, "integer": fields.Int, "number": fields.Float, "boolean": fields.Bool}
@@ -83,6 +84,18 @@ class ClinicalTrialsSchema(_TrialBase):
     @post_dump
     def remove_relevance_score(self, data, many, **kwargs):
         return hide_relevance(data, self.context)
+
+    @post_dump
+    def strip_investigator_phones(self, data, many, **kwargs):
+        """Investigators' phone numbers are never served (help page: "never publishes their email addresses or phone
+        numbers"), though some registries type one into the name or affiliation: NCT03027739's "Jianda Hu,
+        86-13959169016". Taken out here, on every record and list, until the pipeline strips them (#3860, 22 Dec)."""
+        for inv in data.get("investigators") or []:
+            if inv.get("raw_author_name"):
+                inv["raw_author_name"] = strip_phones(inv["raw_author_name"], min_digits=7) or None
+            if inv.get("raw_affiliation_strings"):
+                inv["raw_affiliation_strings"] = [a for a in map(strip_phones, inv["raw_affiliation_strings"]) if a]
+        return data
 
     @staticmethod
     def get_relevance_score(obj):
