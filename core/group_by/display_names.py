@@ -97,6 +97,25 @@ def get_display_names_clinical_trials(ids, connection='default'):
     return {hit.id: getattr(hit, "display_name", None) for hit in s.execute()}
 
 
+def get_display_names_trial_mesh(ids, connection='default'):
+    """MeSH descriptor names for a trials group_by on mesh.descriptor_ui or conditions_mesh.descriptor_ui: the index
+    stores each descriptor's ui beside its name, so one trial holding the ui names it (#3860: the groups showed
+    D001943 as their own name). One terms agg, one hit per ui."""
+    ids = [i for i in ids or () if i and i != "unknown"]
+    if not ids:
+        return {}
+    s = Search(index=CLINICAL_TRIALS_INDEX, using="walden").filter("terms", **{"mesh.descriptor_ui": ids}).extra(size=0)
+    s.aggs.bucket("ui", "terms", field="mesh.descriptor_ui", include=ids, size=len(ids)).metric(
+        "hit", "top_hits", size=1, _source=["mesh.descriptor_ui", "mesh.descriptor_name"])
+    names = {}
+    for bucket in s.execute().aggregations.ui.to_dict()["buckets"]:
+        for hit in bucket["hit"]["hits"]["hits"]:
+            for m in hit["_source"].get("mesh") or []:
+                if m.get("descriptor_ui") == bucket["key"] and m.get("descriptor_name"):
+                    names[bucket["key"]] = m["descriptor_name"]
+    return names
+
+
 def get_display_names_repositories(ids, connection='default'):
     """Names of the ids whose source is a repository; every other id (a journal,
     an ebook platform, an aggregator, a source no longer in the index) is left
@@ -266,6 +285,7 @@ def get_key_display_name(b, group_by):
 def get_display_name_mapping(keys, group_by, connection='default'):
     display_name_functions = {
         "clinical_trials.id": get_display_names_clinical_trials,   # works' trial links (oxjob #3262)
+        "mesh.descriptor_ui": get_display_names_trial_mesh,   # trials' MeSH terms (also conditions_mesh.)
         "host_organization": get_display_names_host_organization,
         "host_organization_lineage": get_display_names_host_organization,
         "domain.id": get_display_names_keywords_licenses_topics,
@@ -306,5 +326,6 @@ def requires_display_name_conversion(group_by):
         "ids",
         "license",
         "license_id",
+        "mesh.descriptor_ui",   # trials: D001943 -> Breast Neoplasms
     )
     return group_by.endswith(endings)

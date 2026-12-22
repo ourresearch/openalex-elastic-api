@@ -63,3 +63,26 @@ def test_served_record_has_no_investigator_phone():
     assert inv["raw_affiliation_strings"] == ["Fujian Medical University"]
     assert [a["raw_affiliation_string"] for a in inv["affiliations"]] == ["Tel Aviv, Israel."]
     assert "8227090092" not in str(out) and "6974790" not in str(out) and "23123456" not in str(out)
+
+
+def test_trial_mesh_groups_are_named():
+    """#3860: group_by=mesh.descriptor_ui showed D001943 as its own name; it is looked up like an id."""
+    from core.group_by.display_names import get_display_name_mapping, requires_display_name_conversion
+    assert requires_display_name_conversion("mesh.descriptor_ui")
+    assert requires_display_name_conversion("conditions_mesh.descriptor_ui")
+    import core.group_by.display_names as dn
+    seen = {}
+    real, dn.get_display_names_trial_mesh = dn.get_display_names_trial_mesh, lambda ids, c="default": seen.setdefault("ids", ids) and {}
+    try:
+        get_display_name_mapping(["D001943"], "conditions_mesh.descriptor_ui")
+    finally:
+        dn.get_display_names_trial_mesh = real
+    assert seen["ids"] == ["D001943"]
+
+
+def test_trial_aliases_group_on_their_canonical_field():
+    """#3860: group_by=author.id answered no groups and cites lowercased ids: they grouped the lowercased copy."""
+    from clinical_trials.fields import fields_dict
+    assert fields_dict["author.id"].alias == "investigators.author.id"
+    assert fields_dict["cites"].alias == "referenced_works"
+    assert fields_dict["author.id"].es_field() == "investigators__author__id__lower"   # filters unchanged

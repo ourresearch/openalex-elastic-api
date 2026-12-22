@@ -234,13 +234,13 @@ _SEARCHES += _contract_searches()
 _ALIASES = [
     TrialIdField(param="ids.openalex", custom_es_field="id", entity_type="clinical-trials", alternate_of="id",
                  sortable=False, docstring="The trial's OpenAlex ID (as ids.openalex on other entities)"),
-    OpenAlexIDField(param="author.id", custom_es_field="investigators.author.id__lower", entity_type="authors",
+    OpenAlexIDField(param="author.id", alias="investigators.author.id", entity_type="authors",   # alias: group_by reads the id, not its lowercased copy (#3860)
                     alternate_of="investigators.author.id", sortable=False,
                     docstring="The OpenAlex ID of an investigator's author profile"),
     AwardOrcidField(param="author.orcid", custom_es_field="investigators.author.orcid__lower",
                     alternate_of="investigators.author.orcid", sortable=False,
                     docstring="An investigator's ORCID"),
-    OpenAlexIDField(param="cites", custom_es_field="referenced_works__lower", entity_type="works",
+    OpenAlexIDField(param="cites", alias="referenced_works", entity_type="works",
                     alternate_of="referenced_works", sortable=False,
                     docstring="A work the trial's registry records cite"),
     BooleanField(param="has_doi", custom_es_field="doi", exists=True, sortable=False,
