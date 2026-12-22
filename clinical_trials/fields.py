@@ -80,11 +80,39 @@ def _docstring(row):
     return row.get("note") or f"The trial's {words}"
 
 
+# Filters on fields no trial holds yet refuse, with why and what to use (oxjob #3255, 21 Dec 2026, before Launch A).
+# A filter that can only answer 0 looks like a true 0 (ids.eudract:2009-016178-33 gave 0, while secondary_ids finds
+# EMPA-REG), and closing one after launch would break callers' queries, so they are closed before it. Counted on the
+# hidden index (clinical-trials-v3), 21 Dec 2026 19:58 CT: each field below is on 0 of 653,785 trials, and each
+# registry outside SERVED_REGISTRIES has 0 records. When a registry starts serving (walden
+# notebooks/clinical_trials/ingest/sources.csv, served=true) add its key here; when a classifier or content.openalex.org
+# fills a field, drop it below. Reopening a filter is additive (a MINOR properties version).
+SERVED_REGISTRIES = {"nct", "isrctn", "drks", "eclaire", "humres", "renis", "healthcanada", "tfda"}
+_UNCLASSIFIED = ("no trial has {what} yet: OpenAlex hasn't run its {kind} classifier on trials. Filter by conditions "
+                 "or use conditions.search or text.search instead")
+EMPTY_FIELD_REFUSALS = {
+    **{p: _UNCLASSIFIED.format(what="topics", kind="topic") for p in (
+        "primary_topic.id", "primary_topic.subfield.id", "primary_topic.field.id", "primary_topic.domain.id",
+        "topics.id", "topics.subfield.id", "topics.field.id", "topics.domain.id")},
+    "keywords.id": _UNCLASSIFIED.format(what="keywords", kind="keyword"),
+    "sustainable_development_goals.id": _UNCLASSIFIED.format(what="Sustainable Development Goals", kind="SDG"),
+    "has_content.markdown": ("no trial has a registry document on content.openalex.org yet. Search a trial's registry "
+                             "text with text.search instead"),
+}
+
+
+def _registry_refusal(key):
+    return (f"OpenAlex holds no records from the {key} registry. A trial's number there, when one of its registry "
+            f"records lists it, is in secondary_ids: filter=secondary_ids:<number>")
+
+
 def _field_for(row):
     """The Field for one filterable contract row, or None."""
     path, kind = row["path"], row["type"]
     param = param_of(path)
     common = dict(docstring=_docstring(row), sortable=bool(row["sort"]))
+    if param in EMPTY_FIELD_REFUSALS:
+        common["filter_refusal"] = EMPTY_FIELD_REFUSALS[param]
     numeric = kind in ("integer", "number", "list<integer>")   # phases: numbers 0-4, masking: 0-4 (SCHEMA § 3.2)
     if numeric and row["group_by"] and not _entity_of(param) and param not in VOCAB_SEGMENTS:
         field = RangeField(param=param, **common)
@@ -134,7 +162,8 @@ def _contract_fields():
         out.append(f)
     for key in REGISTRY_KEYS:
         out.append(TrialTermField(param=f"ids.{key}", sortable=False,
-                                  docstring=f"The trial's number in the {key} registry, as the registry prints it"))
+                                  docstring=f"The trial's number in the {key} registry, as the registry prints it",
+                                  filter_refusal=None if key in SERVED_REGISTRIES else _registry_refusal(key)))
     return out
 
 

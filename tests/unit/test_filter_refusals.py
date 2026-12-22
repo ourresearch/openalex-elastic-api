@@ -52,6 +52,14 @@ def test_the_refused_filters_are_the_ones_with_no_stored_value():
         ("sources", "is_in_jstage"), ("sources", "is_in_jstage_since_year"),
         ("concepts", "summary_stats.2yr_mean_citedness"), ("concepts", "summary_stats.h_index"),
         ("concepts", "summary_stats.i10_index"),
+        # on no trial, or registries with no records: each answered 0 for every value (oxjob #3255, before Launch A)
+        *{("clinical-trials", p) for p in (
+            "primary_topic.id", "primary_topic.subfield.id", "primary_topic.field.id", "primary_topic.domain.id",
+            "topics.id", "topics.subfield.id", "topics.field.id", "topics.domain.id", "keywords.id",
+            "sustainable_development_goals.id", "has_content.markdown")},
+        *{("clinical-trials", f"ids.{k}") for k in (
+            "eudract", "ctis", "chictr", "anzctr", "ctri", "jrct", "umin", "irct", "ntr", "omon", "pactr", "rebec",
+            "cris", "tctr", "slctr", "repec", "lbctr", "itmctr", "rpcec", "japic", "jma", "chinadrugtrials", "utn")},
     }
 
 

@@ -602,8 +602,15 @@ CAP_COLUMN = "column"
 # 26.4.0 / 26.6.0 / 26.7.0 (oxjob #2437, shape approved by Jason 19 Dec 2026): authors gain ids.ror and the ids.ror / ror
 # filters (an organization author's ROR ID). Properties added = MINOR, each branch one step, as 5a0d1aee did. 26.4.0 named
 # only the never-served trials catalog of d32f0d59; production served 26.3.0 until this change.
-PROPERTIES_VERSION = ("26.7.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
-                      "26.6.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.4.0")
+# 27.0.0 / 27.1.0 (oxjob #3255, 21 Dec 2026, before Launch A; as 26.0.0, Casey 2026-12-12: "If it makes sense we can
+# update it", and Jason's standing authority of 2026-10-25): the clinical-trials filters on fields no trial holds
+# (primary_topic.*, topics.*, keywords.id, sustainable_development_goals.id, has_content.markdown) and on the 23
+# registries OpenAlex holds no records from (ids.eudract, ids.ctis, ...) refuse with why and what to use
+# (clinical_trials.fields.EMPTY_FIELD_REFUSALS, SERVED_REGISTRIES): each answered only 0. Properties removed = MAJOR,
+# on the trials branches only; the catalog production serves until launch (26.4.0) has no trials and is unchanged, and
+# no public query breaks, since the entity was never public.
+PROPERTIES_VERSION = ("27.1.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
+                      "27.0.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.4.0")
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

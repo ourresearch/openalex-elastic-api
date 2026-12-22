@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 31,
-    "fingerprint": "7d88985e81362484b843a5f193306af665f1a48e1d22958d86db29de6564fe83",
-    "property_count": 1257,
-    "version": "26.6.0"
+    "fingerprint": "15b1cfc7370d9d431dd188b4e959f91cdb0f6ed23afc19dd197e65636c036878",
+    "property_count": 1223,
+    "version": "27.0.0"
   },
   "properties": {
     "author-types": {
@@ -4735,26 +4735,6 @@
         ],
         "type": "string"
       },
-      "has_content.markdown": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "has content markdown",
-        "entity_type": null,
-        "name": "has_content.markdown",
-        "operators": [
-          "eq",
-          "null"
-        ],
-        "supported_by": [],
-        "type": "boolean"
-      },
       "has_doi": {
         "actions": [
           "filter",
@@ -4842,142 +4822,6 @@
         "supported_by": [],
         "type": null
       },
-      "ids.anzctr": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "ANZCTR number",
-        "entity_type": null,
-        "name": "ids.anzctr",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.chictr": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "ChiCTR number",
-        "entity_type": null,
-        "name": "ids.chictr",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [
-          "gui"
-        ],
-        "type": "string"
-      },
-      "ids.chinadrugtrials": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "China Drug Trials number",
-        "entity_type": null,
-        "name": "ids.chinadrugtrials",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.cris": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "CRIS number",
-        "entity_type": null,
-        "name": "ids.cris",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.ctis": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "CTIS number",
-        "entity_type": null,
-        "name": "ids.ctis",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [
-          "gui"
-        ],
-        "type": "string"
-      },
-      "ids.ctri": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "CTRI number",
-        "entity_type": null,
-        "name": "ids.ctri",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
       "ids.drks": {
         "actions": [
           "filter",
@@ -5015,30 +4859,6 @@
         "display_name": "ECLAIRE number",
         "entity_type": null,
         "name": "ids.eclaire",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [
-          "gui"
-        ],
-        "type": "string"
-      },
-      "ids.eudract": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "EudraCT number",
-        "entity_type": null,
-        "name": "ids.eudract",
         "operators": [
           "eq",
           "not",
@@ -5098,28 +4918,6 @@
         ],
         "type": "string"
       },
-      "ids.irct": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "IRCT number",
-        "entity_type": null,
-        "name": "ids.irct",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
       "ids.isrctn": {
         "actions": [
           "filter",
@@ -5146,116 +4944,6 @@
         ],
         "type": "string"
       },
-      "ids.itmctr": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "ITMCTR number",
-        "entity_type": null,
-        "name": "ids.itmctr",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.japic": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "JapicCTI number",
-        "entity_type": null,
-        "name": "ids.japic",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.jma": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "JMACCT number",
-        "entity_type": null,
-        "name": "ids.jma",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.jrct": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "jRCT number",
-        "entity_type": null,
-        "name": "ids.jrct",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.lbctr": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "LBCTR number",
-        "entity_type": null,
-        "name": "ids.lbctr",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
       "ids.nct": {
         "actions": [
           "filter",
@@ -5278,94 +4966,6 @@
         "supported_by": [
           "gui"
         ],
-        "type": "string"
-      },
-      "ids.ntr": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "NTR number",
-        "entity_type": null,
-        "name": "ids.ntr",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.omon": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "OMON number",
-        "entity_type": null,
-        "name": "ids.omon",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.pactr": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "PACTR number",
-        "entity_type": null,
-        "name": "ids.pactr",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.rebec": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "ReBEC number",
-        "entity_type": null,
-        "name": "ids.rebec",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
         "type": "string"
       },
       "ids.renis": {
@@ -5392,94 +4992,6 @@
         ],
         "type": "string"
       },
-      "ids.repec": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "REPEC number",
-        "entity_type": null,
-        "name": "ids.repec",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.rpcec": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "RPCEC number",
-        "entity_type": null,
-        "name": "ids.rpcec",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.slctr": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "SLCTR number",
-        "entity_type": null,
-        "name": "ids.slctr",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.tctr": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "TCTR number",
-        "entity_type": null,
-        "name": "ids.tctr",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
       "ids.tfda": {
         "actions": [
           "filter",
@@ -5502,50 +5014,6 @@
         "supported_by": [
           "gui"
         ],
-        "type": "string"
-      },
-      "ids.umin": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "UMIN number",
-        "entity_type": null,
-        "name": "ids.umin",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "ids.utn": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": "ids",
-        "display_name": "UTN number",
-        "entity_type": null,
-        "name": "ids.utn",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
         "type": "string"
       },
       "institutions": {
@@ -6090,28 +5558,6 @@
         ],
         "type": "boolean"
       },
-      "keywords.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "keyword",
-        "entity_type": null,
-        "name": "keywords.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
       "last_known_status": {
         "actions": [
           "column"
@@ -6559,94 +6005,6 @@
         "operators": [],
         "supported_by": [],
         "type": null
-      },
-      "primary_topic.domain.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "domain",
-        "entity_type": null,
-        "name": "primary_topic.domain.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "primary_topic.field.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "field",
-        "entity_type": null,
-        "name": "primary_topic.field.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "primary_topic.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "topic",
-        "entity_type": "topics",
-        "name": "primary_topic.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "openalex_id"
-      },
-      "primary_topic.subfield.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "subfield",
-        "entity_type": null,
-        "name": "primary_topic.subfield.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
       },
       "referenced_works": {
         "actions": [
@@ -7792,28 +7150,6 @@
         ],
         "type": "string"
       },
-      "sustainable_development_goals.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "SDG",
-        "entity_type": null,
-        "name": "sustainable_development_goals.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
       "text.search": {
         "actions": [
           "search"
@@ -7999,94 +7335,6 @@
         ],
         "supported_by": [],
         "type": "datetime"
-      },
-      "topics.domain.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "any topic domain",
-        "entity_type": null,
-        "name": "topics.domain.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "topics.field.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "any topic field",
-        "entity_type": null,
-        "name": "topics.field.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
-      },
-      "topics.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "topics",
-        "entity_type": "topics",
-        "name": "topics.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "openalex_id"
-      },
-      "topics.subfield.id": {
-        "actions": [
-          "filter",
-          "group_by"
-        ],
-        "aliases": [],
-        "alternate_keys": [],
-        "bool_false": null,
-        "bool_true": null,
-        "category": null,
-        "display_name": "any topic subfield",
-        "entity_type": null,
-        "name": "topics.subfield.id",
-        "operators": [
-          "eq",
-          "not",
-          "null",
-          "or"
-        ],
-        "supported_by": [],
-        "type": "string"
       },
       "updated_date": {
         "actions": [

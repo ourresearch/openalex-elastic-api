@@ -12,6 +12,7 @@ import pytest
 from clinical_trials.contract import FIELDS, REGISTRY_KEYS, TRIAL_ID, param_of, registry_lookup
 from clinical_trials.fields import fields_dict
 from core import release_gate
+from tests.functional.test_same_entry_filters import url_query
 
 NOT_RECOGNIZED = {"message": "OpenAlex ID format not recognized"}
 
@@ -194,9 +195,33 @@ def test_contract_sorts_are_sortable():
 def test_contract_group_bys_are_groupable():
     from core.validate import group_by_rejection
 
-    groupable = {param_of(r["path"]) for r in FIELDS if r.get("group_by")}
+    from clinical_trials.fields import EMPTY_FIELD_REFUSALS
+
+    # a field no trial holds yet refuses every use until it is filled (oxjob #3255), group_by included
+    groupable = {param_of(r["path"]) for r in FIELDS if r.get("group_by")} - set(EMPTY_FIELD_REFUSALS)
     refused = {p: (group_by_rejection(fields_dict[p]) if p in fields_dict else "no field") for p in groupable}
     assert {p: why for p, why in refused.items() if why} == {}
+
+
+def test_filters_no_trial_can_fill_refuse_with_why():
+    """oxjob #3255: a filter on a field no trial holds, or on a registry OpenAlex holds no records from, answers a JSON
+    400 that says why and what to use, never a silent 0; the served registries and filled fields still filter."""
+    from core.exceptions import APIQueryParamsError
+    from core.validate import group_by_rejection
+    from clinical_trials.contract import REGISTRY_KEYS
+    from clinical_trials.fields import EMPTY_FIELD_REFUSALS, SERVED_REGISTRIES
+
+    assert SERVED_REGISTRIES <= set(REGISTRY_KEYS)
+    closed = set(EMPTY_FIELD_REFUSALS) | {f"ids.{k}" for k in REGISTRY_KEYS if k not in SERVED_REGISTRIES}
+    assert {p for p, f in fields_dict.items() if f.filter_refusal} == closed
+    assert len(closed) == 34    # 23 registries with no records and 11 fields no trial holds (21 Dec 2026)
+    for p in ("ids.eudract", "topics.id", "has_content.markdown"):
+        with pytest.raises(APIQueryParamsError, match="can't be used as a filter"):
+            url_query(fields_dict, f"{p}:x")
+        assert group_by_rejection(fields_dict[p])
+        assert fields_dict[p].unlisted
+    assert "secondary_ids" in fields_dict["ids.eudract"].filter_refusal
+    assert url_query(fields_dict, "ids.nct:NCT01131676") and not fields_dict["ids.nct"].filter_refusal
 
 
 def test_every_contract_search_has_a_field():
