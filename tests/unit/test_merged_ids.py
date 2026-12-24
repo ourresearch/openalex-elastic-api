@@ -338,3 +338,30 @@ def test_list_response_without_merged_ids_has_no_key(es, app_client):
     assert r.status_code == 200 and "merged_ids" not in r.json["meta"]
     assert r2.json["meta"]["merged_ids"][0]["id"] == URL + "A5107411446"
     assert "merged_ids" not in r3.json["meta"]  # nothing carries over from the previous request
+
+
+def _oql_body(oql):
+    from query_translation.oql_parser import parse_oql_to_oqo
+    from query_translation.oqo_to_es import oqo_to_q
+    return json.dumps(oqo_to_q(parse_oql_to_oqo(oql), works_fields_dict).to_dict())
+
+
+def test_long_oql_list_costs_one_lookup_not_one_per_id(es):
+    # 400 cited works made 400 lookups in a row, about 6 s a page, and exports of such lists failed (#3966)
+    ids = [f"W{2000000000 + i}" for i in range(399)] + ["W4251036366"]
+    body = _oql_body(f"get works where it cites ({' or '.join(ids)})")
+    assert "https://openalex.org/W1623399274" in body and "https://openalex.org/W4251036366" in body  # winner and loser
+    assert all(f"https://openalex.org/{i}" in body for i in ids)
+    assert [len(values) for _, values in es.calls] == [400]
+
+
+def test_oql_ids_past_one_chunk_are_still_looked_up_together(es, monkeypatch):
+    monkeypatch.setattr(merged_ids, "PREFETCH_CHUNK", 100)
+    ids = [f"W{2000000000 + i}" for i in range(250)]
+    _oql_body(f"get works where it cites ({' or '.join(ids)})")
+    assert [len(values) for _, values in es.calls] == [100, 100, 50]
+
+
+def test_url_prefetch_keeps_its_cap(es):
+    merged_ids.prefetch(["|".join(f"W{2000000000 + i}" for i in range(150))])
+    assert [len(values) for _, values in es.calls] == [merged_ids.MAX_LOOKUP_IDS]

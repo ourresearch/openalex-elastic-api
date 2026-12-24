@@ -34,6 +34,7 @@ URL_PREFIX = "https://openalex.org/"
 
 # Longer ID lists are not looked up: saved collections can carry 260K source IDs, built from live IDs.
 MAX_LOOKUP_IDS = settings.MAX_IDS_IN_FILTER
+PREFETCH_CHUNK = 1000        # IDs in one lookup
 
 _TTL_SECONDS = 3600          # the indexes change once a day
 _CACHE_SIZE = 50_000         # shortcut: per-process LRU (workers recycle every ~500 requests); a miss costs one ES lookup
@@ -132,9 +133,12 @@ def resolved_in_request():
             for loser, winner in g.get(_REQUEST_KEY, {}).items()]
 
 
-def prefetch(raw_values):
+def prefetch(raw_values, limit=MAX_LOOKUP_IDS):
     """Warm the cache with every work / author / source / institution / funder / award ID in raw filter values, in one lookup per
-    index, so a filter that resolves its IDs one by one (AND lists, negated ORs) doesn't make N calls."""
-    ids = {m.group(0).upper() for v in raw_values for m in _ID_TOKEN.finditer(v)}
+    index, so a filter that resolves its IDs one by one (AND lists, negated ORs) doesn't make N calls.
+
+    `limit=None` (OQL, whose lists may name more IDs than a URL filter) looks up every one, PREFETCH_CHUNK at a time."""
+    ids = sorted({m.group(0).upper() for v in raw_values for m in _ID_TOKEN.finditer(v)})[:limit]
     if len(ids) > 1:
-        merged_winners(sorted(ids)[:MAX_LOOKUP_IDS])
+        for i in range(0, len(ids), PREFETCH_CHUNK):
+            merged_winners(ids[i:i + PREFETCH_CHUNK])

@@ -18,8 +18,9 @@ from typing import Optional
 
 from elasticsearch_dsl import Q
 
+from core import merged_ids
 from core.exceptions import APIError, APIQueryParamsError
-from core.fields import CollectionField
+from core.fields import CollectionField, OpenAlexIDField, OpenAlexURLTermField
 from core.collection_resolver import check_collection_reference_count
 from core.filter import MAX_RESOLVED_IDS_PER_REQUEST, collection_members_query, resolve_collection_for_field
 from core.same_entry import entry_key, same_entry
@@ -45,6 +46,7 @@ def oqo_to_q(oqo: OQO, fields_dict) -> Optional[Q]:
     if not oqo.filter_rows:
         return None
     _check_collection_leaves(oqo.filter_rows)
+    _prefetch_merged_ids(oqo.filter_rows, fields_dict)
 
     return _and_query(oqo.filter_rows, fields_dict)
 
@@ -145,6 +147,7 @@ def oqo_to_search_and_filter_q(oqo: OQO, fields_dict, scoring: bool = True):
     `sample` is set), every row goes to `filter_q`, reproducing legacy exactly.
     """
     _check_collection_leaves(oqo.filter_rows)
+    _prefetch_merged_ids(oqo.filter_rows, fields_dict)
     if scoring:
         search_rows = [f for f in oqo.filter_rows if _is_scoring_search_leaf(f)]
         filter_rows = [f for f in oqo.filter_rows if not _is_scoring_search_leaf(f)]
@@ -152,6 +155,21 @@ def oqo_to_search_and_filter_q(oqo: OQO, fields_dict, scoring: bool = True):
         search_rows, filter_rows = [], list(oqo.filter_rows)
 
     return _and_query(search_rows, fields_dict), _and_query(filter_rows, fields_dict)
+
+
+def _prefetch_merged_ids(rows, fields_dict):
+    """Look up every ID the leaves name in the merge indexes at once, as core.filter.filter_records does for a URL.
+    Each ID is a leaf of its own here, so without this a list of 400 cited works made 400 lookups one after another:
+    6 of the 7 to 12 seconds a page took, and the exports of such lists died on the proxy's 12 s limit (oxjob #3966)."""
+    values, todo = [], list(rows or ())
+    while todo:
+        node = todo.pop()
+        if isinstance(node, BranchFilter):
+            todo.extend(node.filters)
+        elif isinstance(node, LeafFilter) and isinstance(node.value, str) \
+                and type(fields_dict.get(node.column_id)) in (OpenAlexIDField, OpenAlexURLTermField):
+            values.append(node.value)
+    merged_ids.prefetch(values, limit=None)
 
 
 def _count_collection_leaves(nodes) -> int:
