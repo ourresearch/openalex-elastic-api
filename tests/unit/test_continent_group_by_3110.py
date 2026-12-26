@@ -58,7 +58,7 @@ def test_unknown_counts_works_with_no_value_on_the_dotted_field(fake_es):
         "Europe": 274_839, "Asia": 33_944, "unknown": 6_290}
     (query,) = fake_es["unknown_queries"]
     assert query == {"bool": {"filter": [{"bool": {"must_not": [
-        {"exists": {"field": "authorships_full.institutions.country_code.lower"}}]}}]}}
+        {"exists": {"field": "authorships_full.countries.lower"}}]}}]}}
 
 
 def test_unknown_is_listed_only_when_asked_for(fake_es):

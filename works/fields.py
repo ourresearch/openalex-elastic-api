@@ -81,7 +81,7 @@ class WorkAwardNumberField(TermField):
 
 # shared docstrings for when multiple fields share the same docstring (such as aliases)
 DOCSTRINGS = {
-    "is_global_south": "The work has affiliated institutions located in the Global South. The Global South is a term used to identify regions within Latin America, Asia, Africa, and Oceania.",
+    "is_global_south": "The work has an author whose affiliation is in a Global South country (read from authorships.countries). The Global South is a term used to identify regions within Latin America, Asia, Africa, and Oceania.",
     "corresponding_authors": "The work's corresponding author(s)",
     "is_corresponding": "The work has corresponding author information available",
     "is_oa": "The work is Open Access, meaning that you can read the full text without needing to pay money or log in",
@@ -119,7 +119,7 @@ DOCSTRINGS = {
     "cited_by": "The work's outgoing citations, or references",
     "cites": "The work's incoming citations",
     "country": "The countries represented among the work's authors' affiliations",
-    "continent": "The continents represented among the work's institutions",
+    "continent": "The continents of the countries among the work's authors' affiliations (read from authorships.countries)",
 }
 
 # shared documentation_links for when multiple fields share the same link (such as aliases)
@@ -165,10 +165,13 @@ DOCUMENTATION_LINKS = {
     "continent": "https://developers.openalex.org/api-reference/continents",
 }
 
+# Continent and Global South roll up the author's country, authorships.countries, whatever "institutions" in their names
+# says: since #3125 a country can come from the affiliation's address when no institution matched, and 5.7M works had a
+# country and no continent (oxjob #4001). authorships.institutions.country_code is the matched institutions' countries only.
 fields = [
     BooleanField(
         param=f"authorships.institutions.is_global_south",
-        custom_es_field="authorships_full.institutions.country_code",
+        custom_es_field="authorships_full.countries",
         docstring=DOCSTRINGS["is_global_south"],
         documentation_link=DOCUMENTATION_LINKS["is_global_south"],
         alternate_names=ALTERNATE_NAMES.get("is_global_south", None),
@@ -308,7 +311,7 @@ fields = [
     ),
     BooleanField(
         param="institutions.is_global_south",
-        custom_es_field="authorships_full.institutions.country_code",
+        custom_es_field="authorships_full.countries",
         docstring=DOCSTRINGS["is_global_south"],
         documentation_link=DOCUMENTATION_LINKS["is_global_south"],
         alternate_names=ALTERNATE_NAMES.get("is_global_south", None),
@@ -990,7 +993,7 @@ fields = [
     ),
     TermField(
         param=f"authorships.institutions.continent",
-        alias="authorships_full.institutions.country_code",
+        alias="authorships_full.countries",
         docstring=DOCSTRINGS["continent"],
         documentation_link=DOCUMENTATION_LINKS["continent"],
         alternate_names=ALTERNATE_NAMES.get("continent", None),
@@ -1120,7 +1123,7 @@ fields = [
     ),
     TermField(
         param="institutions.continent",
-        alias="authorships_full.institutions.country_code",
+        alias="authorships_full.countries",
         docstring=DOCSTRINGS["continent"],
         documentation_link=DOCUMENTATION_LINKS["continent"],
         alternate_names=ALTERNATE_NAMES.get("continent", None),
