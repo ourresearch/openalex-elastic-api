@@ -1542,7 +1542,7 @@ class SearchOpenAlex:
         abstract, and there as a phrase. They match nothing the search doesn't. Never on full text, where a phrase
         costs the most. Empty for any other search."""
         if (
-            not self.lean_boosts or not self.combine_fields or not self.search_terms
+            not self.lean_boosts or not self.combine_fields or not self.secondary_field or not self.search_terms
             or works_search_shape() != "lean" or self.half_space_search() is not None
         ):
             return []

@@ -346,3 +346,19 @@ def test_not_and_cut_words_keep_the_copies(q, monkeypatch):
     copies = body(q)
     monkeypatch.setattr(search_variants.settings, "WORKS_SEARCH_SPELLINGS", "folded")
     assert body(q) == copies
+
+
+@pytest.mark.parametrize("q", ["climate AND !US", '"climate change" AND !US', 'climate AND CO2!'])
+def test_a_spelling_that_cannot_be_written_in_keeps_the_copies(q, monkeypatch):
+    copies = body(q)
+    monkeypatch.setattr(search_variants.settings, "WORKS_SEARCH_SPELLINGS", "folded")
+    assert body(q) == copies
+
+
+def test_keywords_are_left_out_rather_than_a_spelling_lost(monkeypatch):
+    monkeypatch.setattr(search_variants.settings, "WORKS_SEARCH_SPELLINGS", "folded")
+    from core.search import SearchOpenAlex
+    real = SearchOpenAlex.fold_spellings
+    monkeypatch.setattr(SearchOpenAlex, "fold_spellings",
+                        lambda self, text, kinds: None if "keywords.id" in text else real(self, text, kinds))
+    assert 'U.S.' in body('"climate change" AND US')

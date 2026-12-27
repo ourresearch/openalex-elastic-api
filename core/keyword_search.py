@@ -395,17 +395,23 @@ def _how_the_builder_wrote(q, qsn):
                                  works_text=True)
         kinds = builder.foldable_spellings()
         if kinds:
-            escapes += [lambda text, escape=escape: builder.fold_spellings(escape(text), kinds) or escape(text)
-                        for escape in escapes]
+            # None when the spellings can't be written into a text: the builder's own query then stands
+            escapes += [lambda text, escape=escape: builder.fold_spellings(escape(text), kinds) for escape in escapes]
+
+    def on_twins(escape, suffix):
+        def write(text):
+            written = escape(text)
+            return written and stop_word_phrases_on_exact_fields(written, fields, suffix)
+        return write
+
     for escape in escapes:
         if escape(q) == qsn.get("query"):
             return escape
         if not all(fields):
             continue
         for suffix in (".no_stem", "_exact"):
-            if stop_word_phrases_on_exact_fields(escape(q), fields, suffix) == qsn.get("query"):
-                return lambda text, escape=escape, suffix=suffix: stop_word_phrases_on_exact_fields(
-                    escape(text), fields, suffix)
+            if on_twins(escape, suffix)(q) == qsn.get("query"):
+                return on_twins(escape, suffix)
     return None
 
 
@@ -469,7 +475,10 @@ def with_keywords(q, rec, base, text_fields):
             pos = b
         out.append(q[pos:])
         body = json.loads(json.dumps(base))
-        _find_query_string(body)["query"] = rewrite("".join(out))
+        written = rewrite("".join(out))
+        if written is None:
+            return base
+        _find_query_string(body)["query"] = written
         return body
     if not rec["segments"]:
         return base
