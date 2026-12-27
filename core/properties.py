@@ -609,8 +609,13 @@ CAP_COLUMN = "column"
 # (clinical_trials.fields.EMPTY_FIELD_REFUSALS, SERVED_REGISTRIES): each answered only 0. Properties removed = MAJOR,
 # on the trials branches only; the catalog production serves until launch (26.4.0) has no trials and is unchanged, and
 # no public query breaks, since the entity was never public.
-PROPERTIES_VERSION = ("27.1.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
-                      "27.0.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.4.0")
+# 26.5.0 / 27.1.0 / 27.2.0 (oxjob #2726, Jason and Kyle 27 Dec 2026, RULINGS section 3): authors' nine
+# last_known_institutions.* filters are named "last known institution ..." (were "institution", "exact institution",
+# "institution country" ..., "last institution ROR" ...): they come from the author's papers, not from where the author
+# works now. Every old name stays an input alias. Labels and aliases = MINOR, each branch one step. 26.5.0 and 27.1.0
+# named only never-served trials catalogs; production served 26.4.0 until this change.
+PROPERTIES_VERSION = ("27.2.0" if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
+                      "27.1.0" if settings.CLINICAL_TRIALS_PUBLIC else "26.5.0")
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

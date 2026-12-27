@@ -26,6 +26,8 @@ from query_translation.validator import validate_oqo
         ("sources where publisher country is (BR)", "host_organization.country_code"),
         ("authors where institution region is (Catalonia)", "last_known_institutions.geo.region"),
         ("authors where institution city is (Paris)", "last_known_institutions.geo.city"),
+        ("authors where last known institution region is (Catalonia)", "last_known_institutions.geo.region"),
+        ("authors where last known institution city is (Paris)", "last_known_institutions.geo.city"),
         ("awards where funder country is (CA)", "funder.country_code"),
     ],
 )
@@ -40,7 +42,7 @@ def test_word_parses_to_the_join_column_and_validates(oql, column):
     [
         "works where institution region is (Catalonia)",
         "works where source h-index > (50)",
-        "authors where institution city is (Paris)",
+        "authors where last known institution city is (Paris)",
         "works where source OJS is (true)",
     ],
 )

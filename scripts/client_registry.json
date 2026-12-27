@@ -2930,7 +2930,7 @@
       "key": "last_known_institutions.id",
       "entityToFilter": "authors",
       "entityToSelect": "institutions",
-      "displayName": "exact institution",
+      "displayName": "exact last known institution",
       "displayNameVerbatim": false,
       "type": "selectEntity",
       "actions": [
@@ -3013,7 +3013,7 @@
       "key": "last_known_institutions.lineage",
       "entityToFilter": "authors",
       "entityToSelect": "institutions",
-      "displayName": "institution",
+      "displayName": "last known institution",
       "displayNameVerbatim": false,
       "type": "selectEntity",
       "actions": [
@@ -3030,7 +3030,7 @@
       "key": "last_known_institutions.geo.city",
       "entityToFilter": "authors",
       "entityToSelect": null,
-      "displayName": "institution city",
+      "displayName": "last known institution city",
       "displayNameVerbatim": false,
       "type": "search",
       "actions": [
@@ -3044,7 +3044,7 @@
       "key": "last_known_institutions.country_code",
       "entityToFilter": "authors",
       "entityToSelect": "countries",
-      "displayName": "institution country",
+      "displayName": "last known institution country",
       "displayNameVerbatim": false,
       "type": "selectEntity",
       "actions": [
@@ -3062,7 +3062,7 @@
       "key": "last_known_institutions.geo.region",
       "entityToFilter": "authors",
       "entityToSelect": null,
-      "displayName": "institution region",
+      "displayName": "last known institution region",
       "displayNameVerbatim": false,
       "type": "search",
       "actions": [
@@ -3076,7 +3076,7 @@
       "key": "last_known_institutions.type",
       "entityToFilter": "authors",
       "entityToSelect": "institution-types",
-      "displayName": "Institution type",
+      "displayName": "Last known institution type",
       "displayNameVerbatim": false,
       "type": "selectEntity",
       "actions": [

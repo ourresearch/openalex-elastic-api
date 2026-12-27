@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 31,
-    "fingerprint": "15b1cfc7370d9d431dd188b4e959f91cdb0f6ed23afc19dd197e65636c036878",
+    "fingerprint": "4ae2d7301a5f4b097250d078f5e9f1e64f6389d1aa9789c8156b7f339b49e260",
     "property_count": 1223,
-    "version": "27.0.0"
+    "version": "27.1.0"
   },
   "properties": {
     "author-types": {
@@ -877,12 +877,14 @@
           "group_by",
           "sort"
         ],
-        "aliases": [],
+        "aliases": [
+          "last institution continent"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": "geo",
-        "display_name": "last institution continent",
+        "display_name": "last known institution continent",
         "entity_type": "continents",
         "name": "last_known_institutions.continent",
         "operators": [
@@ -901,13 +903,14 @@
           "sort"
         ],
         "aliases": [
+          "institution country",
           "last known institution country"
         ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": "geo",
-        "display_name": "institution country",
+        "display_name": "last known institution country",
         "entity_type": "countries",
         "name": "last_known_institutions.country_code",
         "operators": [
@@ -925,12 +928,14 @@
         "actions": [
           "filter"
         ],
-        "aliases": [],
+        "aliases": [
+          "institution city"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "institution city",
+        "display_name": "last known institution city",
         "entity_type": null,
         "name": "last_known_institutions.geo.city",
         "operators": [
@@ -948,12 +953,14 @@
         "actions": [
           "filter"
         ],
-        "aliases": [],
+        "aliases": [
+          "institution region"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "institution region",
+        "display_name": "last known institution region",
         "entity_type": null,
         "name": "last_known_institutions.geo.region",
         "operators": [
@@ -973,12 +980,14 @@
           "group_by",
           "sort"
         ],
-        "aliases": [],
+        "aliases": [
+          "exact institution"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": "institution",
-        "display_name": "exact institution",
+        "display_name": "exact last known institution",
         "entity_type": "institutions",
         "name": "last_known_institutions.id",
         "operators": [
@@ -998,12 +1007,14 @@
           "group_by",
           "sort"
         ],
-        "aliases": [],
+        "aliases": [
+          "last institution is in Global South"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "last institution is in Global South",
+        "display_name": "last known institution is in Global South",
         "entity_type": null,
         "name": "last_known_institutions.is_global_south",
         "operators": [
@@ -1019,12 +1030,14 @@
           "group_by",
           "sort"
         ],
-        "aliases": [],
+        "aliases": [
+          "institution"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": null,
-        "display_name": "institution",
+        "display_name": "last known institution",
         "entity_type": "institutions",
         "name": "last_known_institutions.lineage",
         "operators": [
@@ -1044,12 +1057,14 @@
           "group_by",
           "sort"
         ],
-        "aliases": [],
+        "aliases": [
+          "last institution ROR"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": "ids",
-        "display_name": "last institution ROR",
+        "display_name": "last known institution ROR",
         "entity_type": null,
         "name": "last_known_institutions.ror",
         "operators": [
@@ -1067,12 +1082,14 @@
           "group_by",
           "sort"
         ],
-        "aliases": [],
+        "aliases": [
+          "institution type"
+        ],
         "alternate_keys": [],
         "bool_false": null,
         "bool_true": null,
         "category": "institution",
-        "display_name": "institution type",
+        "display_name": "last known institution type",
         "entity_type": "institution-types",
         "name": "last_known_institutions.type",
         "operators": [

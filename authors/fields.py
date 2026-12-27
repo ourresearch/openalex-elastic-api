@@ -222,7 +222,7 @@ fields = [
     TermField(param="topics.domain.id", custom_es_field="topics.domain.id"),
     TermField(param="topic_share.id", custom_es_field="topic_share.id", sort_field="topic_share.id"),  # a keyword; no .keyword copy (oxjob #1901)
     CollectionField(entity_type="authors"),
-    # oxjob #1526: region and city of the current institution, looked up in the institutions index (filter only).
+    # oxjob #1526: region and city of the last known institution, looked up in the institutions index (filter only).
     JoinField(param="last_known_institutions.geo.region", target_entity="institutions", target_param="geo.region",
               local_field="last_known_institutions.id", like=TermField,
               docstring="The region (state, province) of the author's last known institution"),

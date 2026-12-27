@@ -296,7 +296,11 @@ def test_the_echo_reads_back(q):
     # ids and works words)
     ("get authors where subfield is (1702)", "get authors where subfield is [Artificial Intelligence](1702)"),
     ("get institutions where country is (CA)", "get institutions where country is [Canada](CA)"),
-    ("get authors where institution country is (BR)", "get authors where institution country is [Brazil](BR)"),
+    # oxjob #2726: the old words still parse; the echo says "last known institution ..."
+    ("get authors where institution country is (BR)",
+     "get authors where last known institution country is [Brazil](BR)"),
+    ("get authors where last known institution country is (BR)",
+     "get authors where last known institution country is [Brazil](BR)"),
     ("get keywords where related topics is (T10878)", "get keywords where related topics is (T10878)"),
     ("get topics where parent subfield is (2712)",
      "get topics where parent subfield is [Endocrinology, Diabetes and Metabolism](2712)"),

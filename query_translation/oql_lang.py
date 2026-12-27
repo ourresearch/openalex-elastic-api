@@ -6283,9 +6283,8 @@ def _entity_search_word(entity: str, cid: str) -> Optional[str]:
 
 
 # Curated words that say more than the registry's name for the same column, or say it
-# better (oxjob #1555): authors' `last_known_institutions.lineage` is "institution" in the
-# registry (and `.id` "exact institution", oxjob #594); sources' `has_issn` is "has issn";
-# sources' 2-year citedness "2yr ...".
+# better (oxjob #1555): sources' `has_issn` is "has issn"; sources' 2-year citedness "2yr ...".
+# (Authors' `last_known_institutions.lineage` and `.id` have the same names in both since #2726.)
 _KEEP_CURATED_WORDS = {"last known institution", "exact last known institution", "has ISSN",
                        "2-year mean citedness"}
 _ENTITY_WORD_CACHE: Dict[Tuple[str, str], Optional[str]] = {}

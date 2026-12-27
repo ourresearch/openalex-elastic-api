@@ -292,7 +292,8 @@ def oqo_thing(oqo):
     ("get works where year > (2020); then group those works by author; then summarize "
      "using count and last known institution", "last_known_institutions.lineage", "last known institution"),
     ("get works where year > (2020); then group those works by author; then summarize "
-     "using count and institution country", "last_known_institutions.country_code", "institution country"),
+     "using count and institution country", "last_known_institutions.country_code",
+     "last known institution country"),  # the old word reads, the new one is echoed (oxjob #2726)
     ("get works where year > (2020); then group those works by institution; then summarize "
      "using count and country", "country_code", "country"),
     ("get works where year > (2020); then group those works by source; then summarize "

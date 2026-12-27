@@ -87,13 +87,15 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'display_name_alternatives': {"display_name": 'observed names'},
         'has_orcid': {"display_name": 'has ORCID'},
         'ids.openalex': {"display_name": 'OpenAlex ID', "aliases": ['id']},
-        # what models write for it (#1494's log, oxjob #1555; Jason's yes 2026-10-09 18:14 CT)
-        'last_known_institutions.country_code': {"display_name": 'institution country',
-                                                 "aliases": ['last known institution country']},
-        # oxjob #594: "institution" is the lineage filter (the institution and its child
-        # organizations), as on works; the id alone is "exact institution".
-        'last_known_institutions.id': {"display_name": 'exact institution'},
-        'last_known_institutions.type': {"display_name": 'institution type'},
+        # oxjob #2726 (Jason and Kyle, 27 Dec 2026): what we read off an author's papers is always called the "last known
+        # institution", never plain "institution", which reads as where they work now. The old words stay aliases.
+        'last_known_institutions.country_code': {"display_name": 'last known institution country',
+                                                 "aliases": ['last known institution country', 'institution country']},
+        # oxjob #594: "last known institution" is the lineage filter (the institution and its child
+        # organizations), as works' "institution" is; the id alone is "exact last known institution".
+        'last_known_institutions.id': {"display_name": 'exact last known institution', "aliases": ['exact institution']},
+        'last_known_institutions.type': {"display_name": 'last known institution type',
+                                         "aliases": ['institution type']},
         'observed_orcids': {"display_name": 'Observed ORCIDs'},
         'is_claimed': {"display_name": 'claimed'},  # oxjob #2680: the profile has an approved claim
         'type': {"display_name": 'author type'},  # oxjob #2437, as institutions' `type` is 'institution type'  # column-only since #1340; the ORCID filter covers the list
@@ -610,10 +612,15 @@ _THREAD_B_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'affiliations.institution.country_code': {"display_name": 'affiliation institution country'},
         'affiliations.institution.lineage': {"display_name": 'affiliation institution lineage'},
         'affiliations.institution.ror': {"display_name": 'affiliation institution ROR'},
-        'last_known_institutions.continent': {"display_name": 'last institution continent'},
-        'last_known_institutions.is_global_south': {"display_name": 'last institution is in Global South'},
-        'last_known_institutions.lineage': {"display_name": 'institution'},  # oxjob #594
-        'last_known_institutions.ror': {"display_name": 'last institution ROR'},
+        # one word everywhere, "last known institution"; the old names stay aliases (oxjob #2726)
+        'last_known_institutions.continent': {"display_name": 'last known institution continent',
+                                              "aliases": ['last institution continent']},
+        'last_known_institutions.is_global_south': {"display_name": 'last known institution is in Global South',
+                                                    "aliases": ['last institution is in Global South']},
+        'last_known_institutions.lineage': {"display_name": 'last known institution',
+                                            "aliases": ['institution']},  # oxjob #594
+        'last_known_institutions.ror': {"display_name": 'last known institution ROR',
+                                        "aliases": ['last institution ROR']},
         'parsed_longest_name.first': {"display_name": 'first name'},
         'parsed_longest_name.middle': {"display_name": 'middle name'},
         'parsed_longest_name.last': {"display_name": 'last name'},
@@ -694,8 +701,11 @@ _JOIN_OVERRIDES: Dict[str, Dict[str, dict]] = {
         'host_organization.country_code': {"display_name": 'publisher country'},
     },
     'authors': {
-        'last_known_institutions.geo.region': {"display_name": 'institution region'},
-        'last_known_institutions.geo.city': {"display_name": 'institution city'},
+        # oxjob #2726: as the other last_known_institutions fields above
+        'last_known_institutions.geo.region': {"display_name": 'last known institution region',
+                                               "aliases": ['institution region']},
+        'last_known_institutions.geo.city': {"display_name": 'last known institution city',
+                                             "aliases": ['institution city']},
     },
     'awards': {
         'funder.country_code': {"display_name": 'funder country'},
