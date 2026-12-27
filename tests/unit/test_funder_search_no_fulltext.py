@@ -1,4 +1,6 @@
 """/funder-search answers which works match, never their full text (oxjob #1831)."""
+import sys
+
 import pytest
 from elasticsearch_dsl import Search
 from elasticsearch_dsl.response import Response
@@ -23,6 +25,9 @@ def asked(monkeypatch):
 
 @pytest.fixture
 def client(asked, monkeypatch):
+    # other test files leave a stub in sys.modules["settings"]; the view imports it per request
+    import core.shared_view
+    monkeypatch.setitem(sys.modules, "settings", core.shared_view.settings)
     monkeypatch.setattr("settings.ES_URL_WALDEN", "http://localhost:9200")
     from app import create_app
     return create_app("tests.settings").test_client()
@@ -38,4 +43,4 @@ def test_no_highlight_asked_and_none_served(client, asked):
 
 def test_snippets_cannot_be_selected(client):
     r = client.get("/funder-search?search=words&select=id,snippets")
-    assert r.status_code >= 400 and SECRET not in r.text
+    assert r.status_code == 400 and SECRET not in r.text
