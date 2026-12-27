@@ -199,7 +199,7 @@ Authors, institutions, journals and other things can be listed by their own fiel
 | `get authors at [University of British Columbia](I141945490) since 2022 with an h-index above 50` | UBC is on their record in 2022 or later |
 | `get authors at [University of British Columbia](I141945490) with an h-index above 50` | UBC is on their record in **any** year |
 | `get authors never at [University of British Columbia](I141945490) where last known institution is [University of Washington](I201448701)` | never on their record |
-| `get authors with an h-index above 50 where last known institution is [Massachusetts Institute of Technology](I63966007)` | OpenAlex's best guess at where they are now, labs and institutes included |
+| `get authors with an h-index above 50 where last known institution is [Massachusetts Institute of Technology](I63966007)` | MIT is on their most recent papers, labs and institutes included |
 | `get authors where exact last known institution is [Université de Lorraine](I90183372)` | that institution only, not its labs and institutes |
 | `get authors at [University of Kansas](I146416000) since 2022 where it has an ORCID` | yes/no fields as sentences |
 | `get authors where co-author is [Jason R Priem](A5023888391)` | everyone who has written with him |
@@ -212,7 +212,7 @@ Authors, institutions, journals and other things can be listed by their own fiel
 | `get funders in [Kenya](KE)` | funders by country |
 | `get topics in the field [Computer Science](17)` | topics in a field |
 
-`at [X]` reads each author's own record (the institutions on their profile, with years), not the papers' affiliations. Bare `at [X]` means any year, so it also finds people whose record lists X once, long ago or by mistake; for the people there now, write a window (`at [X] since 2022`) or `where last known institution is [X]`.
+`at [X]` reads each author's own record (the institutions on their profile, with years), not the papers' affiliations. Bare `at [X]` means any year, so it also finds people whose record lists X once, long ago or by mistake; for the people there lately, write a window (`at [X] since 2022`) or `where last known institution is [X]` (the institutions on their most recent papers, not necessarily where they work now).
 
 An institution includes its child organizations everywhere in OQL: `at [X]`, `last known institution is [X]` and, on works, `institution is [X]` all count a university's labs and institutes as the university. For that institution only, write `exact last known institution` (authors) or `exact institution` (works).
 
