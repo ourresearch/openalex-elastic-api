@@ -7,16 +7,7 @@ from core.schemas import MetaSchema, hide_relevance, relevance_score
 class FunderSearchSchema(Schema):
     id = fields.Str()
     doi = fields.Str()
-    snippets = fields.Method("get_snippet")
     relevance_score = fields.Method("get_relevance_score")
-
-    @staticmethod
-    def get_snippet(obj):
-        if not hasattr(obj.meta, 'highlight') or 'fulltext' not in obj.meta.highlight:
-            return None
-
-        # Fulltext is already clean text, just return the highlights
-        return list(obj.meta.highlight.fulltext)
 
     @post_dump
     def remove_relevance_score(self, data, many, **kwargs):

@@ -225,14 +225,6 @@ def funder_search():
         from core.group_by.buckets import add_meta_sums
         s = add_meta_sums(params, index_name, s)
 
-        # Add highlighting for fulltext field
-        s = s.highlight(
-            'fulltext',
-            fragment_size=300,
-            number_of_fragments=5,
-            type='unified'
-        )
-
         # Execute and format response
         response = execute_search(s, params)
         result = format_response(response, params, index_name, fields_dict, s, connection)
