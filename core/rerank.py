@@ -231,9 +231,10 @@ def cache_key(request, index_name, extra=None):
     if isinstance(extra, dict):
         extra = {k: v for k, v in extra.items() if k not in ("page", "per_page", "cursor", "select")}
     args = sorted((k, v) for k, v in request.args.items(multi=True) if k not in NOT_IN_CACHE_KEY)
+    # The query variants this request runs (oxjob #4131), added only when not today's: every order cached before stays found.
+    variants = [cursor_mark()] if cursor_mark() else []
     raw = json.dumps([index_name, settings.JEV_MODEL, settings.RERANK_WINDOW, settings.CITATION_SCALING,
-                      settings.SEARCH_KEYWORDS, settings.WORKS_SEARCH_SHAPE, settings.WORKS_SEARCH_SPELLINGS,
-                      args, extra], sort_keys=True, default=str)
+                      settings.SEARCH_KEYWORDS, *variants, args, extra], sort_keys=True, default=str)
     return CACHE_PREFIX + hashlib.sha1(raw.encode()).hexdigest()
 
 

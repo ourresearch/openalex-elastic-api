@@ -421,11 +421,31 @@ def _is_lean_plain_text(base):
     return all("match" in q.get("bool", {}).get("must", [q])[0] for q in queries[1:])
 
 
+def _rule_weights_without_base(base, text_fields):
+    """The rule's `text_fields`, each weighted as today's base and rule together weigh it (`display_name^2.5`). The two
+    scores add up, so dropping the base alone would halve the text score beside the keyword bonus: on 319 real searches
+    the first ten then kept 86% of today's works, and 94% with these weights (oxjob #4131). Full text counts twice in the
+    base: in its cross-field clause and in the full-text match a lean base leaves out."""
+    queries = base["bool"]["must"][0].get("dis_max", {}).get("queries") or base["bool"]["must"]
+
+    def weights(fields):
+        return {name: float(boost or 1) for name, _, boost in (f.partition("^") for f in fields)}
+
+    in_base, title = weights(queries[0]["multi_match"]["fields"]), text_fields[0].partition("^")[0]
+    out = []
+    for name, weight in weights(text_fields).items():
+        added = in_base.get(title if name.startswith("alternate_titles") else name, 0)
+        out.append(f"{name}^{round(weight + added * (2 if name.startswith('fulltext') else 1), 3):g}")
+    return out
+
+
 def _has_indexed_word(text):
-    """Does the analyzer keep any of `text`? It drops `&`, `and/or` and `it's` whole, and a clause on nothing
-    matches nothing."""
-    words = re.findall(r"[\w'’]+", re.sub(r"['’]s\b", "", text.lower()))
-    return any(w not in STOP_EN and any(c.isalpha() or c.isdecimal() for c in w) for w in words)
+    """Is the analyzer sure to keep some of `text`? It drops `&`, `and/or` and `it's` whole, and a clause on nothing
+    matches nothing. Only a word standing alone, letters and digits, counts: a wrong yes would lose works, a wrong no
+    only keeps today's wider query."""
+    words = unicodedata.normalize("NFD", text.lower()).split()
+    words = ["".join(c for c in w if not unicodedata.combining(c)) for w in words]
+    return any(w not in STOP_EN and w.isalnum() and any(c.isalpha() or c.isdecimal() for c in w) for w in words)
 
 
 def with_keywords(q, rec, base, text_fields):
@@ -454,23 +474,25 @@ def with_keywords(q, rec, base, text_fields):
     if not rec["segments"]:
         return base
 
-    def text(words):
-        return {"multi_match": {"query": words, "fields": text_fields, "type": "cross_fields", "operator": "and"}}
+    def text(words, fields):
+        return {"multi_match": {"query": words, "fields": fields, "type": "cross_fields", "operator": "and"}}
 
-    must = [
-        {"bool": {"should": [text(span), {"terms": {"keywords.id": ids}}], "minimum_should_match": 1}}
-        for span, ids in rec["segments"]
-    ]
     left = [t for t in rec["leftover"] if t.lower() not in STOP]
-    if left:
-        must.append(text(" ".join(left)))
+
+    def rule(fields):
+        must = [
+            {"bool": {"should": [text(span, fields), {"terms": {"keywords.id": ids}}], "minimum_should_match": 1}}
+            for span, ids in rec["segments"]
+        ]
+        return must + ([text(" ".join(left), fields)] if left else [])
+
     # oxjob #4131: each part asks for its words in the same fields or for a keyword, so the rule alone finds all a
     # lean plain base finds. Not when a part is text the analyzer drops ("research & development", whose `&` is left
     # over): the rule then finds less, and only the base has those works.
     parts = [span for span, _ in rec["segments"]] + ([" ".join(left)] if left else [])
     if _is_lean_plain_text(base) and all(_has_indexed_word(part) for part in parts):
-        return {"bool": {"must": must, "should": base["bool"]["should"]}}
-    return {"bool": {"should": [base, {"bool": {"must": must}}], "minimum_should_match": 1}}
+        return {"bool": {"must": rule(_rule_weights_without_base(base, text_fields)), "should": base["bool"]["should"]}}
+    return {"bool": {"should": [base, {"bool": {"must": rule(text_fields)}}], "minimum_should_match": 1}}
 
 
 def keyword_bonus(query, rec, weight=KEYWORD_BONUS):

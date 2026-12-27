@@ -1563,10 +1563,12 @@ class SearchOpenAlex:
         instead of into a copy of it (oxjob #4131, WORKS_SEARCH_SPELLINGS=folded); () for none.
 
         Only a Boolean or quoted search of the stemmed works fields, without a wildcard or proximity. An acronym or
-        formula spelling never reads full text, so with full text among the fields it stays a copy."""
+        formula spelling never reads full text, so with full text among the fields it stays a copy. Never beside a NOT,
+        where both spellings in one operand would exclude more works than the copies do."""
         fields = [f for f in (self.primary_field, self.secondary_field, self.tertiary_field) if f]
         if (
             not self.is_works or self._is_plain() or any(c in self.search_terms for c in "*?~")
+            or re.search(r"\bNOT\b", self.search_terms)
             or any(f not in FOLD_FIELDS for f in fields) or works_search_spellings() != "folded"
         ):
             return ()
@@ -1658,7 +1660,10 @@ class SearchOpenAlex:
 
         folds = self.foldable_spellings()
         if folds:
-            self.folded_text = self.fold_spellings(clean_query_string_text(self.search_terms), folds)
+            cleaned = clean_query_string_text(self.search_terms)
+            # Not when cleaning cut a word up: `10.1038/nature12373` must not become the formula `nature 12373`.
+            if len(FOLD_UNIT_RE.findall(cleaned)) == len(FOLD_UNIT_RE.findall(self.search_terms)):
+                self.folded_text = self.fold_spellings(cleaned, folds)
             if self.folded_text is None:
                 folds = ()  # can't be written into one query: copies
 

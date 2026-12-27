@@ -133,7 +133,8 @@ def test_lean_one_word_has_no_phrase_boosts(lean):
 
 
 def test_lean_keyword_rule_stands_alone_beside_the_boosts_and_the_bonus(lean):
-    fields = ["display_name", "alternate_titles", "abstract^0.1", "fulltext^0.05"]
+    # what today's base (1.5, 0.3, 0.05 and full text's own match) and rule (1, 0.1, 0.05) add up to
+    fields = ["display_name^2.5", "alternate_titles^2.5", "abstract^0.4", "fulltext^0.15"]
     ids = [K + "climate-change"]
     assert broad("climate change in africa") == {"bool": {
         "must": [{"bool": {"should": [cross("climate change", fields), {"terms": {"keywords.id": ids}}],
@@ -305,3 +306,43 @@ def test_a_walk_survives_the_setting_changing_both_ways(client, monkeypatch, url
     new, was_lean = page(new, "today")  # switched back mid-walk
     assert was_lean and read_mark(new) == "lean"
     assert sent[-1]["search_after"] == [9.5, 1, "https://openalex.org/W1"]
+
+
+# ---------- what the outside review found (27 Dec 2026) ----------
+
+def body(q):
+    return json.dumps(works_keyword_search_query(q, "title_and_abstract").to_dict())
+
+
+@pytest.mark.parametrize("text,kept", [
+    ("cancer", True), ("the cancer", True), ("b12", True), ("élan", True), ("气候", True),
+    ("and'/'or", False), ("&", False), ("and/or", False), ("it's", False), ("the", False), ("'and' 'or'", False), ("²", False),
+])
+def test_only_a_word_standing_alone_is_sure_to_be_indexed(text, kept):
+    assert ks._has_indexed_word(text) is kept
+
+
+def test_a_rerank_order_cached_before_is_still_found_and_a_lean_walk_keeps_its_own(monkeypatch):
+    app = Flask(__name__)
+    with app.test_request_context("/works?search=climate"):
+        from flask import request
+        s = rerank.settings
+        before = json.dumps(["works", s.JEV_MODEL, s.RERANK_WINDOW, s.CITATION_SCALING, s.SEARCH_KEYWORDS,
+                             [["search", "climate"]], None], sort_keys=True, default=str)
+        today_key = rerank.cache_key(request, "works")
+        assert today_key == rerank.CACHE_PREFIX + hashlib.sha1(before.encode()).hexdigest()
+        monkeypatch.setattr(search_variants.settings, "WORKS_SEARCH_SHAPE", "lean")
+        lean_key = rerank.cache_key(request, "works")
+        assert lean_key != today_key
+        search_variants.follow_cursor({"cursor": encode_cursor([1.0, "W1"])})  # an unmarked walk: today's query
+        assert rerank.cache_key(request, "works") == today_key
+        monkeypatch.setattr(search_variants.settings, "WORKS_SEARCH_SHAPE", "today")
+        search_variants.follow_cursor({"cursor": encode_cursor([1.0, "W1"], "lean")})
+        assert rerank.cache_key(request, "works") == lean_key
+
+
+@pytest.mark.parametrize("q", ["climate OR (NOT US AND carbon)", '"climate policy" NOT US', "CO2 AND 10.1038/nature12373"])
+def test_not_and_cut_words_keep_the_copies(q, monkeypatch):
+    copies = body(q)
+    monkeypatch.setattr(search_variants.settings, "WORKS_SEARCH_SPELLINGS", "folded")
+    assert body(q) == copies
