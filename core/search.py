@@ -10,6 +10,7 @@ from core.knn import KNNQuery
 from core.search_negation import has_leading_not, whole_query_negation_operand
 from core.search_precedence import explicit_boolean_precedence
 from core.search_punctuation import pasted_door, wildcard_chars_as_punctuation
+from core.search_variants import works_search_shape, works_search_spellings
 import requests
 
 import settings
@@ -117,6 +118,10 @@ PROSE_BEFORE_NUMBER = STOP_EN | {"p", "pp", "n", "nr", "v", "vol", "fig", "eq", 
 # shortcut: title and abstract only; fulltext `.no_stem` phrases cost 5x the ES time.
 # Adding "fulltext" here is all it takes once a cheap stop-word phrase field exists.
 NO_STEM_TEXT_FIELDS = ("display_name", "abstract", "alternate_titles")
+# Where a word's other spelling may be written beside it (oxjob #4131; SearchOpenAlex.fold_spellings).
+FOLD_FIELDS = NO_STEM_TEXT_FIELDS + ("fulltext",)
+# A field-qualified phrase (group 1), a quoted phrase or a bare word of cleaned query_string text.
+FOLD_UNIT_RE = re.compile(r'([\w.]+:"[^"]*")|"[^"]*"|[^\s()"]+')
 # oxjob #1610: a work's other titles (mostly the same title in a second language, from its
 # Crossref record) are searched wherever its title is. Each title field and its own no-stem
 # sibling; the index maps `alternate_titles` like `display_name`.
@@ -1102,6 +1107,17 @@ def normalize_search_input(text, keep_joiners=False):
     return text if keep_joiners else delete_joiners(text)
 
 
+def _as_one_clause(spelled):
+    """A spelling as one query_string clause: a phrase or a lone word in quotes, anything else in parentheses."""
+    bare = spelled.rstrip(",;")
+    if re.fullmatch(r'"[^"]*"', bare):
+        return bare
+    if re.fullmatch(r"[\w.'’]+", bare):
+        # `A.I.` stays bare: in quotes its `A` would read as a stop word and move it to the exact fields
+        return bare if phrase_needs_stop_words(bare) else f'"{bare}"'
+    return f"({spelled})"
+
+
 class SearchOpenAlex:
     def __init__(
         self,
@@ -1119,6 +1135,9 @@ class SearchOpenAlex:
         acronyms=True,
         keep_joiners=False,
         entity_names=False,
+        is_works=False,
+        match_only=False,
+        lean_boosts=True,
     ):
         terms = normalize_search_input(search_terms, keep_joiners=True)
         # oxjob #2753: the half-space joiners U+200C / U+200D. keep_joiners is set only on the
@@ -1141,6 +1160,15 @@ class SearchOpenAlex:
         # A works search: its text fields have the `.no_stem` siblings stop-word phrases
         # use (oxjob #1883). Other indexes search display_name too, without them.
         self.works_text = works_text
+        # Any works search, copies included: only the works builders set works_text or alternate_titles.
+        self.is_works = is_works or works_text or alternate_titles
+        # A single-field plain search without its phrase clause, which finds nothing more (oxjob #4131): the
+        # alternate-titles branch of a lean search.
+        self.match_only = match_only
+        # False on copies: a lean search's boosts go once around all its branches, not into each (oxjob #4131).
+        self.lean_boosts = lean_boosts
+        # The cleaned text with its other spellings written in, once build_query decides so (oxjob #4131).
+        self.folded_text = None
         self.primary_field = primary_field if primary_field else "display_name"
         self.secondary_field = secondary_field
         self.tertiary_field = tertiary_field
@@ -1182,6 +1210,9 @@ class SearchOpenAlex:
             acronyms=self.acronyms,
             keep_joiners=self.keep_joiners,
             entity_names=self.entity_names,
+            is_works=self.is_works,
+            match_only=self.match_only,
+            lean_boosts=False,
         )
         return SearchOpenAlex(**{**settings_now, **changes})
 
@@ -1210,7 +1241,7 @@ class SearchOpenAlex:
     def _query_string(self, **kwargs):
         """A query_string clause of the match builders: AND between words, no leading
         wildcard, and each stop-word phrase on the exact twins (_exact_twin_suffix)."""
-        query = self.search_terms
+        query = self.folded_text or self.search_terms
         suffix = self._exact_twin_suffix()
         if suffix:
             fields = kwargs.get("fields") or [kwargs["default_field"]]
@@ -1432,6 +1463,7 @@ class SearchOpenAlex:
         return self._copy(
             alternate_titles=False, primary_field=alt_field,
             secondary_field=None, tertiary_field=None, combine_fields=False,
+            match_only=self.combine_fields and works_search_shape() == "lean",
         )
 
     def thai_words_search(self):
@@ -1501,7 +1533,99 @@ class SearchOpenAlex:
             return 1.5
         return 1
 
+    def _is_plain(self):
+        """Plain words: no Boolean, quotes or wildcard."""
+        return not (self.is_boolean_search() or self.has_phrase() or self.has_wildcard())
+
+    def _lean_boost_clauses(self):
+        """The optional score boosts of a lean plain search (oxjob #4131): all its words in the title or in the
+        abstract, and there as a phrase. They match nothing the search doesn't. Never on full text, where a phrase
+        costs the most. Empty for any other search."""
+        if (
+            not self.lean_boosts or not self.combine_fields or not self.search_terms
+            or works_search_shape() != "lean" or self.half_space_search() is not None
+        ):
+            return []
+        typed = self._with_terms(self.words_joined_by_star() or self.search_terms)
+        if not typed._is_plain():
+            return []
+        typed = typed._stop_words_only_search() or typed
+        words, title, abstract = typed.search_terms, typed.primary_field, typed.secondary_field
+        boosts = [Q("match", **{field: {"query": words, "operator": "and", "boost": boost}})
+                  for field, boost in ((title, 3), (abstract, 0.6))]
+        if len(words.split()) > 1:
+            boosts += [Q("match_phrase", **{field: {"query": words, "boost": boost}})
+                       for field, boost in ((title, 3), (abstract, 0.5))]
+        return boosts
+
+    def foldable_spellings(self):
+        """Which second spellings of this search ("acronym", "curly", "formula") go inside its one query_string
+        instead of into a copy of it (oxjob #4131, WORKS_SEARCH_SPELLINGS=folded); () for none.
+
+        Only a Boolean or quoted search of the stemmed works fields, without a wildcard or proximity. An acronym or
+        formula spelling never reads full text, so with full text among the fields it stays a copy."""
+        fields = [f for f in (self.primary_field, self.secondary_field, self.tertiary_field) if f]
+        if (
+            not self.is_works or self._is_plain() or any(c in self.search_terms for c in "*?~")
+            or any(f not in FOLD_FIELDS for f in fields) or works_search_spellings() != "folded"
+        ):
+            return ()
+        off_full_text = "fulltext" not in fields
+        found = {
+            "acronym": off_full_text and self.acronym_spelling(),
+            "curly": self.curly_apostrophe_spelling(),
+            "formula": off_full_text and self.formula_split_spelling(),
+        }
+        return tuple(kind for kind, spelled in found.items() if spelled)
+
+    def fold_spellings(self, text, kinds):
+        """`text` (cleaned query_string text) with each word or quoted phrase that has another spelling written
+        beside it: `US` -> `(US OR "U.S."^0.5)`, `"CO2 emissions"` -> `("CO2 emissions" OR "CO 2 emissions")`.
+        None when it can't be done safely: an escaped word to respell, or a kind no single word or phrase shows.
+
+        Each is spelled on its own, so a work writing one word one way and the next the other is found too."""
+        if '\\"' in text or text.count('"') % 2:
+            return None
+        found, safe = set(), True
+
+        def beside(m):
+            nonlocal safe
+            unit = m.group(0)
+            typed_text = unit.replace("\\", "")
+            if m.group(1) or not typed_text or typed_text in _OPERATORS:
+                return unit  # `keywords.id:"..."` is the API's own
+            typed = self._copy(search_terms=typed_text)
+            forms, bases = [], [(typed, "")]
+            dotted = typed.acronym_spelling() if "acronym" in kinds else None
+            if dotted is not None:
+                found.add("acronym")
+                bases.append((dotted, f"^{ACRONYM_SPELLING_WEIGHT}"))
+                forms.append(_as_one_clause(dotted.search_terms) + bases[1][1])
+            for base, weight in bases:
+                for kind, spell in (("curly", base.curly_apostrophe_spelling), ("formula", base.formula_split_spelling)):
+                    spelled = spell() if kind in kinds else None
+                    if spelled is not None:
+                        found.add(kind)
+                        forms.append(_as_one_clause(spelled.search_terms) + weight)
+            if not forms:
+                return unit
+            safe = safe and typed_text == unit
+            return f"({unit} OR {' OR '.join(forms)})"
+
+        folded = FOLD_UNIT_RE.sub(beside, text)
+        return folded if safe and found == set(kinds) else None
+
     def build_query(self, skip_citation_boost=False):
+        boosts = self._lean_boost_clauses()
+        if not boosts:
+            return self._build_spellings(skip_citation_boost)
+        raw_query = Q("bool", must=[self._build_spellings(True)], should=boosts)
+        if skip_citation_boost:
+            return raw_query
+        return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
+
+    def _build_spellings(self, skip_citation_boost):
+        """The search as typed, ORed with its other spellings and titles."""
         if not self.search_terms:
             return self.match_all()
 
@@ -1513,7 +1637,8 @@ class SearchOpenAlex:
         )
         if tree is not None:
             raw_query = span_boolean_query(
-                tree, lambda text, under_not: self._with_terms(text).build_query(skip_citation_boost=True))
+                tree, lambda text, under_not: self._copy(
+                    search_terms=text, lean_boosts=self.lean_boosts).build_query(skip_citation_boost=True))
             if skip_citation_boost:
                 return raw_query
             return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
@@ -1531,7 +1656,13 @@ class SearchOpenAlex:
                 return raw_query
             return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
 
-        acronyms = self.acronym_spelling()
+        folds = self.foldable_spellings()
+        if folds:
+            self.folded_text = self.fold_spellings(clean_query_string_text(self.search_terms), folds)
+            if self.folded_text is None:
+                folds = ()  # can't be written into one query: copies
+
+        acronyms = None if "acronym" in folds else self.acronym_spelling()
         if acronyms is not None:
             typed = self._copy(acronyms=False).build_query(skip_citation_boost=True)
             dotted = Q("bool", must=[acronyms.build_query(skip_citation_boost=True)], boost=ACRONYM_SPELLING_WEIGHT)
@@ -1565,8 +1696,8 @@ class SearchOpenAlex:
             return stop_words_only.build_query(skip_citation_boost=skip_citation_boost)
 
         words = self.words_joined_by_star()
-        curly = self.curly_apostrophe_spelling()
-        formula = self.formula_split_spelling()
+        curly = None if "curly" in folds else self.curly_apostrophe_spelling()
+        formula = None if "formula" in folds else self.formula_split_spelling()
         if words is None and curly is None and formula is None:
             return self._build_as_typed(skip_citation_boost)
         raw_query = self._build_as_typed(True)
@@ -1904,10 +2035,13 @@ class SearchOpenAlex:
                 default_field=self.primary_field,
             )
         else:
-            return Q(
+            match = Q(
                 "match",
                 **{self.primary_field: {"query": self.search_terms, "operator": "and"}},
-            ) | Q(
+            )
+            if self.match_only:
+                return match
+            return match | Q(
                 "match_phrase",
                 **{self.primary_field: {"query": self.search_terms, "boost": 2}},
             )
@@ -1932,6 +2066,17 @@ class SearchOpenAlex:
                 boost=0.10,
             )
         else:
+            cross_fields = Q(
+                "multi_match",
+                query=self.search_terms,
+                fields=[self.primary_field, f"{self.secondary_field}^0.1"],
+                type="cross_fields",
+                operator="and",
+            )
+            if self.combine_fields and works_search_shape() == "lean":
+                # every same-field clause below matches a subset of this one (oxjob #4131);
+                # their score comes from _lean_boost_clauses
+                return cross_fields
             same_field = (
                 Q(
                     "match",
@@ -1976,13 +2121,7 @@ class SearchOpenAlex:
                 # docs keep their ranking and cross-field-only matches join the tail; recall
                 # then == boolean == two-filter (oxjob #399). same_field ⊆ cross_fields, so
                 # the union's recall is exactly the cross-field count.
-                same_field = same_field | Q(
-                    "multi_match",
-                    query=self.search_terms,
-                    fields=[self.primary_field, f"{self.secondary_field}^0.1"],
-                    type="cross_fields",
-                    operator="and",
-                )
+                same_field = same_field | cross_fields
             return same_field
 
     def primary_secondary_tertiary_match_query(self):
@@ -2025,6 +2164,21 @@ class SearchOpenAlex:
                 )
             )
         else:
+            cross_fields = Q(
+                "multi_match",
+                query=self.search_terms,
+                fields=[
+                    f"{self.primary_field}^1.5",
+                    f"{self.secondary_field}^0.3",
+                    f"{self.tertiary_field}^{tertiary_match_boost}",
+                ],
+                type="cross_fields",
+                operator="and",
+            )
+            if self.combine_fields and works_search_shape() == "lean":
+                # every same-field clause below matches a subset of this one (oxjob #4131);
+                # their score comes from _lean_boost_clauses
+                return cross_fields
             same_field = (
                 Q(
                     "match",
@@ -2087,17 +2241,7 @@ class SearchOpenAlex:
                 # cross-field-only matches join the tail; recall == boolean == two-filter
                 # (oxjob #399). same_field ⊆ cross_fields, so the union's recall is exactly
                 # the cross-field count.
-                same_field = same_field | Q(
-                    "multi_match",
-                    query=self.search_terms,
-                    fields=[
-                        f"{self.primary_field}^1.5",
-                        f"{self.secondary_field}^0.3",
-                        f"{self.tertiary_field}^{tertiary_match_boost}",
-                    ],
-                    type="cross_fields",
-                    operator="and",
-                )
+                same_field = same_field | cross_fields
             return same_field
 
     def author_name_query(self):

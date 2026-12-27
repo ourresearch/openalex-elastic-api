@@ -39,6 +39,7 @@ from core.preference import (
     set_preference_for_filter_search,
 )
 from core.search import SearchOpenAlex, check_is_search_query, full_search_query, full_search_query_exact, scoped_search_query, works_citation_scaling, works_keyword_search_query, wildcard_chars_as_punctuation, strip_singleton_wildcard_quotes, validate_search_terms, validate_top_level_search_wildcard
+from core.search_variants import follow_cursor
 from core.semantic_search import embed_query, VECTOR_FIELD
 from core.sort import (
     get_sort_fields,
@@ -56,6 +57,7 @@ def shared_view(request, fields_dict, index_name, default_sort, connection=None,
     if connection is None:
         connection = get_data_version_connection(request)
     params = parse_params(request, extra_valid_params)
+    follow_cursor(params)  # a cursor page runs the query its walk started with (oxjob #4131)
 
     # Merge default filters with user filters
     if default_filters:

@@ -1,17 +1,32 @@
 import ast
 import base64
 import json
+import re
 
 from elasticsearch_dsl import AttrDict
 
 import settings
 from core.exceptions import APIPaginationError
 from core.group_by.utils import get_bucket_keys, lineage_kind_prefix, parse_group_by
+from core.search_variants import cursor_mark
+
+# The query variants a cursor's page ran with (oxjob #4131), as a Python comment after the sort values:
+# `[65.0, 3, 'https://openalex.org/W1']  # lean`. literal_eval skips it, so code from before it reads the cursor too.
+MARK_RE = re.compile(r"\]  # ([a-z ]+)$")
 
 
-def encode_cursor(cursor):
-    cursor_json = json.dumps(str(cursor)).encode()
+def encode_cursor(cursor, mark=""):
+    cursor_json = json.dumps(str(cursor) + (f"  # {mark}" if mark else "")).encode()
     return base64.b64encode(cursor_json).decode()
+
+
+def read_mark(encoded_cursor):
+    """The variants a plain cursor names; "" for a cursor without a mark, or one decode_cursor will refuse."""
+    try:
+        m = MARK_RE.search(json.loads(base64.b64decode(encoded_cursor).decode("utf8")))
+    except (ValueError, TypeError):
+        return ""
+    return m.group(1) if m else ""
 
 
 def decode_cursor(encoded_cursor, return_json=True):
@@ -86,10 +101,10 @@ def get_cursor(response, per_page):
 
 def get_next_cursor(params, response):
     if params.get("group_by"):
-        elastic_cursor = get_group_by_after_key(params["group_by"], response, params.get("per_page"))
+        elastic_cursor, mark = get_group_by_after_key(params["group_by"], response, params.get("per_page")), ""
     else:
-        elastic_cursor = get_cursor(response, params["per_page"])
-    next_cursor = encode_cursor(elastic_cursor) if elastic_cursor else None
+        elastic_cursor, mark = get_cursor(response, params["per_page"]), cursor_mark()
+    next_cursor = encode_cursor(elastic_cursor, mark) if elastic_cursor else None
     return next_cursor
 
 

@@ -108,6 +108,13 @@ CITATION_KNN_FLOOR = float(os.environ.get("CITATION_KNN_FLOOR", "0.5"))
 # Works keyword search citation boost (oxjob #1521): "sat" = 1 + CITATION_MAX_BOOST * c / (c + CITATION_PIVOT),
 # "sqrt" = the old 1 + sqrt(c). Set CITATION_SCALING=sqrt to revert in a minute.
 CITATION_SCALING = os.environ.get("CITATION_SCALING", "sat").lower()
+# How a plain works search is written (oxjob #4131): "today" = 4-6 same-field clauses ORed with the cross-field one;
+# "lean" = the cross-field clause alone, title and abstract matches only as optional score boosts. A cursor walk keeps
+# the query it started with (core/search_variants.py), so either setting is safe to change at any time.
+WORKS_SEARCH_SHAPE = os.environ.get("WORKS_SEARCH_SHAPE", "today").lower()
+# A Boolean or quoted works search with a second spelling (US / U.S., CO2 / CO 2, a curly apostrophe; oxjob #4131):
+# "copies" = the whole query again in the other spelling; "folded" = each word beside its other spelling, in one query.
+WORKS_SEARCH_SPELLINGS = os.environ.get("WORKS_SEARCH_SPELLINGS", "copies").lower()
 # Top-level search= / default.search also match keywords (title + abstract + fulltext + keywords, oxjob #1521).
 SEARCH_KEYWORDS = os.environ.get("SEARCH_KEYWORDS", "true").lower() == "true"
 # rerank=true (oxjob #1521): Jev reorders the top RERANK_WINDOW results of a relevance-sorted works search.

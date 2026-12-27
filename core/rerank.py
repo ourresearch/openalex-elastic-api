@@ -33,6 +33,7 @@ from elasticsearch_dsl.response import Response
 
 import settings
 from core.cursor import encode_cursor
+from core.search_variants import cursor_mark
 from core.exceptions import APIQueryParamsError
 
 CACHE_PREFIX = "rerank:v1:"
@@ -231,7 +232,8 @@ def cache_key(request, index_name, extra=None):
         extra = {k: v for k, v in extra.items() if k not in ("page", "per_page", "cursor", "select")}
     args = sorted((k, v) for k, v in request.args.items(multi=True) if k not in NOT_IN_CACHE_KEY)
     raw = json.dumps([index_name, settings.JEV_MODEL, settings.RERANK_WINDOW, settings.CITATION_SCALING,
-                      settings.SEARCH_KEYWORDS, args, extra], sort_keys=True, default=str)
+                      settings.SEARCH_KEYWORDS, settings.WORKS_SEARCH_SHAPE, settings.WORKS_SEARCH_SPELLINGS,
+                      args, extra], sort_keys=True, default=str)
     return CACHE_PREFIX + hashlib.sha1(raw.encode()).hexdigest()
 
 
@@ -280,8 +282,20 @@ def compute_order(base_search, params, key, query=None):
 # ---------- cursor ----------
 
 def encode_rerank_cursor(offset, key):
-    """A cursor inside the reranked window: "rr." + base64 {offset, cache key}."""
-    return CURSOR_PREFIX + base64.urlsafe_b64encode(json.dumps({"o": offset, "k": key}).encode()).decode()
+    """A cursor inside the reranked window: "rr." + base64 {offset, cache key}, plus the query variants the order was
+    computed with, when not today's ("v", oxjob #4131): the walk goes on into that query's own order."""
+    rec = {"o": offset, "k": key}
+    if cursor_mark():
+        rec["v"] = cursor_mark()
+    return CURSOR_PREFIX + base64.urlsafe_b64encode(json.dumps(rec).encode()).decode()
+
+
+def rerank_cursor_mark(cursor):
+    """The variants a rerank cursor names; "" without any, or for one decode_rerank_cursor will refuse."""
+    try:
+        return str(json.loads(base64.urlsafe_b64decode(cursor[len(CURSOR_PREFIX):].encode())).get("v") or "")
+    except (ValueError, AttributeError):
+        return ""
 
 
 def decode_rerank_cursor(cursor):
@@ -383,7 +397,7 @@ def reranked_response(request, params, index_name, build_search, query=None, key
         raw = resp.to_dict()["hits"]["hits"]
         last = raw[-1].get("sort") if len(raw) == per_page else None
         return resp, {"reranked": False, "rerank_reason": "model_unavailable", "page": None,
-                      "next_cursor": encode_cursor(last) if last else None}
+                      "next_cursor": encode_cursor(last, cursor_mark()) if last else None}
 
     ids, scores = entry["ids"], entry["scores"]
     n = len(ids)
@@ -420,8 +434,8 @@ def reranked_response(request, params, index_name, build_search, query=None, key
         if end < n:
             meta["next_cursor"] = encode_rerank_cursor(end, key)
         elif end == n:
-            meta["next_cursor"] = encode_cursor(entry["after"]) if entry["after"] else None
+            meta["next_cursor"] = encode_cursor(entry["after"], cursor_mark()) if entry["after"] else None
         else:
             last = tail[-1].get("sort") if len(tail) == end - window else None
-            meta["next_cursor"] = encode_cursor(last) if last else None
+            meta["next_cursor"] = encode_cursor(last, cursor_mark()) if last else None
     return out, meta

@@ -384,10 +384,20 @@ def _how_the_builder_wrote(q, qsn):
     typed, with a leading + or - escaped into text (escape_undocumented_lucene, oxjob
     #2903), and/or with its stop-word phrases on the fields' exact twins (oxjob #2302);
     None when the builder changed it some other way."""
-    from core.search import escape_undocumented_lucene, stop_word_phrases_on_exact_fields
+    from core.search import SearchOpenAlex, escape_undocumented_lucene, stop_word_phrases_on_exact_fields
 
     fields = qsn.get("fields") or [qsn.get("default_field")]
-    for escape in (lambda text: text, escape_undocumented_lucene):
+    escapes = [lambda text: text, escape_undocumented_lucene]
+    if all(fields) and len(fields) <= 3:
+        # or with its other spellings written in (oxjob #4131), which go in again beside the keywords
+        names = [f.partition("^")[0] for f in fields] + [None, None]
+        builder = SearchOpenAlex(q, primary_field=names[0], secondary_field=names[1], tertiary_field=names[2],
+                                 works_text=True)
+        kinds = builder.foldable_spellings()
+        if kinds:
+            escapes += [lambda text, escape=escape: builder.fold_spellings(escape(text), kinds) or escape(text)
+                        for escape in escapes]
+    for escape in escapes:
         if escape(q) == qsn.get("query"):
             return escape
         if not all(fields):
@@ -397,6 +407,25 @@ def _how_the_builder_wrote(q, qsn):
                 return lambda text, escape=escape, suffix=suffix: stop_word_phrases_on_exact_fields(
                     escape(text), fields, suffix)
     return None
+
+
+def _is_lean_plain_text(base):
+    """Is `base` a lean plain search and nothing else (oxjob #4131): the cross-field clause, alone or beside its
+    alternate-titles branch, with its boosts? A base with one more spelling ORed in is not."""
+    b = base.get("bool", {})
+    if set(b) != {"must", "should"} or len(b["must"]) != 1:
+        return False
+    queries = b["must"][0].get("dis_max", {}).get("queries") or b["must"]
+    if "multi_match" not in queries[0] or len(queries) > 2:
+        return False
+    return all("match" in q.get("bool", {}).get("must", [q])[0] for q in queries[1:])
+
+
+def _has_indexed_word(text):
+    """Does the analyzer keep any of `text`? It drops `&`, `and/or` and `it's` whole, and a clause on nothing
+    matches nothing."""
+    words = re.findall(r"[\w'’]+", re.sub(r"['’]s\b", "", text.lower()))
+    return any(w not in STOP_EN and any(c.isalpha() or c.isdecimal() for c in w) for w in words)
 
 
 def with_keywords(q, rec, base, text_fields):
@@ -435,6 +464,12 @@ def with_keywords(q, rec, base, text_fields):
     left = [t for t in rec["leftover"] if t.lower() not in STOP]
     if left:
         must.append(text(" ".join(left)))
+    # oxjob #4131: each part asks for its words in the same fields or for a keyword, so the rule alone finds all a
+    # lean plain base finds. Not when a part is text the analyzer drops ("research & development", whose `&` is left
+    # over): the rule then finds less, and only the base has those works.
+    parts = [span for span, _ in rec["segments"]] + ([" ".join(left)] if left else [])
+    if _is_lean_plain_text(base) and all(_has_indexed_word(part) for part in parts):
+        return {"bool": {"must": must, "should": base["bool"]["should"]}}
     return {"bool": {"should": [base, {"bool": {"must": must}}], "minimum_should_match": 1}}
 
 
@@ -445,15 +480,14 @@ def keyword_bonus(query, rec, weight=KEYWORD_BONUS):
 def keyword_bonus_for_groups(query, groups, weight=KEYWORD_BONUS):
     if not groups:
         return query
-    return {
-        "bool": {
-            "must": [query],
-            "should": [
-                {"constant_score": {"filter": {"terms": {"keywords.id": g}}, "boost": weight / len(groups)}}
-                for g in groups
-            ],
-        }
-    }
+    bonus = [
+        {"constant_score": {"filter": {"terms": {"keywords.id": g}}, "boost": weight / len(groups)}}
+        for g in groups
+    ]
+    if set(query) == {"bool"} and set(query["bool"]) == {"must", "should"}:
+        # a lean search (oxjob #4131): the bonus joins its other optional boosts, the same sum with one level less
+        return {"bool": {"must": query["bool"]["must"], "should": query["bool"]["should"] + bonus}}
+    return {"bool": {"must": [query], "should": bonus}}
 
 
 def text_fields_for(search_type, with_fulltext):

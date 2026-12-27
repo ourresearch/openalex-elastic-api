@@ -26,6 +26,7 @@ from flask import jsonify, request
 
 import settings
 from core.cursor import handle_cursor
+from core.search_variants import follow_cursor
 from core.exceptions import APIError, APIQueryParamsError
 from core.paginate import get_per_page
 from core.preference import (
@@ -552,6 +553,7 @@ def _execute_oqo(oqo_or_dict, view_params=None):
         params = _build_params_from_oqo(oqo, request)
         # again on the query a set in parentheses resolved to: its plain group by is only a group by now (#2033)
         validate_sample_view(params, door="oql")  # the URL door runs it in parse_params (oxjob #2003)
+        follow_cursor(params)  # a cursor page runs the query its walk started with (oxjob #4131)
     except APIQueryParamsError as e:
         return _error_response(str(e), "invalid_params", status=400)
 
