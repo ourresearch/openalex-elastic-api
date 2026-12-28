@@ -57,25 +57,26 @@ def query_strings(body):
 # ---------- off: byte-identical ----------
 
 # sha1 of each search's five bodies on master 6fac6a08, before this change. A later change to today's query on
-# purpose: put the new values in.
+# purpose: put the new values in. (28 Dec: the nine plain ones, when a title's phrase became optional beside its
+# required words.)
 BEFORE = {
-    "graphene": "d4379c6611c6",
-    "zebra stripes": "1e3a326faf44",
-    "climate change policy in africa": "5f75ab856fbb",
-    "It": "2a11097c2b99",
+    "graphene": "d515071cfaa8",
+    "zebra stripes": "00b63919bb48",
+    "climate change policy in africa": "bdf6ac13ffbb",
+    "It": "b59fd4b8c8a4",
     "\"climate change\" AND policy": "5634940239a3",
     "zebra OR horse": "71fa1de8eca3",
     "\"zebra stripes\"": "d0ec3eaa367a",
     "machin*": "e11363f74a3d",
-    "US Army": "bd06954eca34",
+    "US Army": "04874abaf362",
     "US AND CO2": "c9988483e2d0",
-    "vitamin b12 deficiency": "7b8964471c23",
+    "vitamin b12 deficiency": "d1518636ffd3",
     "\"CO2 emissions\"": "3cdff23a5072",
-    "Green's function": "b8bc81c06e2a",
+    "Green's function": "c61fc0a383a5",
     "Green's AND zebra": "0af127047560",
-    "การศึกษา ไทย": "848096a4cc6c",
+    "การศึกษา ไทย": "9d5f0c602aab",
     "zebra NOT horse": "c8a9d592b6bf",
-    "climate change & CO2": "aa8bebcdd5b9",
+    "climate change & CO2": "031f4b348e3d",
     "\"smart phone\"~3": "e1bf44ea92c2",
 }
 

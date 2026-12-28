@@ -2046,10 +2046,14 @@ class SearchOpenAlex:
             )
             if self.match_only:
                 return match
-            return match | Q(
+            # A text holding the phrase holds every word, so the phrase finds nothing the
+            # words don't: it only adds to the score (oxjob #4131). As a `should` beside the
+            # required words, Elasticsearch checks it only on works it already found.
+            phrase = Q(
                 "match_phrase",
                 **{self.primary_field: {"query": self.search_terms, "boost": 2}},
             )
+            return Q("bool", must=[match], should=[phrase])
 
     def primary_secondary_match_query(self):
         """Searches primary and secondary fields."""

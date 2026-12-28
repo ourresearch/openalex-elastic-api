@@ -381,10 +381,21 @@ class TestWildcardQueryRouting:
         q = search_oa.primary_match_query()
         q_dict = q.to_dict()
         assert "bool" in q_dict
-        should = q_dict["bool"]["should"]
-        query_types = [list(clause.keys())[0] for clause in should]
-        assert "match" in query_types
-        assert "match_phrase" in query_types
+        # the words are required; the phrase only adds to the score (oxjob #4131)
+        assert q_dict["bool"] == {
+            "must": [{"match": {"display_name": {"query": "machine learning", "operator": "and"}}}],
+            "should": [{"match_phrase": {"display_name": {"query": "machine learning", "boost": 2}}}],
+        }
+
+    def test_plain_search_keeps_the_phrase_optional_when_combined(self):
+        """ANDed, ORed or negated with another query, the phrase must never become required (oxjob #4131)."""
+        q = SearchOpenAlex(search_terms="machine learning").primary_match_query()
+        other = SearchOpenAlex(search_terms="zebra stripes").primary_match_query()
+        words = q.to_dict()["bool"]["must"][0]
+        both = (q & other).to_dict()["bool"]
+        assert words in both["must"] and not any("match_phrase" in c for c in both["must"])
+        assert (q | other).to_dict()["bool"]["should"] == [q.to_dict(), other.to_dict()]
+        assert (~q).to_dict() == {"bool": {"must_not": [words]}}
 
     def test_question_mark_punctuation_uses_match(self):
         """Trailing ? as punctuation should NOT trigger query_string."""
