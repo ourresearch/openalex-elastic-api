@@ -125,6 +125,9 @@ RERANK_ENABLED = os.environ.get("RERANK_ENABLED", "true").lower() == "true"
 RERANK_WINDOW = 100
 RERANK_TIMEOUT_S = float(os.environ.get("RERANK_TIMEOUT_S", "0.6"))
 RERANK_CACHE_SECONDS = 24 * 3600
+# A reranked page fetches its records by ID alone, with the relevance scores of the search that found them, instead of
+# running the whole text query a second time (oxjob #4131). Off = the second query as before.
+RERANK_FETCH_BY_ID = os.environ.get("RERANK_FETCH_BY_ID", "false").lower() in ("1", "true")
 
 # oxjob #2500 (card C4d4933a67b, decided 14 Dec 2026): a list search an API caller sends by POST / (a query too long for
 # a URL, e.g. a systematic-review strategy) gets this many seconds of Elasticsearch time instead of #521's 5. Searches

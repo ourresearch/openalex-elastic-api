@@ -29,6 +29,7 @@ import threading
 import time
 
 import requests
+from elasticsearch_dsl import Search
 from elasticsearch_dsl.response import Response
 
 import settings
@@ -253,11 +254,13 @@ def cache_set(key, entry):
     cache_set(key, entry, settings.RERANK_CACHE_SECONDS)
 
 
-def compute_order(base_search, params, key, query=None):
+def compute_order(base_search, params, key, query=None, ran=None):
     """Fetch the normal top RERANK_WINDOW (titles only), ask Jev, cache the order.
-    Returns the cache entry, or None if Jev didn't answer in time."""
+    Returns the cache entry, or None if Jev didn't answer in time. `ran`: a list to add the search's response to."""
     window = settings.RERANK_WINDOW
     resp = _window(base_search.source(LIGHT_SOURCE), 0, window).execute()
+    if ran is not None:
+        ran.append(resp)
     raw = resp.to_dict()["hits"]["hits"]
     cands = []
     for h in raw:
@@ -276,6 +279,11 @@ def compute_order(base_search, params, key, query=None):
         order = sorted(range(len(cands)), key=lambda i: (-p[i], i))
         entry["ids"] = [cands[i]["id"] for i in order]
         entry["scores"] = [round(p[i], 4) for i in order]
+        if settings.RERANK_FETCH_BY_ID:
+            # For _fetch_by_id (oxjob #4131). Only ever add keys: code without the setting reads these entries too.
+            entry["es_scores"] = [raw[i].get("_score") for i in order]
+            if resp.to_dict().get("timed_out"):
+                entry["timed_out"] = True  # the order came from partial results: every page read from it says so
     cache_set(key, entry)
     return entry
 
@@ -367,6 +375,23 @@ def price_without_surcharge(charged_usd, surcharge, meta):
 
 # ---------- the reranked page ----------
 
+def _fetch_by_id(base, ids):
+    """The records of `ids` without the text query (oxjob #4131): looking a long query's words up in every segment is
+    most of its cost, and an ID filter beside it doesn't avoid that. Same index, connection, _source and request
+    params as `base`; its preference picks the shard copies the first search read, so they hold the same records."""
+    s = Search(using=base._using, index=base._index).params(**base._params).source(**base._source)
+    return _window(s.filter("terms", id=ids), 0, len(ids)).execute()
+
+
+def _add_up(d, ran, entry=None):
+    """With RERANK_FETCH_BY_ID, the answer `d` reports for all the searches this request ran: their summed took, and
+    timed_out if any was cut short, or the one that found the order was (a fetch by ID is too quick to show it)."""
+    if settings.RERANK_FETCH_BY_ID:
+        bodies = [r.to_dict() for r in ran]
+        timed_out = any(b.get("timed_out") for b in bodies) or bool((entry or {}).get("timed_out"))
+        d.update(took=sum(b.get("took") or 0 for b in bodies), timed_out=timed_out)
+
+
 def reranked_response(request, params, index_name, build_search, query=None, key_extra=None):
     """The reranked page as (response, meta_overrides), or None to run the normal
     search instead (page past the window, a normal cursor, or Jev unavailable).
@@ -385,10 +410,11 @@ def reranked_response(request, params, index_name, build_search, query=None, key
     base = build_search(first_page)
     key = rr["k"] if rr else cache_key(request, index_name, key_extra)
     entry = cache_get(key)
+    ran = []  # the response of each search this request runs
     if entry is not None:
         record("cache_hit")
     else:
-        entry = compute_order(base, params, key, query)
+        entry = compute_order(base, params, key, query, ran)
     if entry is None:
         if not rr:
             return None
@@ -397,6 +423,7 @@ def reranked_response(request, params, index_name, build_search, query=None, key
         resp = _window(base, start, per_page).execute()
         raw = resp.to_dict()["hits"]["hits"]
         last = raw[-1].get("sort") if len(raw) == per_page else None
+        _add_up(resp.to_dict(), ran + [resp])
         return resp, {"reranked": False, "rerank_reason": "model_unavailable", "page": None,
                       "next_cursor": encode_cursor(last, cursor_mark()) if last else None}
 
@@ -407,7 +434,14 @@ def reranked_response(request, params, index_name, build_search, query=None, key
     hits = []
     resp = None
     if head:
-        resp = _window(base.filter("terms", id=head), 0, len(head)).execute()
+        # an entry cached without the first search's scores needs the query again to get them
+        es_scores = entry.get("es_scores") if settings.RERANK_FETCH_BY_ID else None
+        if es_scores:
+            resp = _fetch_by_id(base, head)
+            es_score_of = dict(zip(ids, es_scores))
+        else:
+            resp = _window(base.filter("terms", id=head), 0, len(head)).execute()
+        ran.append(resp)
         by_id = {h["_source"]["id"]: h for h in resp.to_dict()["hits"]["hits"]}
         score_of = dict(zip(ids, scores))
         for i in head:
@@ -415,16 +449,21 @@ def reranked_response(request, params, index_name, build_search, query=None, key
             if h is None:
                 continue  # left the index since the order was cached
             h["_source"]["rerank_score"] = score_of[i]
+            if es_scores:
+                h["_score"] = es_score_of[i]
             hits.append(h)
     tail = []
     if end > n and n == window:
         tail_resp = _window(base, window, end - window).execute()
+        ran.append(tail_resp)
         tail = tail_resp.to_dict()["hits"]["hits"]
         resp = resp or tail_resp
     if resp is None:
         resp = _window(base, 0, 0).execute()
+        ran.append(resp)
 
     d = resp.to_dict()
+    _add_up(d, ran, entry)
     d["hits"]["hits"] = hits + tail
     d["hits"]["total"] = {"value": entry["count"], "relation": "eq"}
     out = Response(base, d)
