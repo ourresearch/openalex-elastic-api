@@ -184,3 +184,11 @@ def test_a_walk_the_model_drops_out_of_reports_both_searches(ask, es, monkeypatc
     after, took, _ = ask(True, url)
     assert after == before and after["meta"]["reranked"] is False
     assert (took_before, took) == (TEXT_TOOK, 2 * TEXT_TOOK)
+
+
+@pytest.mark.parametrize("on", [False, True])
+@pytest.mark.parametrize("per_page", [50, 100, 120])
+def test_a_cursor_page_that_holds_every_match_ends_the_walk(ask, monkeypatch, on, per_page):
+    monkeypatch.setattr(sys.modules[__name__], "FOUND", FOUND[:40])
+    answer, _, _ = ask(on, f"{URL}&per_page={per_page}&cursor=*")
+    assert len(answer["results"]) == 40 and answer["meta"]["next_cursor"] is None

@@ -476,6 +476,6 @@ def reranked_response(request, params, index_name, build_search, query=None, key
         elif end == n:
             meta["next_cursor"] = encode_cursor(entry["after"], cursor_mark()) if entry["after"] else None
         else:
-            last = tail[-1].get("sort") if len(tail) == end - window else None
+            last = tail[-1].get("sort") if tail and len(tail) == end - window else None
             meta["next_cursor"] = encode_cursor(last, cursor_mark()) if last else None
     return out, meta
