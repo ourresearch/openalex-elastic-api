@@ -115,6 +115,9 @@ WORKS_SEARCH_SHAPE = os.environ.get("WORKS_SEARCH_SHAPE", "today").lower()
 # A Boolean or quoted works search with a second spelling (US / U.S., CO2 / CO 2, a curly apostrophe; oxjob #4131):
 # "copies" = the whole query again in the other spelling; "folded" = each word beside its other spelling, in one query.
 WORKS_SEARCH_SPELLINGS = os.environ.get("WORKS_SEARCH_SPELLINGS", "copies").lower()
+# A works list request with ?select= asks Elasticsearch only for the _source fields those names read (oxjob #4131;
+# works/schemas.py source_fields), instead of nearly the whole record. Off = the request as before.
+WORKS_SELECT_SOURCE = os.environ.get("WORKS_SELECT_SOURCE", "false").lower() in ("1", "true")
 # Top-level search= / default.search also match keywords (title + abstract + fulltext + keywords, oxjob #1521).
 SEARCH_KEYWORDS = os.environ.get("SEARCH_KEYWORDS", "true").lower() == "true"
 # rerank=true (oxjob #1521): Jev reorders the top RERANK_WINDOW results of a relevance-sorted works search.

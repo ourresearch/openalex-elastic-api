@@ -47,7 +47,7 @@ from core.sort import (
     sort_with_sample,
     with_tie_break,
 )
-from core.utils import get_data_version_connection, get_field
+from core.utils import get_data_version_connection, get_field, select_fields
 from core.validate import xpac_controls
 from core.vector_index import vector_semantic_search
 
@@ -58,6 +58,7 @@ def shared_view(request, fields_dict, index_name, default_sort, connection=None,
         connection = get_data_version_connection(request)
     params = parse_params(request, extra_valid_params)
     follow_cursor(params)  # a cursor page runs the query its walk started with (oxjob #4131)
+    params["select"] = select_fields(request)  # for set_source; the view has checked the names
 
     # Merge default filters with user filters
     if default_filters:
@@ -251,7 +252,7 @@ def _independent_groups_echo(x_query, group_bys):
 def construct_query(params, fields_dict, index_name, default_sort, connection):
     s = Search(index=index_name, using=connection)
 
-    s = set_source(index_name, s)
+    s = set_source(index_name, s, params.get("select"))
 
     s = set_size(params, s)
 
@@ -283,8 +284,13 @@ def construct_query(params, fields_dict, index_name, default_sort, connection):
     return s
 
 
-def set_source(index_name, s):
+def set_source(index_name, s, select=None):
+    """Which _source fields Elasticsearch returns. `select`: the result fields the request names, or None for all;
+    on works only those are fetched when settings.WORKS_SELECT_SOURCE is on (oxjob #4131)."""
     if index_name.startswith("works"):
+        if select and settings.WORKS_SELECT_SOURCE:
+            from works.schemas import source_fields  # at call time: the works package imports this module
+            s = s.source(includes=source_fields(select))
         s = s.source(
             excludes=[
                 "abstract",

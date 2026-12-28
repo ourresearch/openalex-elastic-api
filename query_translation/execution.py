@@ -281,6 +281,7 @@ def _build_params_from_oqo(oqo: OQO, request):
         "per_page": per_page,
         "sample": oqo.sample,
         "seed": seed,
+        "select": oqo.select,
         "q": None,
         "search": "<oqo-search>" if has_search else None,
         "search_type": None,
@@ -654,7 +655,7 @@ def _execute_oqo(oqo_or_dict, view_params=None):
 
     def build_search(p, sq=search_q, fq=filter_q):
         s = Search(index=index_name, using=connection)
-        s = set_source(index_name, s)
+        s = set_source(index_name, s, p["select"])
         s = _set_size(p, s)
         s = _set_cursor_pagination(p, s)
         if sq is not None:
@@ -716,7 +717,7 @@ def _execute_oqo(oqo_or_dict, view_params=None):
             )
 
     s = Search(index=index_name, using=connection)
-    s = set_source(index_name, s)
+    s = set_source(index_name, s, params["select"])
     s = _set_size(params, s)
     s = _set_cursor_pagination(params, s)
     if search_q is not None:
@@ -1314,7 +1315,7 @@ def _execute_semantic_oqo(
     # executor's own pipeline stages (set_source / size / cursor / sort / group)
     # for parity with the normal OQO path rather than legacy's extra stages.
     s = Search(index=index_name, using=connection)
-    s = set_source(index_name, s)
+    s = set_source(index_name, s, params["select"])
     s = _set_size(params, s)
     s = _set_cursor_pagination(params, s)
     try:

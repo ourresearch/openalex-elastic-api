@@ -707,6 +707,26 @@ class WorksSchema(Schema):
         ordered = True
 
 
+# The _source fields a result field is made from, where that isn't the one field of the same name (oxjob #4131). A new
+# field that reads another field goes here, or select= serves it empty (tests/unit/test_select_source_4131.py checks
+# every field). `id` needs no mention: source_fields always asks for it.
+SOURCE_FIELDS = {
+    "relevance_score": (),  # the hit's _score
+    "rerank_score": (),  # put on the hit by core/rerank.py
+    "is_traditional": ("type",),
+    "is_authors_truncated": ("authors_count", "authorships"),
+    "content_urls": ("has_content",),  # and id
+    "cited_by_api_url": (),  # id
+}
+
+
+def source_fields(select):
+    """The _source fields a works list needs for the result fields in `select`. Always `id`: `lineage` falls back on
+    it, URLs are built from it, and core/rerank.py matches hits by it. Sorted, so the order of a select doesn't
+    split core/es_response_cache.py's entries."""
+    return sorted({"id"}.union(*(SOURCE_FIELDS.get(name, (name,)) for name in select)))
+
+
 # the names ?select= takes (core.utils.check_select_fields, core.properties.get_selectable_fields), gated (oxjob #3262)
 WorksSchema.select_names = release_gate.works_select_names(WorksSchema._declared_fields)
 
