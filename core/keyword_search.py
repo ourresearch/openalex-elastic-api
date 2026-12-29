@@ -396,7 +396,10 @@ def _how_the_builder_wrote(q, qsn):
         kinds = builder.foldable_spellings()
         if kinds:
             # None when the spellings can't be written into a text: the builder's own query then stands
-            escapes += [lambda text, escape=escape: builder.fold_spellings(escape(text), kinds) for escape in escapes]
+            # the elided forms go in alone where the others can't (oxjob #3960)
+            tries = [kinds] + ([("elided",)] if "elided" in kinds[1:] else [])
+            escapes += [lambda text, escape=escape, kinds=kinds: builder.fold_spellings(escape(text), kinds)
+                        for kinds in tries for escape in escapes]
 
     def on_twins(escape, suffix):
         def write(text):
@@ -454,6 +457,17 @@ def _has_indexed_word(text):
     return any(w not in STOP_EN and w.isalnum() and any(c.isalpha() or c.isdecimal() for c in w) for w in words)
 
 
+def _elided_text(words, fields):
+    """Plain `words` as query_string text with their elided forms (oxjob #3960); None when they gain none."""
+    from core.elided_articles import languages  # it reads this module's word lists
+    from core.search import SearchOpenAlex
+
+    if not languages():
+        return None
+    spelled = SearchOpenAlex(words, primary_field=fields[0].partition("^")[0], is_works=True).elided_spelling()
+    return spelled and spelled.search_terms
+
+
 def with_keywords(q, rec, base, text_fields):
     """The keyword rule for query `q` around the text query `base` (an ES dict, no
     citation boost). text_fields: the fields a keyword phrase's text side searches."""
@@ -483,8 +497,15 @@ def with_keywords(q, rec, base, text_fields):
     if not rec["segments"]:
         return base
 
+    elides = _elided_text(q, text_fields) is not None
+
     def text(words, fields):
-        return {"multi_match": {"query": words, "fields": fields, "type": "cross_fields", "operator": "and"}}
+        clause = {"multi_match": {"query": words, "fields": fields, "type": "cross_fields", "operator": "and"}}
+        elided = _elided_text(words, fields) if elides else None
+        if elided is None:
+            return clause
+        forms = {"query_string": {"query": elided, "fields": fields, "default_operator": "AND"}}
+        return {"dis_max": {"queries": [clause, forms]}}
 
     left = [t for t in rec["leftover"] if t.lower() not in STOP]
 

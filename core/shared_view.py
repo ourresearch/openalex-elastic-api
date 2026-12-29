@@ -8,6 +8,7 @@ from elasticsearch_dsl import Search
 import settings
 from core import es_response_cache, merged_ids, rerank
 from core.cursor import drop_peeked_hit, get_next_cursor, handle_cursor, peek_one_more
+from core.elided_articles import built_within, filter_languages
 from core.exceptions import APIPaginationError, APIQueryParamsError
 from core.filter import filter_records
 from core.group_by.results import (
@@ -249,6 +250,7 @@ def _independent_groups_echo(x_query, group_bys):
     return x_query
 
 
+@built_within(lambda params, *_, **__: filter_languages(params.get("filters")))
 def construct_query(params, fields_dict, index_name, default_sort, connection):
     s = Search(index=index_name, using=connection)
 

@@ -115,6 +115,9 @@ WORKS_SEARCH_SHAPE = os.environ.get("WORKS_SEARCH_SHAPE", "today").lower()
 # A Boolean or quoted works search with a second spelling (US / U.S., CO2 / CO 2, a curly apostrophe; oxjob #4131):
 # "copies" = the whole query again in the other spelling; "folded" = each word beside its other spelling, in one query.
 WORKS_SEARCH_SPELLINGS = os.environ.get("WORKS_SEARCH_SPELLINGS", "copies").lower()
+# "elided" = a stemmed works search filtered to French, Italian or Catalan also finds a word behind its elided article
+# (`éducation` in "l'éducation", oxjob #3960; core/elided_articles.py). Goes away with the works-v45 index.
+WORKS_ELIDED_ARTICLES = os.environ.get("WORKS_ELIDED_ARTICLES", "off").lower()
 # A works list request with ?select= asks Elasticsearch only for the _source fields those names read (oxjob #4131;
 # works/schemas.py source_fields), instead of nearly the whole record. Off = the request as before.
 WORKS_SELECT_SOURCE = os.environ.get("WORKS_SELECT_SOURCE", "false").lower() in ("1", "true")

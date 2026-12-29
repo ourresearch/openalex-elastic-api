@@ -1,7 +1,7 @@
-"""Which way this request's works searches are written (oxjob #4131): the WORKS_SEARCH_SHAPE and
-WORKS_SEARCH_SPELLINGS settings, except that a cursor walk keeps the query its first page ran.
+"""Which way this request's works searches are written (oxjob #4131): the WORKS_SEARCH_SHAPE,
+WORKS_SEARCH_SPELLINGS and WORKS_ELIDED_ARTICLES settings, except that a cursor walk keeps the query its first page ran.
 
-Both change scores, and a relevance cursor is a position in one query's scores. So a plain cursor names the
+Each changes scores, and a relevance cursor is a position in one query's scores. So a plain cursor names the
 non-default variants its query ran with (core/cursor.py), and a page asked for by cursor runs exactly those: today's
 query when it names none, the lean one when it names it, whatever the settings say by then.
 
@@ -11,7 +11,8 @@ from flask import g, has_app_context
 
 import settings
 
-SWITCHES = {"lean": "WORKS_SEARCH_SHAPE", "folded": "WORKS_SEARCH_SPELLINGS"}
+SWITCHES = {"lean": "WORKS_SEARCH_SHAPE", "folded": "WORKS_SEARCH_SPELLINGS",
+            "elided": "WORKS_ELIDED_ARTICLES"}
 
 
 def _on(variant):
@@ -27,6 +28,10 @@ def works_search_shape():
 
 def works_search_spellings():
     return "folded" if _on("folded") else "copies"
+
+
+def works_elided_articles():
+    return _on("elided")
 
 
 def cursor_mark():

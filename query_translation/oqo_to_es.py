@@ -19,6 +19,7 @@ from typing import Optional
 from elasticsearch_dsl import Q
 
 from core import merged_ids
+from core.elided_articles import built_within, row_languages
 from core.exceptions import APIError, APIQueryParamsError
 from core.fields import CollectionField, OpenAlexIDField, OpenAlexURLTermField
 from core.collection_resolver import check_collection_reference_count
@@ -34,6 +35,7 @@ class OQOTranslationError(APIQueryParamsError):
     pass
 
 
+@built_within(lambda oqo, *_, **__: row_languages(oqo.filter_rows))
 def oqo_to_q(oqo: OQO, fields_dict) -> Optional[Q]:
     """Translate the filter portion of an OQO into a single ES `Q` object.
 
@@ -130,6 +132,7 @@ def _all_search_leaves(node) -> bool:
     return isinstance(node, LeafFilter) and _is_search_column(node.column_id)
 
 
+@built_within(lambda oqo, *_, **__: row_languages(oqo.filter_rows))
 def oqo_to_search_and_filter_q(oqo: OQO, fields_dict, scoring: bool = True):
     """Split an OQO into `(search_q, filter_q)` so the executor can apply search
     in *query* (scoring) context and exact filters in *filter* context — exactly
