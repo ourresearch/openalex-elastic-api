@@ -26,6 +26,7 @@ from core.search import (
 )
 from core.name_search import is_name_search_index
 from core.merged_ids import merged_winner, note_resolved, with_winners
+from core.merged_keywords import surviving_keyword
 from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, parent_link_type_key
 from core.utils import SHORT_OPENALEX_ID_PATTERN, get_full_openalex_id, normalize_openalex_id, strict_openalex_id
 import settings
@@ -1332,6 +1333,8 @@ class TermField(Field):
                 self.value = val
                 formatted_val = self._get_formatted_value()
                 formatted_values.append(formatted_val)
+            if self.param == "keywords.id":
+                formatted_values = self._with_surviving_keywords(formatted_values)
 
             # For DOI, we need to handle both v1 (full URL) and v2 (short form)
             # DOIs are stored lowercase, so we must lowercase the query values
@@ -1814,9 +1817,7 @@ class TermField(Field):
                 kwargs_old_format = {self.es_field(): query}
                 q = ~(Q("term", **kwargs_new_format) | Q("term", **kwargs_old_format))
             elif self.param == "keywords.id":
-                formatted_version = f"https://openalex.org/keywords/{query}"
-                kwargs = {self.es_field(): formatted_version}
-                q = ~Q("term", **kwargs)
+                q = ~self._keyword_query(query)
             elif (
                 self.param
                 and self.param.endswith("license_id")
@@ -1871,9 +1872,7 @@ class TermField(Field):
             kwargs_old_format = {self.es_field(): self.value}
             q = Q("term", **kwargs_new_format) | Q("term", **kwargs_old_format)
         elif self.param == "keywords.id":
-            formatted_version = f"https://openalex.org/keywords/{self.value}"
-            kwargs = {self.es_field(): formatted_version}
-            q = Q("term", **kwargs)
+            q = self._keyword_query(self.value)
         elif (
             self.param
             and self.param.endswith("license_id")
@@ -1903,6 +1902,17 @@ class TermField(Field):
             kwargs = {self.es_field(): self.value}
             q = Q("term", **kwargs)
         return q
+
+    def _keyword_query(self, slug):
+        """`term` on one keyword id; a retired id also matches the keyword it was merged into (oxjob #3902)."""
+        urls = self._with_surviving_keywords([f"https://openalex.org/keywords/{slug}"])
+        return Q("term", **{self.es_field(): urls[0]}) if len(urls) == 1 else Q("terms", **{self.es_field(): urls})
+
+    @staticmethod
+    def _with_surviving_keywords(urls):
+        """`urls` (full keyword ids) plus the survivor of each retired one among them."""
+        survivors = [f"https://openalex.org/keywords/{s}" for s in map(surviving_keyword, urls) if s]
+        return urls + [u for u in dict.fromkeys(survivors) if u not in urls]
 
     @staticmethod
     def _topic_id_url(value):

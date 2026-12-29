@@ -18,6 +18,7 @@ import urllib.parse
 from collections import OrderedDict
 from typing import Callable, Dict, List, Optional
 
+from core.merged_keywords import surviving_keyword
 from core.utils import get_display_name as _get_display_name
 from query_translation import oql_lang
 from query_translation.oqo import OQO, metric_sort_as_table
@@ -80,8 +81,10 @@ def safe_get_display_name(entity_id: str):
                 get_display_names_keywords_licenses_topics,
             )
             full_id = f"https://openalex.org/{entity_id}"
-            names = get_display_names_keywords_licenses_topics([full_id]) or {}
-            return names.get(full_id)
+            survivor = surviving_keyword(entity_id)  # a retired id shows its survivor's name (oxjob #3902)
+            ids = [full_id] + ([f"https://openalex.org/keywords/{survivor}"] if survivor else [])
+            names = get_display_names_keywords_licenses_topics(ids) or {}
+            return next((names[i] for i in ids if i in names), None)
         # Pass just the short ID - get_display_name prepends the URL
         return _get_display_name(short_id)
     except Exception:

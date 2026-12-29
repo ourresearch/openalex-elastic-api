@@ -10,6 +10,7 @@ import settings
 from clinical_trials.contract import TRIAL_ID
 from core.release_gate import trials_visible
 from core.merged_ids import merged_winner
+from core.merged_keywords import surviving_keyword
 from works import lakebase
 
 logger = logging.getLogger(__name__)
@@ -1118,6 +1119,9 @@ def keywords_id_get(id):
     response = s.filter(query).execute()
         
     if not response:
+        survivor = surviving_keyword(clean_id)
+        if survivor:  # merged into another keyword (oxjob #3902)
+            return redirect(url_for("ids.keywords_id_get", id=survivor, **request.args), code=301)
         abort(404)
         
     keywords_schema = KeywordsSchema(context={"display_relevance": False}, only=only_fields)
