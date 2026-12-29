@@ -1632,7 +1632,8 @@ class SearchOpenAlex:
         if '\\"' in text or text.count('"') % 2:
             return None
         if fields is None:  # as primary_secondary_tertiary_match_query weighs them
-            fields = [self.primary_field, f"{self.secondary_field}^0.5", self.tertiary_field or ""]
+            own = (self.primary_field, self.secondary_field and f"{self.secondary_field}^0.5", self.tertiary_field)
+            fields = [f for f in own if f]
         off_full_text = [f for f in fields if f.partition("^")[0] not in FULLTEXT_FIELDS]
         own_fields = off_full_text if len(off_full_text) < len(fields) else []  # [] = every field `text` searches
         found, safe = set(), True
