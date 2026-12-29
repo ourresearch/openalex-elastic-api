@@ -53,7 +53,8 @@ CLINICAL_TRIALS_PUBLIC = os.environ.get("CLINICAL_TRIALS_PUBLIC", "") == "1"
 # Launch B; core.release_gate): unset, works answer as before trials existed, whatever ES holds. "1" serves them.
 CLINICAL_TRIALS_WORKS_PUBLIC = os.environ.get("CLINICAL_TRIALS_WORKS_PUBLIC", "") == "1"
 # The build steps that have run over every trial (fields.json `fills`): only their fields are served, each on every
-# record, so "not processed yet" never shows (SCHEMA § 3.11). Add matching, links or later as each one finishes.
+# record, so "not processed yet" never shows (SCHEMA § 3.11). Add classifiers or later as each
+# one finishes; classifiers opens the topic, keyword and SDG filters too (oxjob #4249).
 CLINICAL_TRIALS_FILLED_STEPS = frozenset(
     s.strip() for s in os.environ.get("CLINICAL_TRIALS_FILLED_STEPS", "day-one,build,matching,links").split(",") if s.strip())
 CONTINENTS_INDEX = "continents-v1"

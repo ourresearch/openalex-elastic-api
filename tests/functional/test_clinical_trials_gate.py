@@ -203,25 +203,100 @@ def test_contract_group_bys_are_groupable():
     assert {p: why for p, why in refused.items() if why} == {}
 
 
-def test_filters_no_trial_can_fill_refuse_with_why():
+TODAY = {"day-one", "build", "matching", "links"}      # the default CLINICAL_TRIALS_FILLED_STEPS
+CLASSIFIED = [
+    "primary_topic.id", "primary_topic.subfield.id", "primary_topic.field.id", "primary_topic.domain.id", "topics.id",
+    "topics.subfield.id", "topics.field.id", "topics.domain.id", "keywords.id", "sustainable_development_goals.id"]
+
+
+@pytest.fixture
+def fields_when_filled(monkeypatch):
+    """clinical_trials.fields as it boots with these steps filled; the module is put back after the test."""
+    import importlib
+
+    import clinical_trials.fields as module
+
+    saved = dict(module.__dict__)
+    # the reload binds sys.modules["settings"], which another test may have swapped for a stub
+    monkeypatch.setitem(sys.modules, "settings", module.settings)
+
+    def load(steps):
+        monkeypatch.setattr(module.settings, "CLINICAL_TRIALS_FILLED_STEPS", frozenset(steps))
+        return importlib.reload(module)
+
+    yield load
+    module.__dict__.clear()
+    module.__dict__.update(saved)
+
+
+def test_filters_no_trial_can_fill_refuse_with_why(fields_when_filled):
     """oxjob #3255: a filter on a field no trial holds, or on a registry OpenAlex holds no records from, answers a JSON
     400 that says why and what to use, never a silent 0; the served registries and filled fields still filter."""
     from core.exceptions import APIQueryParamsError
     from core.validate import group_by_rejection
-    from clinical_trials.contract import REGISTRY_KEYS
-    from clinical_trials.fields import EMPTY_FIELD_REFUSALS, SERVED_REGISTRIES
 
-    assert SERVED_REGISTRIES <= set(REGISTRY_KEYS)
-    closed = set(EMPTY_FIELD_REFUSALS) | {f"ids.{k}" for k in REGISTRY_KEYS if k not in SERVED_REGISTRIES}
+    module = fields_when_filled(TODAY)
+    fields_dict, served = module.fields_dict, module.SERVED_REGISTRIES
+    assert served <= set(REGISTRY_KEYS)
+    assert set(module.EMPTY_FIELD_REFUSALS) == {*CLASSIFIED, "has_content.markdown"}
+    closed = set(module.EMPTY_FIELD_REFUSALS) | {f"ids.{k}" for k in REGISTRY_KEYS if k not in served}
     assert {p for p, f in fields_dict.items() if f.filter_refusal} == closed
     assert len(closed) == 34    # 23 registries with no records and 11 fields no trial holds (21 Dec 2026)
-    for p in ("ids.eudract", "topics.id", "has_content.markdown"):
+    for p in ("ids.eudract", "has_content.markdown", *CLASSIFIED):
         with pytest.raises(APIQueryParamsError, match="can't be used as a filter"):
             url_query(fields_dict, f"{p}:x")
         assert group_by_rejection(fields_dict[p])
         assert fields_dict[p].unlisted
     assert "secondary_ids" in fields_dict["ids.eudract"].filter_refusal
     assert url_query(fields_dict, "ids.nct:NCT01131676") and not fields_dict["ids.nct"].filter_refusal
+
+
+def test_the_classifiers_step_opens_the_topic_keyword_and_sdg_filters(fields_when_filled):
+    """oxjob #4249: one env var opens the record fields and their filters together; has_content still refuses."""
+    from core.exceptions import APIQueryParamsError
+    from core.validate import group_by_rejection
+
+    module = fields_when_filled(TODAY | {"classifiers"})
+    fields_dict = module.fields_dict
+    assert set(module.EMPTY_FIELD_REFUSALS) == {"has_content.markdown"}
+    stored = {"primary_topic.id": ("T10109", "https://openalex.org/T10109"),
+              "topics.id": ("T10109", "https://openalex.org/T10109"),
+              "keywords.id": ("cancer", "https://openalex.org/keywords/cancer"),
+              "sustainable_development_goals.id": ("3", "https://metadata.un.org/sdg/3"),
+              **{f"{t}.{level}.id": ("27", f"https://openalex.org/{level}s/27")
+                 for t in ("primary_topic", "topics") for level in ("subfield", "field", "domain")}}
+    assert set(stored) == set(CLASSIFIED)
+    for p, (value, url) in stored.items():
+        assert repr(url) in str(url_query(fields_dict, f"{p}:{value}")), p      # the value the index stores
+        assert not group_by_rejection(fields_dict[p]) and not fields_dict[p].unlisted, p
+    with pytest.raises(APIQueryParamsError, match="can't be used as a filter"):
+        url_query(fields_dict, "has_content.markdown:true")
+    assert fields_dict["has_content.markdown"].unlisted
+
+
+@pytest.mark.parametrize("works_public, today, classified", [("0", "27.1.0", "27.3.0"), ("1", "27.2.0", "27.4.0")])
+def test_the_classifiers_step_moves_the_catalog_and_its_version_together(works_public, today, classified):
+    """One version never names two catalogs (oxjob #4249), each booted in a process of its own."""
+    import json
+    import os
+    import subprocess
+
+    boot = ("import json; from core.properties import render_properties; r = render_properties(); "
+            "print(json.dumps([r['meta']['version'], sorted(r['properties'].get('clinical-trials', []))]))")
+
+    def catalog(steps, public="1"):
+        env = {**os.environ, "PYTHONPATH": ".", "CLINICAL_TRIALS_PUBLIC": public,
+               "CLINICAL_TRIALS_WORKS_PUBLIC": works_public, "CLINICAL_TRIALS_FILLED_STEPS": ",".join(steps)}
+        run = subprocess.run([sys.executable, "-W", "ignore", "-c", boot], env=env, capture_output=True, text=True)
+        assert run.returncode == 0, run.stderr[-2000:]
+        version, names = json.loads(run.stdout.strip().splitlines()[-1])
+        return version, set(names)
+
+    before, after = catalog(TODAY), catalog(TODAY | {"classifiers"})
+    assert (before[0], after[0]) == (today, classified)
+    assert before[1] < after[1]
+    assert after[1] - before[1] == {*CLASSIFIED, "primary_topic", "topics", "keywords", "sustainable_development_goals"}
+    assert catalog(TODAY | {"classifiers"}, public="0") == catalog(TODAY, public="0")     # hidden trials: no change
 
 
 def test_every_contract_search_has_a_field():
@@ -550,7 +625,16 @@ def test_a_field_is_served_once_its_step_has_run_on_every_trial(monkeypatch):
         later = dump({"day-one", "build", "matching", "links"}, {"id": "https://openalex.org/R1", "sponsors": [lead]})
         assert later["institutions"] == [] and later["awards"] == [] and later["cited_by_count"] is None
         assert later["sponsors"][0]["institution"]["id"] == "https://openalex.org/I1"     # matched: served now
-        assert "topics" not in later
+        ours = {"primary_topic", "topics", "keywords", "sustainable_development_goals"}
+        assert not ours & set(later)
+        opened = dump(TODAY | {"classifiers"}, {"id": "https://openalex.org/R1"})     # oxjob #4249
+        assert {k: opened[k] for k in ours} == {"primary_topic": None, "topics": [], "keywords": [],
+                                                "sustainable_development_goals": []}
+        assert not {"has_content", "content_urls"} & set(opened)
+        topic = {"id": "https://openalex.org/T10109", "display_name": "Diabetes", "score": 0.9,
+                 **{k: {"id": f"https://openalex.org/{k}s/27", "display_name": "x"}
+                    for k in ("subfield", "field", "domain")}}
+        assert dump(TODAY | {"classifiers"}, {"primary_topic": topic})["primary_topic"] == topic
     finally:
         monkeypatch.undo()
         schemas.__dict__.clear()

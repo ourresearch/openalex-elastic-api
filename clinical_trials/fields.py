@@ -11,6 +11,7 @@ import re
 
 from elasticsearch_dsl import Q
 
+import settings
 from awards.fields import AwardOrcidField
 from clinical_trials.contract import FIELDS, INDEX_LABEL, NESTED_LISTS, REGISTRY_KEYS, param_of
 from clinical_trials.id_fields import TrialIdField, TrialRorField
@@ -85,20 +86,24 @@ def _docstring(row):
 # EMPA-REG), and closing one after launch would break callers' queries, so they are closed before it. Counted on the
 # hidden index (clinical-trials-v3), 21 Dec 2026 19:58 CT: each field below is on 0 of 653,785 trials, and each
 # registry outside SERVED_REGISTRIES has 0 records. When a registry starts serving (walden
-# notebooks/clinical_trials/ingest/sources.csv, served=true) add its key here; when a classifier or content.openalex.org
-# fills a field, drop it below. Reopening a filter is additive (a MINOR properties version).
+# notebooks/clinical_trials/ingest/sources.csv, served=true) add its key here. The topic, keyword and SDG filters open
+# with their record fields, when the "classifiers" step joins settings CLINICAL_TRIALS_FILLED_STEPS (oxjob #4249); when
+# content.openalex.org fills has_content, drop it below. Reopening a filter is additive (a MINOR properties version).
 SERVED_REGISTRIES = {"nct", "isrctn", "drks", "eclaire", "humres", "renis", "healthcanada", "tfda"}
 _UNCLASSIFIED = ("no trial has {what} yet: OpenAlex hasn't run its {kind} classifier on trials. Filter by conditions "
                  "or use conditions.search or text.search instead")
 EMPTY_FIELD_REFUSALS = {
-    **{p: _UNCLASSIFIED.format(what="topics", kind="topic") for p in (
-        "primary_topic.id", "primary_topic.subfield.id", "primary_topic.field.id", "primary_topic.domain.id",
-        "topics.id", "topics.subfield.id", "topics.field.id", "topics.domain.id")},
-    "keywords.id": _UNCLASSIFIED.format(what="keywords", kind="keyword"),
-    "sustainable_development_goals.id": _UNCLASSIFIED.format(what="Sustainable Development Goals", kind="SDG"),
     "has_content.markdown": ("no trial has a registry document on content.openalex.org yet. Search a trial's registry "
                              "text with text.search instead"),
 }
+if "classifiers" not in settings.CLINICAL_TRIALS_FILLED_STEPS:
+    EMPTY_FIELD_REFUSALS |= {
+        **{p: _UNCLASSIFIED.format(what="topics", kind="topic") for p in (
+            "primary_topic.id", "primary_topic.subfield.id", "primary_topic.field.id", "primary_topic.domain.id",
+            "topics.id", "topics.subfield.id", "topics.field.id", "topics.domain.id")},
+        "keywords.id": _UNCLASSIFIED.format(what="keywords", kind="keyword"),
+        "sustainable_development_goals.id": _UNCLASSIFIED.format(what="Sustainable Development Goals", kind="SDG"),
+    }
 
 
 def _registry_refusal(key):

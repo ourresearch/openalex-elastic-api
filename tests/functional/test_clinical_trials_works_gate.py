@@ -323,7 +323,7 @@ def test_the_query_language_has_no_trial_words_for_works_before_launch_b(word):
 
 def test_a_public_boot_lists_them_everywhere():
     """CLINICAL_TRIALS_WORKS_PUBLIC=1 read at boot, as Heroku restarts the dynos on config:set (Launch B step B7)."""
-    env = dict(os.environ, CLINICAL_TRIALS_WORKS_PUBLIC="1")
+    env = dict(os.environ, CLINICAL_TRIALS_WORKS_PUBLIC="1", CLINICAL_TRIALS_FILLED_STEPS="day-one,build,matching,links")
     code = PUBLIC_BOOT % (OQL_FORMS + list(OQL_OTHERS),)
     out = subprocess.run([sys.executable, "-W", "ignore", "-c", code], env=env, capture_output=True,
                          text=True, timeout=300, cwd=os.path.dirname(os.path.dirname(os.path.dirname(__file__))))

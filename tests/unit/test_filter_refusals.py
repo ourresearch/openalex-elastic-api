@@ -12,6 +12,7 @@ import os
 import pytest
 from elasticsearch_dsl import Search
 
+from clinical_trials.fields import settings   # the app's: other test files leave a stub in sys.modules["settings"]
 from core.exceptions import APIQueryParamsError
 from core.filter import filter_records
 from core.properties import ENTITY_FIELDS_MODULES
@@ -56,7 +57,8 @@ def test_the_refused_filters_are_the_ones_with_no_stored_value():
         *{("clinical-trials", p) for p in (
             "primary_topic.id", "primary_topic.subfield.id", "primary_topic.field.id", "primary_topic.domain.id",
             "topics.id", "topics.subfield.id", "topics.field.id", "topics.domain.id", "keywords.id",
-            "sustainable_development_goals.id", "has_content.markdown")},
+            "sustainable_development_goals.id") if "classifiers" not in settings.CLINICAL_TRIALS_FILLED_STEPS},
+        ("clinical-trials", "has_content.markdown"),
         *{("clinical-trials", f"ids.{k}") for k in (
             "eudract", "ctis", "chictr", "anzctr", "ctri", "jrct", "umin", "irct", "ntr", "omon", "pactr", "rebec",
             "cris", "tctr", "slctr", "repec", "lbctr", "itmctr", "rpcec", "japic", "jma", "chinadrugtrials", "utn")},
