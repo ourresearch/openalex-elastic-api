@@ -274,6 +274,24 @@ def test_the_plain_keyword_rule_elides_its_words_too(shape):
     assert query_strings(body) == [group("éducation"), group("histoire")]  # lean: the rule alone, as for typed words
 
 
+@pytest.mark.parametrize("q", ["éducation histoire", "éducation AND histoire", "santé NOT éducation", "CO2 AND éducation"])
+def test_beside_full_text_the_forms_ask_title_and_abstract_alone_with_their_weights(shape, q):
+    def clauses(node):
+        if isinstance(node, list):
+            return [c for child in node for c in clauses(child)]
+        return ([node["query_string"]] if "query_string" in node else clauses(list(node.values()))) if isinstance(node, dict) else []
+    found = [c for c in clauses(in_french(broad, q)) if "'éducation" in c["query"]]
+    assert any("fulltext" in str(c.get("fields")) for c in found)
+    for c in found:
+        fields = c.get("fields") or [c["default_field"]]
+        if "fulltext" not in str(fields):
+            assert group("éducation") in c["query"]  # the alternate titles
+            continue
+        own = " OR ".join(f"{name}:(l'éducation OR d'éducation){boost and '^' + boost}" for name, _, boost in
+                          (f.partition("^") for f in fields if not f.startswith("fulltext")))
+        assert f"(éducation OR {own})" in c["query"]
+
+
 # ---------- the doors ----------
 
 def test_group_by_sub_searches(shape):

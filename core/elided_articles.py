@@ -12,10 +12,11 @@ import unicodedata
 from core.keyword_search import STOP_EN, strip_accents
 
 # shortcut: the articles that find nearly all: of the works Lucene's full elision lists add for 40 words of real titles,
-# these add 99% (French), 99.9% (Catalan) and all (Italian). `qu'`, `s'`, `n'`... cost as much per search for under 1%.
+# these add 99% (French), 99.9% (Catalan) and 94% (Italian). `qu'`, `s'`, `sull'`, `un'`... cost as much per search for
+# little: real searches took 14% more Elasticsearch time with eight Italian articles and full text (29 Dec 2026).
 ARTICLES = {
     "fr": "l d".split(),
-    "it": "l dell nell d all dall sull un".split(),
+    "it": "l dell nell d all".split(),
     "ca": "l d".split(),
 }
 # shortcut: a text that would gain more forms than this (a pasted title, a long review strategy) gets none; taking

@@ -1466,7 +1466,7 @@ class SearchOpenAlex:
     def with_elided_forms(self, clause, fields):
         """`clause`, which asks for all this plain search's words in `fields`, asking for each word or its elided forms
         (oxjob #3960): `énergie renouvelable` -> `(énergie OR l'énergie OR d'énergie) renouvelable`, as one query_string."""
-        text = self.fold_spellings(self._text_to_elide(), ("elided",)) if self.elides() else None
+        text = self.fold_spellings(self._text_to_elide(), ("elided",), fields) if self.elides() else None
         if text is None:
             return clause
         # cross_fields, as in `clause`: the default type wants neighboring words, and the parts of `socio-économique`,
@@ -1619,14 +1619,22 @@ class SearchOpenAlex:
         }
         return tuple(kind for kind, spelled in found.items() if spelled) + elided
 
-    def fold_spellings(self, text, kinds):
+    def fold_spellings(self, text, kinds, fields=None):
         """`text` (cleaned query_string text) with each word or quoted phrase that has another spelling written
         beside it: `US` -> `(US OR "U.S."^0.5)`, `"CO2 emissions"` -> `("CO2 emissions" OR "CO 2 emissions")`.
         None when it can't be done safely: an escaped word to respell, or a kind no single word or phrase shows.
 
-        Each is spelled on its own, so a work writing one word one way and the next the other is found too."""
+        Each is spelled on its own, so a work writing one word one way and the next the other is found too.
+
+        fields: the weighted fields `text` will search, when they aren't a Boolean search's own. With full text among
+        them an elided form asks only the others: `(éducation OR display_name:(l'éducation OR d'éducation) OR ...)`.
+        Over full texts the forms cost the most, and find works that only mention the word there (oxjob #3960)."""
         if '\\"' in text or text.count('"') % 2:
             return None
+        if fields is None:  # as primary_secondary_tertiary_match_query weighs them
+            fields = [self.primary_field, f"{self.secondary_field}^0.5", self.tertiary_field or ""]
+        off_full_text = [f for f in fields if f.partition("^")[0] not in FULLTEXT_FIELDS]
+        own_fields = off_full_text if len(off_full_text) < len(fields) else []  # [] = every field `text` searches
         found, safe = set(), True
 
         def beside(m):
@@ -1653,7 +1661,10 @@ class SearchOpenAlex:
                 elided = elided_articles.forms(typed_text)
                 if elided:
                     found.add("elided")
-                    forms += elided
+                    forms += [
+                        f"{name}:({' OR '.join(elided)}){boost and '^' + boost}"
+                        for name, _, boost in (f.partition("^") for f in own_fields)
+                    ] or elided
             if not forms:
                 return unit
             return f"({unit} OR {' OR '.join(forms)})"
