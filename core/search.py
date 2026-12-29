@@ -2350,8 +2350,10 @@ class SearchOpenAlex:
         oxjob #1521, switchable by CITATION_SCALING), 'log' (semantic search).
         """
         if scaling_type == "sqrt":
+            # containsKey: link-types and author-types have no cited_by_count in their index, and reading an
+            # unmapped field throws, a 500 on every search there (oxjob #2481).
             script_source = """
-            if (doc['cited_by_count'].size() == 0 || doc['cited_by_count'].value == 0) {
+            if (!doc.containsKey('cited_by_count') || doc['cited_by_count'].size() == 0 || doc['cited_by_count'].value == 0) {
                 return 0.5;
             } else {
                 return 1 + Math.sqrt(doc['cited_by_count'].value);
