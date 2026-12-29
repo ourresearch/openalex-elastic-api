@@ -5,6 +5,7 @@ from elasticsearch_dsl import MultiSearch, Q, Search
 from flask import url_for
 
 import settings
+from core.elided_articles import built_within, filter_languages
 from core.exceptions import APIQueryParamsError
 from core.quoted_values import unquote_filter_value
 from core.search import full_search_query
@@ -54,6 +55,7 @@ def shared_filter_view(request, params, fields_dict, index_name, base_query=None
     return results
 
 
+@built_within(lambda fields_dict, filter_params, *_, **__: filter_languages(filter_params))
 def filter_records_filters_view(fields_dict, filter_params, ms, index_name, base_query=None):
     # Quotes on non-search values, read as the filter door reads them, for both passes (oxjob #2140)
     filter_params = [{k: v if "search" in k else unquote_filter_value(v)[0] for k, v in f.items()}

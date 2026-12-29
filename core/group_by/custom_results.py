@@ -1,6 +1,7 @@
 from elasticsearch_dsl import MultiSearch, Search, Q
 
 import settings
+from core.elided_articles import built_within, filter_languages
 from core.fields import BestOpenVersionField
 from core.filter import filter_records
 from core.search import full_search_query, scoped_search_query, full_search_query_exact, SearchOpenAlex
@@ -123,6 +124,7 @@ def group_by_best_open_version(field, index_name, params, fields_dict):
     return group_by_results
 
 
+@built_within(lambda fields_dict, index_name, params: filter_languages(params.get("filters")))
 def search_and_filter(fields_dict, index_name, params):
     s = Search(index=index_name)
     # OQO execution path (#323 Pattern G2): the OQO executor applies search/filters

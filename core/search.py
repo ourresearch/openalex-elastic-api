@@ -2,6 +2,7 @@ import re
 
 from elasticsearch_dsl import Q
 
+from core import elided_articles
 from core.affiliation_spellings import affiliation_spellings
 from core.exceptions import APIQueryParamsError
 from core.keyword_search import STOP_EN
@@ -10,7 +11,7 @@ from core.knn import KNNQuery
 from core.search_negation import has_leading_not, whole_query_negation_operand
 from core.search_precedence import explicit_boolean_precedence
 from core.search_punctuation import pasted_door, wildcard_chars_as_punctuation
-from core.search_variants import works_search_shape, works_search_spellings
+from core.search_variants import works_elided_articles, works_search_shape, works_search_spellings
 import requests
 
 import settings
@@ -1138,6 +1139,8 @@ class SearchOpenAlex:
         is_works=False,
         match_only=False,
         lean_boosts=True,
+        elide=True,
+        curly=True,
     ):
         terms = normalize_search_input(search_terms, keep_joiners=True)
         # oxjob #2753: the half-space joiners U+200C / U+200D. keep_joiners is set only on the
@@ -1167,6 +1170,10 @@ class SearchOpenAlex:
         self.match_only = match_only
         # False on copies: a lean search's boosts go once around all its branches, not into each (oxjob #4131).
         self.lean_boosts = lean_boosts
+        # False on the copies elided_spelling ORs together, so forms go in once; its own spelling has no curly
+        # copy either, as the index maps the apostrophes of the forms (oxjob #3960).
+        self.elide = elide
+        self.curly = curly
         # The cleaned text with its other spellings written in, once build_query decides so (oxjob #4131).
         self.folded_text = None
         self.primary_field = primary_field if primary_field else "display_name"
@@ -1213,6 +1220,8 @@ class SearchOpenAlex:
             is_works=self.is_works,
             match_only=self.match_only,
             lean_boosts=False,
+            elide=self.elide,
+            curly=self.curly,
         )
         return SearchOpenAlex(**{**settings_now, **changes})
 
@@ -1308,7 +1317,7 @@ class SearchOpenAlex:
         """
         t = self.search_terms
         if (
-            "'" not in t or self.is_semantic_query
+            not self.curly or "'" not in t or self.is_semantic_query
             or not IN_WORD_APOSTROPHE_RE.search(t)
             or " NOT " in t or has_leading_not(t)
         ):
@@ -1439,6 +1448,40 @@ class SearchOpenAlex:
             return None
         return self._copy_off_full_text(search_terms=spelled, acronyms=False)
 
+    def _text_to_elide(self):
+        """The search as cleaned query_string text, where elided forms are written in (oxjob #3960). A plain search
+        ran as a match query, which reads parentheses, operators and tags as words or punctuation, so they are made
+        that."""
+        t = self.search_terms
+        if self._is_plain():
+            t = re.sub(r"\b(?:AND|OR|NOT)\b", lambda m: m.group(0).lower(), re.sub(r"[()&|<>\\]", " ", t))
+        return clean_query_string_text(t)
+
+    def _elides(self):
+        """Do words of this search also find their elided forms (`éducation`, "l'éducation"; oxjob #3960)? Only a
+        stemmed works search, in a request filtered to languages that elide, within elided_articles.MAX_FORMS.
+        shortcut: not beside a proximity phrase (`~`), as for the other folded spellings."""
+        fields = [f for f in (self.primary_field, self.secondary_field, self.tertiary_field) if f]
+        if (
+            not self.elide or not self.is_works or not elided_articles.languages() or not works_elided_articles()
+            or self.is_semantic_query or self.is_author_name_query or any(f not in FOLD_FIELDS for f in fields)
+            or any(c in self.search_terms for c in "*?~") or (self._is_plain() and '"' in self.search_terms)
+        ):
+            return False
+        words = [m.group(0) for m in FOLD_UNIT_RE.finditer(self._text_to_elide()) if '"' not in m.group(0)]
+        return 0 < sum(len(elided_articles.forms(w.replace("\\", ""))) for w in words) <= elided_articles.MAX_FORMS
+
+    def elided_spelling(self):
+        """This plain search as a Boolean, each word that can stand behind an elided article ORed with those forms:
+        `énergie renouvelable` -> `(énergie OR l'énergie OR d'énergie ...) renouvelable`; else None (oxjob #3960).
+        `(NOT x)` is left to _build_as_typed, which negates the positive search with its forms."""
+        if (
+            not self._is_plain() or whole_query_negation_operand(self.search_terms) is not None or not self._elides()
+        ):
+            return None
+        spelled = self.fold_spellings(self._text_to_elide(), ("elided",))
+        return spelled and self._copy(search_terms=spelled, elide=False, curly=False)
+
     def _alternate_titles_search(self):
         """The same search over the work's alternate_titles alone, when this works search
         reads its title (oxjob #1610), with the title field's weight; else None.
@@ -1559,26 +1602,30 @@ class SearchOpenAlex:
         return boosts
 
     def foldable_spellings(self):
-        """Which second spellings of this search ("acronym", "curly", "formula") go inside its one query_string
-        instead of into a copy of it (oxjob #4131, WORKS_SEARCH_SPELLINGS=folded); () for none.
+        """Which second spellings of this search ("acronym", "curly", "formula", "elided") go inside its one
+        query_string instead of into a copy of it (oxjob #4131, WORKS_SEARCH_SPELLINGS=folded); () for none.
 
         Only a Boolean or quoted search of the stemmed works fields, without a wildcard or proximity. An acronym or
         formula spelling never reads full text, so with full text among the fields it stays a copy. Never beside a NOT,
-        where both spellings in one operand would exclude more works than the copies do."""
+        where both spellings in one operand would exclude more works than the copies do.
+
+        "elided" (oxjob #3960) goes in whatever that setting says, and beside a NOT too: a word means its forms
+        everywhere, so a negated search stays the complement of the positive one."""
+        elided = ("elided",) if not self._is_plain() and self._elides() else ()
         fields = [f for f in (self.primary_field, self.secondary_field, self.tertiary_field) if f]
         if (
             not self.is_works or self._is_plain() or any(c in self.search_terms for c in "*?~")
             or re.search(r"\bNOT\b", self.search_terms)
             or any(f not in FOLD_FIELDS for f in fields) or works_search_spellings() != "folded"
         ):
-            return ()
+            return elided
         off_full_text = "fulltext" not in fields
         found = {
             "acronym": off_full_text and self.acronym_spelling(),
             "curly": self.curly_apostrophe_spelling(),
             "formula": off_full_text and self.formula_split_spelling(),
         }
-        return tuple(kind for kind, spelled in found.items() if spelled)
+        return tuple(kind for kind, spelled in found.items() if spelled) + elided
 
     def fold_spellings(self, text, kinds):
         """`text` (cleaned query_string text) with each word or quoted phrase that has another spelling written
@@ -1609,9 +1656,14 @@ class SearchOpenAlex:
                     if spelled is not None:
                         found.add(kind)
                         forms.append(_as_one_clause(spelled.search_terms) + weight)
+            safe = safe and (not forms or typed_text == unit)
+            if "elided" in kinds and not unit.endswith("\\"):  # a backslash there would escape the space after it
+                elided = elided_articles.forms(typed_text)
+                if elided:
+                    found.add("elided")
+                    forms += elided
             if not forms:
                 return unit
-            safe = safe and typed_text == unit
             return f"({unit} OR {' OR '.join(forms)})"
 
         folded = FOLD_UNIT_RE.sub(beside, text)
@@ -1661,11 +1713,25 @@ class SearchOpenAlex:
         folds = self.foldable_spellings()
         if folds:
             cleaned = clean_query_string_text(self.search_terms)
+            elided = tuple(k for k in folds if k == "elided")
             # Not when cleaning cut a word up: `10.1038/nature12373` must not become the formula `nature 12373`.
-            if len(FOLD_UNIT_RE.findall(cleaned)) == len(FOLD_UNIT_RE.findall(self.search_terms)):
-                self.folded_text = self.fold_spellings(cleaned, folds)
+            if len(FOLD_UNIT_RE.findall(cleaned)) != len(FOLD_UNIT_RE.findall(self.search_terms)):
+                folds = elided
+            self.folded_text = self.fold_spellings(cleaned, folds) if folds else None
+            if self.folded_text is None and folds != elided:
+                folds = elided  # the others can't be written into one query: copies
+                self.folded_text = self.fold_spellings(cleaned, folds) if folds else None
             if self.folded_text is None:
-                folds = ()  # can't be written into one query: copies
+                folds = ()
+
+        elided = self.elided_spelling()
+        if elided is not None:
+            typed = self._copy(elide=False).build_query(skip_citation_boost=True)
+            # dis_max: a work holding a word both ways scores as its best one, not twice (oxjob #3960).
+            raw_query = Q("dis_max", queries=[typed, elided.build_query(skip_citation_boost=True)])
+            if skip_citation_boost:
+                return raw_query
+            return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
 
         acronyms = None if "acronym" in folds else self.acronym_spelling()
         if acronyms is not None:
@@ -1709,6 +1775,9 @@ class SearchOpenAlex:
         if words is not None:
             raw_query = raw_query | self._with_terms(words)._build_as_typed(True)
         spellings = [s for s in (curly, formula) if s is not None]
+        if "elided" in folds:  # these copies are built as typed, so the forms go into each (oxjob #3960)
+            for s in spellings:
+                s.folded_text = s.fold_spellings(clean_query_string_text(s.search_terms), ("elided",))
         if spellings:
             # dis_max: a work holding both spellings scores as its best one, not twice.
             raw_query = Q("dis_max", queries=[raw_query] + [s._build_as_typed(True) for s in spellings])
