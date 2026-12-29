@@ -614,11 +614,11 @@ CAP_COLUMN = "column"
 # "institution country" ..., "last institution ROR" ...): they come from the author's papers, not from where the author
 # works now. Every old name stays an input alias. Labels and aliases = MINOR, each branch one step. 26.5.0 and 27.1.0
 # named only never-served trials catalogs; production served 26.4.0 until this change.
-# 27.3.0 / 27.4.0 (oxjob #4249, 29 Dec 2026, under Jason's standing authority of 2026-10-25, as 27.0.0; the fields were
-# in the trials schema he checked, marked 'later'; Kyle approved running the classifiers, not this version): once "classifiers" joins CLINICAL_TRIALS_FILLED_STEPS, clinical trials gain the columns primary_topic, topics,
-# keywords and sustainable_development_goals and reopen the ten filters on them that 27.0.0 closed (group_by too).
-# Fourteen properties added = MINOR. 27.3.0 is CLINICAL_TRIALS_PUBLIC's catalog, 27.4.0 CLINICAL_TRIALS_WORKS_PUBLIC's;
-# until the step is filled both serve, and say, 27.1.0 and 27.2.0.
+# 27.3.0 / 27.4.0 (oxjob #4249, 29 Dec 2026): once "classifiers" joins CLINICAL_TRIALS_FILLED_STEPS, clinical trials gain
+# the columns primary_topic, topics, keywords and sustainable_development_goals (in the trials schema from the start, held
+# until filled) and reopen the ten filters on them that 27.0.0 closed (group_by too). Fourteen properties added = MINOR.
+# 27.3.0 is CLINICAL_TRIALS_PUBLIC's catalog, 27.4.0 CLINICAL_TRIALS_WORKS_PUBLIC's; until the step is filled both serve,
+# and say, 27.1.0 and 27.2.0.
 _TRIALS_CLASSIFIED = settings.CLINICAL_TRIALS_PUBLIC and "classifiers" in settings.CLINICAL_TRIALS_FILLED_STEPS
 PROPERTIES_VERSION = (("27.4.0" if _TRIALS_CLASSIFIED else "27.2.0") if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
                       ("27.3.0" if _TRIALS_CLASSIFIED else "27.1.0") if settings.CLINICAL_TRIALS_PUBLIC else "26.5.0")
