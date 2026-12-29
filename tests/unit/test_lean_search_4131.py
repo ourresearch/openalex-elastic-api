@@ -58,26 +58,26 @@ def query_strings(body):
 
 # sha1 of each search's five bodies on master 6fac6a08, before this change. A later change to today's query on
 # purpose: put the new values in. (28 Dec: the nine plain ones, when a title's phrase became optional beside its
-# required words.)
+# required words. 29 Dec: all, when the sqrt boost, here the authors one, got its containsKey guard, #2481.)
 BEFORE = {
-    "graphene": "d515071cfaa8",
-    "zebra stripes": "00b63919bb48",
-    "climate change policy in africa": "bdf6ac13ffbb",
-    "It": "b59fd4b8c8a4",
-    "\"climate change\" AND policy": "5634940239a3",
-    "zebra OR horse": "71fa1de8eca3",
-    "\"zebra stripes\"": "d0ec3eaa367a",
-    "machin*": "e11363f74a3d",
-    "US Army": "04874abaf362",
-    "US AND CO2": "c9988483e2d0",
-    "vitamin b12 deficiency": "d1518636ffd3",
-    "\"CO2 emissions\"": "3cdff23a5072",
-    "Green's function": "c61fc0a383a5",
-    "Green's AND zebra": "0af127047560",
-    "การศึกษา ไทย": "9d5f0c602aab",
-    "zebra NOT horse": "c8a9d592b6bf",
-    "climate change & CO2": "031f4b348e3d",
-    "\"smart phone\"~3": "e1bf44ea92c2",
+    "graphene": "829ee7a76e90",
+    "zebra stripes": "c06504b38577",
+    "climate change policy in africa": "69a7656ad096",
+    "It": "2a70282fb5a2",
+    "\"climate change\" AND policy": "86fc8e72e98f",
+    "zebra OR horse": "4f28013c64f0",
+    "\"zebra stripes\"": "1a9940579e01",
+    "machin*": "e1f4145aefe1",
+    "US Army": "39180e195729",
+    "US AND CO2": "4806b6a0635f",
+    "vitamin b12 deficiency": "c4cfd7548f48",
+    "\"CO2 emissions\"": "7324a0362619",
+    "Green's function": "16c66e1b9288",
+    "Green's AND zebra": "36813bd01cf0",
+    "การศึกษา ไทย": "038b1e3cac09",
+    "zebra NOT horse": "34e84e498151",
+    "climate change & CO2": "31d6c96d95fa",
+    "\"smart phone\"~3": "a12042138a4b",
 }
 
 

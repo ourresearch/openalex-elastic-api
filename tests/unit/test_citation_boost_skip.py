@@ -117,3 +117,24 @@ class TestMultiSearchBoost:
         assert _has_function_score(
             self._multi(sort={"relevance_score": "desc"})
         ) is True
+
+
+# ---- entities whose index has no cited_by_count (oxjob #2481) ----
+
+@pytest.mark.parametrize("path", [
+    "link-types?search=review", "link-types?filter=display_name.search:citation",
+    "author-types?search=human", "author-types?filter=display_name.search:human",
+])
+def test_the_boost_checks_the_index_has_cited_by_count_before_reading_it(client, monkeypatch, path):
+    """Painless throws on doc['x'] when x isn't mapped, so these searches answered 500."""
+    sent = []
+
+    def fake_execute(self, *args, **kwargs):
+        sent.append(self.to_dict())
+        raise RuntimeError("no Elasticsearch in this test")
+
+    monkeypatch.setattr(Search, "execute", fake_execute)
+    monkeypatch.setitem(client.application.config, "PROPAGATE_EXCEPTIONS", False)
+    client.get(f"/{path}")
+    script = str(sent[0]).partition("'source': ")[2]
+    assert "if (!doc.containsKey('cited_by_count') || doc['cited_by_count']" in script
