@@ -425,9 +425,10 @@ def _is_lean_plain_text(base):
     if set(b) != {"must", "should"} or len(b["must"]) != 1:
         return False
     queries = b["must"][0].get("dis_max", {}).get("queries") or b["must"]
-    if "multi_match" not in queries[0] or len(queries) > 2:
+    # a query_string: its words with their elided forms (oxjob #3960)
+    if not {"multi_match", "query_string"} & set(queries[0]) or len(queries) > 2:
         return False
-    return all("match" in q.get("bool", {}).get("must", [q])[0] for q in queries[1:])
+    return all({"match", "query_string"} & set(q.get("bool", {}).get("must", [q])[0]) for q in queries[1:])
 
 
 def _rule_weights_without_base(base, text_fields):
@@ -440,7 +441,7 @@ def _rule_weights_without_base(base, text_fields):
     def weights(fields):
         return {name: float(boost or 1) for name, _, boost in (f.partition("^") for f in fields)}
 
-    in_base, title = weights(queries[0]["multi_match"]["fields"]), text_fields[0].partition("^")[0]
+    in_base, title = weights(next(iter(queries[0].values()))["fields"]), text_fields[0].partition("^")[0]
     out = []
     for name, weight in weights(text_fields).items():
         added = in_base.get(title if name.startswith("alternate_titles") else name, 0)
@@ -455,17 +456,6 @@ def _has_indexed_word(text):
     words = unicodedata.normalize("NFD", text.lower()).split()
     words = ["".join(c for c in w if not unicodedata.combining(c)) for w in words]
     return any(w not in STOP_EN and w.isalnum() and any(c.isalpha() or c.isdecimal() for c in w) for w in words)
-
-
-def _elided_text(words, fields):
-    """Plain `words` as query_string text with their elided forms (oxjob #3960); None when they gain none."""
-    from core.elided_articles import languages  # it reads this module's word lists
-    from core.search import SearchOpenAlex
-
-    if not languages():
-        return None
-    spelled = SearchOpenAlex(words, primary_field=fields[0].partition("^")[0], is_works=True).elided_spelling()
-    return spelled and spelled.search_terms
 
 
 def with_keywords(q, rec, base, text_fields):
@@ -496,16 +486,17 @@ def with_keywords(q, rec, base, text_fields):
         return body
     if not rec["segments"]:
         return base
+    from core.elided_articles import languages  # both read this module's word lists
+    from core.search import SearchOpenAlex
 
-    elides = _elided_text(q, text_fields) is not None
+    def works_search(words):
+        return SearchOpenAlex(words, primary_field=text_fields[0].partition("^")[0], is_works=True)
+
+    elides = bool(languages()) and works_search(q).elides()  # oxjob #3960: all of the text, or none of it
 
     def text(words, fields):
         clause = {"multi_match": {"query": words, "fields": fields, "type": "cross_fields", "operator": "and"}}
-        elided = _elided_text(words, fields) if elides else None
-        if elided is None:
-            return clause
-        forms = {"query_string": {"query": elided, "fields": fields, "default_operator": "AND"}}
-        return {"dis_max": {"queries": [clause, forms]}}
+        return works_search(words).with_elided_forms(Q(clause), fields).to_dict() if elides else clause
 
     left = [t for t in rec["leftover"] if t.lower() not in STOP]
 

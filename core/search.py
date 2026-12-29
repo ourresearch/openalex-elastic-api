@@ -121,6 +121,8 @@ PROSE_BEFORE_NUMBER = STOP_EN | {"p", "pp", "n", "nr", "v", "vol", "fig", "eq", 
 NO_STEM_TEXT_FIELDS = ("display_name", "abstract", "alternate_titles")
 # Where a word's other spelling may be written beside it (oxjob #4131; SearchOpenAlex.fold_spellings).
 FOLD_FIELDS = NO_STEM_TEXT_FIELDS + ("fulltext",)
+# A word sure to be one token of the index: letters, digits and apostrophes, with a comma or period after it.
+ONE_TOKEN_RE = re.compile(r"[\w'’]+[,;.]?")
 # A field-qualified phrase (group 1), a quoted phrase or a bare word of cleaned query_string text.
 FOLD_UNIT_RE = re.compile(r'([\w.]+:"[^"]*")|"[^"]*"|[^\s()"]+')
 # oxjob #1610: a work's other titles (mostly the same title in a second language, from its
@@ -1139,8 +1141,6 @@ class SearchOpenAlex:
         is_works=False,
         match_only=False,
         lean_boosts=True,
-        elide=True,
-        curly=True,
     ):
         terms = normalize_search_input(search_terms, keep_joiners=True)
         # oxjob #2753: the half-space joiners U+200C / U+200D. keep_joiners is set only on the
@@ -1170,10 +1170,6 @@ class SearchOpenAlex:
         self.match_only = match_only
         # False on copies: a lean search's boosts go once around all its branches, not into each (oxjob #4131).
         self.lean_boosts = lean_boosts
-        # False on the copies elided_spelling ORs together, so forms go in once; its own spelling has no curly
-        # copy either, as the index maps the apostrophes of the forms (oxjob #3960).
-        self.elide = elide
-        self.curly = curly
         # The cleaned text with its other spellings written in, once build_query decides so (oxjob #4131).
         self.folded_text = None
         self.primary_field = primary_field if primary_field else "display_name"
@@ -1220,8 +1216,6 @@ class SearchOpenAlex:
             is_works=self.is_works,
             match_only=self.match_only,
             lean_boosts=False,
-            elide=self.elide,
-            curly=self.curly,
         )
         return SearchOpenAlex(**{**settings_now, **changes})
 
@@ -1317,7 +1311,7 @@ class SearchOpenAlex:
         """
         t = self.search_terms
         if (
-            not self.curly or "'" not in t or self.is_semantic_query
+            "'" not in t or self.is_semantic_query
             or not IN_WORD_APOSTROPHE_RE.search(t)
             or " NOT " in t or has_leading_not(t)
         ):
@@ -1457,13 +1451,13 @@ class SearchOpenAlex:
             t = re.sub(r"\b(?:AND|OR|NOT)\b", lambda m: m.group(0).lower(), re.sub(r"[()&|<>\\]", " ", t))
         return clean_query_string_text(t)
 
-    def _elides(self):
+    def elides(self):
         """Do words of this search also find their elided forms (`éducation`, "l'éducation"; oxjob #3960)? Only a
         stemmed works search, in a request filtered to languages that elide, within elided_articles.MAX_FORMS.
         shortcut: not beside a proximity phrase (`~`), as for the other folded spellings."""
         fields = [f for f in (self.primary_field, self.secondary_field, self.tertiary_field) if f]
         if (
-            not self.elide or not self.is_works or not elided_articles.languages() or not works_elided_articles()
+            not self.is_works or not elided_articles.languages() or not works_elided_articles()
             or self.is_semantic_query or self.is_author_name_query or any(f not in FOLD_FIELDS for f in fields)
             or any(c in self.search_terms for c in "*?~") or (self._is_plain() and '"' in self.search_terms)
         ):
@@ -1471,16 +1465,17 @@ class SearchOpenAlex:
         words = [m.group(0) for m in FOLD_UNIT_RE.finditer(self._text_to_elide()) if '"' not in m.group(0)]
         return 0 < sum(len(elided_articles.forms(w.replace("\\", ""))) for w in words) <= elided_articles.MAX_FORMS
 
-    def elided_spelling(self):
-        """This plain search as a Boolean, each word that can stand behind an elided article ORed with those forms:
-        `énergie renouvelable` -> `(énergie OR l'énergie OR d'énergie ...) renouvelable`; else None (oxjob #3960).
-        `(NOT x)` is left to _build_as_typed, which negates the positive search with its forms."""
-        if (
-            not self._is_plain() or whole_query_negation_operand(self.search_terms) is not None or not self._elides()
-        ):
-            return None
-        spelled = self.fold_spellings(self._text_to_elide(), ("elided",))
-        return spelled and self._copy(search_terms=spelled, elide=False, curly=False)
+    def with_elided_forms(self, clause, fields):
+        """`clause`, which asks for all this plain search's words in `fields`, asking for each word or its elided forms
+        (oxjob #3960): `énergie renouvelable` -> `(énergie OR l'énergie OR d'énergie) renouvelable`, as one query_string."""
+        text = self.fold_spellings(self._text_to_elide(), ("elided",)) if self.elides() else None
+        if text is None:
+            return clause
+        forms = Q("query_string", query=text, fields=fields, default_operator="AND", allow_leading_wildcard=False)
+        if all(ONE_TOKEN_RE.fullmatch(word) for word in self._text_to_elide().split()):
+            return forms  # it finds all that `clause` does
+        # A word the index cuts up (`socio-économique`): query_string wants its parts in one field, `clause` in any.
+        return Q("dis_max", queries=[clause, forms])
 
     def _alternate_titles_search(self):
         """The same search over the work's alternate_titles alone, when this works search
@@ -1611,7 +1606,7 @@ class SearchOpenAlex:
 
         "elided" (oxjob #3960) goes in whatever that setting says, and beside a NOT too: a word means its forms
         everywhere, so a negated search stays the complement of the positive one."""
-        elided = ("elided",) if not self._is_plain() and self._elides() else ()
+        elided = ("elided",) if not self._is_plain() and self.elides() else ()
         fields = [f for f in (self.primary_field, self.secondary_field, self.tertiary_field) if f]
         if (
             not self.is_works or self._is_plain() or any(c in self.search_terms for c in "*?~")
@@ -1724,15 +1719,6 @@ class SearchOpenAlex:
             if self.folded_text is None:
                 folds = ()
 
-        elided = self.elided_spelling()
-        if elided is not None:
-            typed = self._copy(elide=False).build_query(skip_citation_boost=True)
-            # dis_max: a work holding a word both ways scores as its best one, not twice (oxjob #3960).
-            raw_query = Q("dis_max", queries=[typed, elided.build_query(skip_citation_boost=True)])
-            if skip_citation_boost:
-                return raw_query
-            return self.citation_boost_query(raw_query, scaling_type=self.citation_scaling)
-
         acronyms = None if "acronym" in folds else self.acronym_spelling()
         if acronyms is not None:
             typed = self._copy(acronyms=False).build_query(skip_citation_boost=True)
@@ -1775,8 +1761,8 @@ class SearchOpenAlex:
         if words is not None:
             raw_query = raw_query | self._with_terms(words)._build_as_typed(True)
         spellings = [s for s in (curly, formula) if s is not None]
-        if "elided" in folds:  # these copies are built as typed, so the forms go into each (oxjob #3960)
-            for s in spellings:
+        for s in spellings:  # built as typed, so a Boolean or quoted one gets its elided forms here (oxjob #3960)
+            if not s._is_plain() and s.elides():
                 s.folded_text = s.fold_spellings(clean_query_string_text(s.search_terms), ("elided",))
         if spellings:
             # dis_max: a work holding both spellings scores as its best one, not twice.
@@ -2109,10 +2095,10 @@ class SearchOpenAlex:
                 default_field=self.primary_field,
             )
         else:
-            match = Q(
+            match = self.with_elided_forms(Q(
                 "match",
                 **{self.primary_field: {"query": self.search_terms, "operator": "and"}},
-            )
+            ), [self.primary_field])
             if self.match_only:
                 return match
             # A text holding the phrase holds every word, so the phrase finds nothing the
@@ -2144,13 +2130,14 @@ class SearchOpenAlex:
                 boost=0.10,
             )
         else:
-            cross_fields = Q(
+            fields = [self.primary_field, f"{self.secondary_field}^0.1"]
+            cross_fields = self.with_elided_forms(Q(
                 "multi_match",
                 query=self.search_terms,
-                fields=[self.primary_field, f"{self.secondary_field}^0.1"],
+                fields=fields,
                 type="cross_fields",
                 operator="and",
-            )
+            ), fields)
             if self.combine_fields and works_search_shape() == "lean":
                 # every same-field clause below matches a subset of this one (oxjob #4131);
                 # their score comes from _lean_boost_clauses
@@ -2242,17 +2229,18 @@ class SearchOpenAlex:
                 )
             )
         else:
-            cross_fields = Q(
+            fields = [
+                f"{self.primary_field}^1.5",
+                f"{self.secondary_field}^0.3",
+                f"{self.tertiary_field}^{tertiary_match_boost}",
+            ]
+            cross_fields = self.with_elided_forms(Q(
                 "multi_match",
                 query=self.search_terms,
-                fields=[
-                    f"{self.primary_field}^1.5",
-                    f"{self.secondary_field}^0.3",
-                    f"{self.tertiary_field}^{tertiary_match_boost}",
-                ],
+                fields=fields,
                 type="cross_fields",
                 operator="and",
-            )
+            ), fields)
             if self.combine_fields and works_search_shape() == "lean":
                 # every same-field clause below matches a subset of this one (oxjob #4131);
                 # their score comes from _lean_boost_clauses

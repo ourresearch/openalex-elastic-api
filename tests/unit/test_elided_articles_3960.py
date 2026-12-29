@@ -97,7 +97,7 @@ def test_each_language_has_its_articles():
     with within(["it"]):
         assert "dell'università" in forms("università")
     with within(["ca"]):
-        assert forms("educació") == [f"{a}'educació" for a in ("d", "l", "m", "n", "s", "t")]
+        assert forms("educació") == [f"{a}'educació" for a in ("l", "d")]
     with within(["fr", "it"]):
         both = forms("arte")
     assert len(both) == len(set(both)) and set(both) == {f"{a}'arte" for a in ARTICLES["fr"] + ARTICLES["it"]}
@@ -183,16 +183,26 @@ def test_names_affiliations_and_other_indexes_are_unchanged(shape, q):
 
 # ---------- the forms written in ----------
 
-def test_plain_search(shape):
-    typed = SearchOpenAlex("énergie renouvelable", secondary_field="abstract", combine_fields=True, works_text=True,
-                           alternate_titles=True, lean_boosts=False).build_query(skip_citation_boost=True).to_dict()
-    body = in_french(text, "énergie renouvelable")
-    if "bool" in body:  # lean: its boosts once, on the typed words
-        assert body["bool"]["should"] == text("énergie renouvelable")["bool"]["should"]
-        assert json.dumps(body).count('"match_phrase"') == 2
-        body = body["bool"]["must"][0]
-    assert body["dis_max"]["queries"][0] == typed and len(body["dis_max"]["queries"]) == 2
-    assert query_strings(body) == [group("énergie") + " renouvelable"] * 2  # title + abstract, other titles
+def without_query_strings(node):
+    if isinstance(node, list):
+        return [without_query_strings(child) for child in node]
+    if not isinstance(node, dict):
+        return node
+    if {"query_string", "multi_match"} & set(node) or "operator" in str(node.get("match", "")) and "boost" not in str(node):
+        return "all words"
+    return {key: without_query_strings(child) for key, child in node.items()}
+
+
+@pytest.mark.parametrize("scope", ["title", "title_and_abstract"])
+def test_a_plain_search_asks_for_all_words_with_their_forms_and_keeps_the_rest(shape, scope):
+    typed, elided = text("énergie renouvelable", scope), in_french(text, "énergie renouvelable", scope)
+    assert query_strings(elided) == [group("énergie") + " renouvelable"] * 2  # the title door, other titles
+    assert without_query_strings(elided) == without_query_strings(typed)  # the score boosts stay on the typed words
+
+
+def test_a_word_the_index_cuts_up_keeps_the_typed_clause_too(shape):
+    body = json.dumps(in_french(text, "socio-économique éducation"), ensure_ascii=False)
+    assert '"cross_fields"' in body and "l'éducation" in body
 
 
 @pytest.mark.parametrize("q, written", [
@@ -230,7 +240,7 @@ def test_a_negated_search_is_the_complement(shape, operand):
 def test_other_spellings_keep_the_forms(shape):
     for q in ("CO2 AND éducation", "US AND éducation", "CO2! AND éducation", "l'école AND éducation"):
         written = query_strings(in_french(text, q))
-        assert written and all("jusqu'éducation" in s for s in written)
+        assert written and all("d'éducation" in s for s in written)
         assert not any("’éducation" in s for s in written)
     assert any('"CO 2"' in s and "l'éducation" in s for s in query_strings(in_french(text, "CO2 éducation")))
     assert "U.S." in json.dumps(in_french(text, "US AND éducation"))
@@ -253,8 +263,9 @@ def test_keywords_are_still_written_in(shape, q, start):
 
 def test_the_plain_keyword_rule_elides_its_words_too(shape):
     body = in_french(text, "éducation histoire", "title_abstract_keywords")
-    rule = body["bool"]["must"][0]["bool"]["should"][1]["bool"]["must"]
-    assert query_strings(rule) == [group("éducation"), group("histoire")]
+    if SETTINGS.WORKS_SEARCH_SHAPE != "lean":  # the text query stands beside the rule
+        body = body["bool"]["must"][0]["bool"]["should"][1]
+    assert query_strings(body) == [group("éducation"), group("histoire")]  # lean: the rule alone, as for typed words
 
 
 # ---------- the doors ----------
