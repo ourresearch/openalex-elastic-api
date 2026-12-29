@@ -121,6 +121,9 @@ PROSE_BEFORE_NUMBER = STOP_EN | {"p", "pp", "n", "nr", "v", "vol", "fig", "eq", 
 NO_STEM_TEXT_FIELDS = ("display_name", "abstract", "alternate_titles")
 # Where a word's other spelling may be written beside it (oxjob #4131; SearchOpenAlex.fold_spellings).
 FOLD_FIELDS = NO_STEM_TEXT_FIELDS + ("fulltext",)
+# Where a word's elided forms (`l'éducation`) are not looked up: over full texts they cost the most, to find works that only
+# mention the word there; other titles hold 2% of the works they find in titles (oxjob #3960).
+NOT_ELIDED_FIELDS = FULLTEXT_FIELDS + ("alternate_titles",)
 # A field-qualified phrase (group 1), a quoted phrase or a bare word of cleaned query_string text.
 FOLD_UNIT_RE = re.compile(r'([\w.]+:"[^"]*")|"[^"]*"|[^\s()"]+')
 # oxjob #1610: a work's other titles (mostly the same title in a second language, from its
@@ -1457,6 +1460,7 @@ class SearchOpenAlex:
         if (
             not self.is_works or not elided_articles.languages() or not works_elided_articles()
             or self.is_semantic_query or self.is_author_name_query or any(f not in FOLD_FIELDS for f in fields)
+            or all(f in NOT_ELIDED_FIELDS for f in fields)
             or any(c in self.search_terms for c in "*?~") or (self._is_plain() and '"' in self.search_terms)
         ):
             return False
@@ -1626,16 +1630,16 @@ class SearchOpenAlex:
 
         Each is spelled on its own, so a work writing one word one way and the next the other is found too.
 
-        fields: the weighted fields `text` will search, when they aren't a Boolean search's own. With full text among
-        them an elided form asks only the others: `(éducation OR display_name:(l'éducation OR d'éducation) OR ...)`.
-        Over full texts the forms cost the most, and find works that only mention the word there (oxjob #3960)."""
+        fields: the weighted fields `text` will search, when they aren't a Boolean search's own. With NOT_ELIDED_FIELDS
+        among them an elided form asks only the others: `(éducation OR display_name:(l'éducation OR d'éducation) OR ...)`."""
         if '\\"' in text or text.count('"') % 2:
             return None
         if fields is None:  # as primary_secondary_tertiary_match_query weighs them
             own = (self.primary_field, self.secondary_field and f"{self.secondary_field}^0.5", self.tertiary_field)
             fields = [f for f in own if f]
-        off_full_text = [f for f in fields if f.partition("^")[0] not in FULLTEXT_FIELDS]
-        own_fields = off_full_text if len(off_full_text) < len(fields) else []  # [] = every field `text` searches
+        elided_fields = [f for f in fields if f.partition("^")[0] not in NOT_ELIDED_FIELDS]
+        if len(elided_fields) == len(fields):
+            elided_fields = []  # every field `text` searches: no need to name them
         found, safe = set(), True
 
         def beside(m):
@@ -1664,7 +1668,7 @@ class SearchOpenAlex:
                     found.add("elided")
                     forms += [
                         f"{name}:({' OR '.join(elided)}){boost and '^' + boost}"
-                        for name, _, boost in (f.partition("^") for f in own_fields)
+                        for name, _, boost in (f.partition("^") for f in elided_fields)
                     ] or elided
             if not forms:
                 return unit
