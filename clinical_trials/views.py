@@ -12,6 +12,7 @@ import settings
 from autocomplete.validate import validate_entity_autocomplete_params
 from clinical_trials.contract import TRIAL_ID, registry_lookup
 from clinical_trials.fields import fields_dict
+from clinical_trials.phones import strip_sure_phones
 from clinical_trials.schemas import ClinicalTrialsSchema, MessageSchema
 from clinical_trials.search import registry_term, trial_text_query, trial_typed_query
 from core.filter import filter_records
@@ -168,7 +169,7 @@ def _hint(hit):
     lead = next((sp for sp in (getattr(hit, "sponsors", None) or []) if getattr(sp, "is_lead", False)), None)
     phases = [str(p) for p in (getattr(hit, "phases", None) or []) if isinstance(p, int)]
     parts = [getattr(getattr(lead, "institution", None), "display_name", None)
-             or getattr(lead, "raw_institution_name", None),
+             or strip_sure_phones(getattr(lead, "raw_institution_name", None)),
              "Phase " + "/".join(phases) if phases else None,
              getattr(hit, "start_year", None)]
     return " · ".join(str(p) for p in parts if p) or None

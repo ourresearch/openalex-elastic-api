@@ -11,7 +11,7 @@ from marshmallow import Schema, fields, post_dump, pre_dump
 
 import settings
 from clinical_trials.contract import FIELDS
-from clinical_trials.phones import strip_phones
+from clinical_trials.phones import strip_phones, strip_sure_phones
 from core.schemas import GroupBySchema, GroupBysSchema, MetaSchema, hide_relevance, relevance_score
 
 _SCALARS = {"string": fields.Str, "integer": fields.Int, "number": fields.Float, "boolean": fields.Bool}
@@ -107,6 +107,20 @@ class ClinicalTrialsSchema(_TrialBase):
                             continue   # only a phone number, matched to nothing
                     kept.append(aff)
                 inv["affiliations"] = kept
+        return data
+
+    @post_dump
+    def strip_other_phones(self, data, many, **kwargs):
+        """The same for the phone numbers some registries print in a site's or sponsor's name, or as a secondary ID
+        ("Princess Alexandra Hospital +61(7)...", #3860, 29 Dec; oxjob #3326). A name that was only a number is null."""
+        for place in [*(data.get("sites") or []), *(data.get("sponsors") or [])]:
+            if place.get("raw_institution_name"):
+                place["raw_institution_name"] = strip_sure_phones(place["raw_institution_name"]) or None
+            institution = place.get("institution")
+            if isinstance(institution, dict) and institution.get("display_name") and not institution.get("id"):
+                institution["display_name"] = strip_sure_phones(institution["display_name"]) or None   # the raw name
+        if data.get("secondary_ids"):
+            data["secondary_ids"] = [i for i in (strip_sure_phones(i, is_name=False) for i in data["secondary_ids"]) if i]
         return data
 
     @staticmethod

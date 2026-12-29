@@ -1,4 +1,5 @@
-"""Phone numbers typed into investigators' names and affiliations are taken out when a trial is served (oxjob #3255)."""
+"""Phone numbers typed into a trial's names are taken out when it is served: strip_phones for investigators (oxjob #3255),
+strip_sure_phones for sites, sponsors and secondary IDs (oxjob #3326)."""
 import re
 
 _SEP = r"(?:[ \t\-/()（）+]|\.(?=\d))"          # a dot only between digits, so "129. 08035" stays two runs
@@ -34,10 +35,44 @@ def strip_phones(text, min_digits=9):
     out = _BARE.sub(lambda m: _bare(m, min_digits), out)
     if _digits(out) >= 7 and sum(c.isalpha() for c in out) < 3:
         out = ""
-    if out == text:
-        return text
-    out = re.sub(rf"(?i)\b{_LABEL}\b\.?[ \t]*:?[ \t]*(?=[,;]|$)", "", out)   # a label left with no number
+    return text if out == text else _tidy(out)
+
+
+def _tidy(out):
+    """What is left once a number is out: no label without its number, no doubled or dangling punctuation."""
+    out = re.sub(rf"(?i)\b{_LABEL}\b\.?[ \t]*:?[ \t]*(?=[,;]|$)", "", out)
     out = re.sub(r"\s{2,}", " ", out)
     out = re.sub(r"([,;])(?:\s*[,;])+", r"\1", out)
     out = re.sub(r"\s+([,;.)])", r"\1", out)
     return re.sub(r"^[\s,;:\-–/]+|[\s,;:\-–/(]+$", "", out)
+
+
+# Sites, sponsors and secondary IDs are full of numbers that only look like phones: "1160.25.49012 Boehringer Ingelheim
+# Investigational Site" (strip_phones would cut 67,000 site entries, and EudraCT numbers from secondary_ids). So here a
+# number goes only when a label says so; in a name, also when it starts with + and a country code, is a French
+# 0x xx xx xx xx or a 0xx-xxxxxxx after a word, or runs to 10-15 digits with no other label. Read on every served name.
+_SURE_LABELED = re.compile(
+    r"(?i)(?<![\w\-])(?:tel|tél|telephone|téléphone|telefon|telefone|telefono|teléfono|tfno|tlf|phone|fax|telefax|ext)\b\.?"
+    rf"[ \t]*(?:no\.?|number|nr\.?)?[ \t]*[:：.]?[ \t]*({_RUN}){_EXT}")
+_SURE_IN_NAME = re.compile(rf"(?i)(?<![\w/])([+＋][ \t]*\(?\d(?:{_SEP}*\d)*){_EXT}"
+                           rf"|(?<![\d.])(0\d(?:[ .]\d\d){{4}})(?![ .]?\d){_EXT}"
+                           r"|(?<=[^\W\d] )(0\d\d-\d{7,8})(?!\d)"
+                           r"|(?<![\w.\-/#])(\d{10,15})(?![\w.\-/])")
+_OTHER_NUMBER_BEFORE = re.compile(r"(?i)\b(?:npi|nip|bpin|regon|nit|number|no|nr)\W{0,3}$")
+
+
+def _sure(m):
+    run = next(g for g in m.groups() if g)
+    enough = _digits(run) >= (7 if m.re is _SURE_LABELED else 9)
+    return " " if enough and not _OTHER_NUMBER_BEFORE.search(m.string[:m.start()]) else m.group(0)
+
+
+def strip_sure_phones(text, is_name=True):
+    """text without the numbers that are certainly phones; "" when nothing else is left. is_name=False for an
+    identifier, where only a labeled number goes."""
+    if not text or not any(c.isdigit() for c in text):
+        return text
+    out = _SURE_LABELED.sub(_sure, text)
+    if is_name:
+        out = _SURE_IN_NAME.sub(_sure, out)
+    return text if out == text else _tidy(out)

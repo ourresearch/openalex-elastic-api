@@ -1,7 +1,7 @@
-"""Investigators' phone numbers are taken out of served trials (oxjob #3255, from #3860's check)."""
+"""Phone numbers are taken out of served trials: investigators' (oxjob #3255), sites', sponsors' and secondary IDs' (#3326)."""
 import pytest
 
-from clinical_trials.phones import strip_phones
+from clinical_trials.phones import strip_phones, strip_sure_phones
 
 
 @pytest.mark.parametrize("raw, served", [
@@ -63,6 +63,52 @@ def test_served_record_has_no_investigator_phone():
     assert inv["raw_affiliation_strings"] == ["Fujian Medical University"]
     assert [a["raw_affiliation_string"] for a in inv["affiliations"]] == ["Tel Aviv, Israel."]
     assert "8227090092" not in str(out) and "6974790" not in str(out) and "23123456" not in str(out)
+
+
+@pytest.mark.parametrize("raw, served", [
+    ("Princess Alexandra Hospital +61(7)5550 1234", "Princess Alexandra Hospital"),
+    ("Site Pharmacy, Bangkok 10330, Thailand, Tel 025-550-1234", "Site Pharmacy, Bangkok 10330, Thailand"),
+    ("Centro Oncologico, via Roma, 67 - 56126 Pisa Tel. 050-5550123 - Fax. 050-5550124",
+     "Centro Oncologico, via Roma, 67 - 56126 Pisa"),
+    ("Jean Exemple , Professor 04 55 50 12 34 Ext. +33", "Jean Exemple, Professor Ext. +33"),
+    ("Jane Example 5550123456", "Jane Example"),
+    ("Psrd Hospital 021-55501234", "Psrd Hospital"),
+    ("+86 555 01234567", ""),
+])
+def test_sure_phones_in_site_and_sponsor_names_are_taken_out(raw, served):
+    assert strip_sure_phones(raw) == served
+
+
+@pytest.mark.parametrize("raw", [
+    "1160.25.49012 Boehringer Ingelheim Investigational Site", "205.254.1106 Hospital Gregorio Marañón", "Hs0123 45678",
+    "Local Institution - 001-002-003", "Kyushu University Hospital - 123456789", "AMR Mobile- Site Number : 1234567",
+    "Tel Aviv Sourasky Medical Center /ID# 123456", "Fairway Medical Clinic (Site 0012), 7324 Telephone Road",
+    "Medicine Invention Design, Inc. - IORG0007849 - NPI 1023387701", "Sistema general de regalias (BPIN 2020000100123)",
+    "the Danish Medical Research Council (grant number 09-066323/FSS)", "Albertgasse 35/12+13",
+])
+def test_site_codes_and_registry_numbers_stay(raw):
+    assert strip_sure_phones(raw) == raw
+
+
+@pytest.mark.parametrize("raw", ["2009-016178-33", "GSM-1234567", "IIBSP-TEL-2019-123", "Cell 1234/56", "CDR0000612345", "5550123456"])
+def test_secondary_ids_stay(raw):
+    assert strip_sure_phones(raw, is_name=False) == raw
+
+
+def test_served_record_has_no_phone_in_sites_sponsors_or_secondary_ids():
+    from clinical_trials.schemas import ClinicalTrialsSchema
+    trial = {"sites": [{"raw_institution_name": "Jane Example 5550123456",
+                        "institution": {"id": None, "display_name": "Jane Example 5550123456"}},
+                       {"raw_institution_name": "+86 555 01234567", "institution": None}],
+             "sponsors": [{"raw_institution_name": "Klinika a.s. Tel.: +420 555 012 345",
+                           "institution": {"id": "https://openalex.org/I1", "display_name": "Klinika"}, "is_lead": True}],
+             "secondary_ids": ["2009-016178-33", "Phone: 55501234/ 5-55 55 55"]}
+    out = ClinicalTrialsSchema(only=("sites", "sponsors", "secondary_ids")).dump(trial)
+    assert [s["raw_institution_name"] for s in out["sites"]] == ["Jane Example", None]
+    assert out["sites"][0]["institution"]["display_name"] == "Jane Example"
+    assert out["sponsors"][0]["raw_institution_name"] == "Klinika a.s."
+    assert out["sponsors"][0]["institution"]["display_name"] == "Klinika"
+    assert out["secondary_ids"] == ["2009-016178-33"]
 
 
 def test_trial_mesh_groups_are_named():
