@@ -75,6 +75,8 @@ const clinicalTrialFacetConfigs = globalThis.__clinicalTrialFacetConfigs;
 const worksClinicalTrialFacetConfigs = () => [];
 const globalSouthCountryCodes = new Set();
 const listedInLabel = (name) => name;
+const worksTrialFieldsVisible = () => false;   // as worksClinicalTrialFacetConfigs above
+const catalogRevision = { value: 0 };   // the GUI rebuilds its facets when the live catalog arrives; here there is one, the snapshot
 // #424: label lookup into the GUI's committed /meta snapshot (see above).
 const __snapshotProps = ${JSON.stringify(metaSnapshot.properties)};
 const __entityMap = ${JSON.stringify(GUI_TO_SERVER_ENTITY)};

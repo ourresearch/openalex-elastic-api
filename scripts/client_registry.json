@@ -7127,20 +7127,6 @@
       "isId": false,
       "hasExport": false
     },
-    "ids.chictr": {
-      "key": "ids.chictr",
-      "entityToFilter": "clinical-trials",
-      "entityToSelect": null,
-      "displayName": "ChiCTR number",
-      "displayNameVerbatim": false,
-      "type": "search",
-      "actions": [
-        "filter"
-      ],
-      "actionsPopular": [],
-      "isId": false,
-      "hasExport": false
-    },
     "cited_by_count": {
       "key": "cited_by_count",
       "entityToFilter": "clinical-trials",
@@ -7316,20 +7302,6 @@
       "isId": false,
       "hasExport": false
     },
-    "ids.ctis": {
-      "key": "ids.ctis",
-      "entityToFilter": "clinical-trials",
-      "entityToSelect": null,
-      "displayName": "CTIS number",
-      "displayNameVerbatim": false,
-      "type": "search",
-      "actions": [
-        "filter"
-      ],
-      "actionsPopular": [],
-      "isId": false,
-      "hasExport": false
-    },
     "doi": {
       "key": "doi",
       "entityToFilter": "clinical-trials",
@@ -7343,6 +7315,22 @@
       ],
       "actionsPopular": [],
       "isId": true,
+      "hasExport": false
+    },
+    "primary_topic.domain.id": {
+      "key": "primary_topic.domain.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "domains",
+      "displayName": "domain",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
       "hasExport": false
     },
     "ids.drks": {
@@ -7406,15 +7394,17 @@
       "isId": false,
       "hasExport": false
     },
-    "ids.eudract": {
-      "key": "ids.eudract",
+    "primary_topic.field.id": {
+      "key": "primary_topic.field.id",
       "entityToFilter": "clinical-trials",
-      "entityToSelect": null,
-      "displayName": "EudraCT number",
+      "entityToSelect": "fields",
+      "displayName": "field",
       "displayNameVerbatim": false,
-      "type": "search",
+      "type": "selectEntity",
       "actions": [
-        "filter"
+        "filter",
+        "group_by",
+        "column"
       ],
       "actionsPopular": [],
       "isId": false,
@@ -7832,6 +7822,25 @@
         "filter"
       ],
       "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "keywords.id": {
+      "key": "keywords.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "keywords",
+      "displayName": "keyword",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
       "isId": false,
       "hasExport": false
     },
@@ -8384,6 +8393,22 @@
       "isId": false,
       "hasExport": false
     },
+    "sustainable_development_goals.id": {
+      "key": "sustainable_development_goals.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "sdgs",
+      "displayName": "SDG",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
     "secondary_outcomes": {
       "key": "secondary_outcomes",
       "entityToFilter": "clinical-trials",
@@ -8705,6 +8730,22 @@
       "isId": false,
       "hasExport": false
     },
+    "primary_topic.subfield.id": {
+      "key": "primary_topic.subfield.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "subfields",
+      "displayName": "subfield",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
     "ids.tfda": {
       "key": "ids.tfda",
       "entityToFilter": "clinical-trials",
@@ -8747,6 +8788,41 @@
       "actionsPopular": [
         "filter"
       ],
+      "isId": false,
+      "hasExport": false
+    },
+    "primary_topic.id": {
+      "key": "primary_topic.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "topics",
+      "displayName": "topic",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "filter",
+        "group_by"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "topics.id": {
+      "key": "topics.id",
+      "entityToFilter": "clinical-trials",
+      "entityToSelect": "topics",
+      "displayName": "topics",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
       "isId": false,
       "hasExport": false
     },
