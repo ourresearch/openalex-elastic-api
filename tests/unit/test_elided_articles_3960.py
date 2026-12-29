@@ -200,9 +200,15 @@ def test_a_plain_search_asks_for_all_words_with_their_forms_and_keeps_the_rest(s
     assert without_query_strings(elided) == without_query_strings(typed)  # the score boosts stay on the typed words
 
 
-def test_a_word_the_index_cuts_up_keeps_the_typed_clause_too(shape):
-    body = json.dumps(in_french(text, "socio-économique éducation"), ensure_ascii=False)
-    assert '"cross_fields"' in body and "l'éducation" in body
+def test_words_may_still_match_in_different_fields(shape):
+    def clauses(node):
+        if isinstance(node, list):
+            return [c for child in node for c in clauses(child)]
+        return ([node["query_string"]] if "query_string" in node else clauses(list(node.values()))) if isinstance(node, dict) else []
+    for q in ("éducation socio-économique rurale", "énergie renouvelable solaire"):
+        for scope in ("title_and_abstract", "title_abstract_keywords"):
+            found = clauses(in_french(text, q, scope))
+            assert found and all(c["type"] == "cross_fields" for c in found)
 
 
 @pytest.mark.parametrize("q, written", [

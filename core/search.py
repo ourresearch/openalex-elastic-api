@@ -121,8 +121,6 @@ PROSE_BEFORE_NUMBER = STOP_EN | {"p", "pp", "n", "nr", "v", "vol", "fig", "eq", 
 NO_STEM_TEXT_FIELDS = ("display_name", "abstract", "alternate_titles")
 # Where a word's other spelling may be written beside it (oxjob #4131; SearchOpenAlex.fold_spellings).
 FOLD_FIELDS = NO_STEM_TEXT_FIELDS + ("fulltext",)
-# A word sure to be one token of the index: letters, digits and apostrophes, with a comma or period after it.
-ONE_TOKEN_RE = re.compile(r"[\w'’]+[,;.]?")
 # A field-qualified phrase (group 1), a quoted phrase or a bare word of cleaned query_string text.
 FOLD_UNIT_RE = re.compile(r'([\w.]+:"[^"]*")|"[^"]*"|[^\s()"]+')
 # oxjob #1610: a work's other titles (mostly the same title in a second language, from its
@@ -1471,11 +1469,10 @@ class SearchOpenAlex:
         text = self.fold_spellings(self._text_to_elide(), ("elided",)) if self.elides() else None
         if text is None:
             return clause
-        forms = Q("query_string", query=text, fields=fields, default_operator="AND", allow_leading_wildcard=False)
-        if all(ONE_TOKEN_RE.fullmatch(word) for word in self._text_to_elide().split()):
-            return forms  # it finds all that `clause` does
-        # A word the index cuts up (`socio-économique`): query_string wants its parts in one field, `clause` in any.
-        return Q("dis_max", queries=[clause, forms])
+        # cross_fields, as in `clause`: the default type wants neighboring words, and the parts of `socio-économique`,
+        # all in one field.
+        return Q("query_string", query=text, fields=fields, type="cross_fields", default_operator="AND",
+                 allow_leading_wildcard=False)
 
     def _alternate_titles_search(self):
         """The same search over the work's alternate_titles alone, when this works search
