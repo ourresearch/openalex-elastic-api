@@ -72,7 +72,8 @@ class MetaSchema(Schema):
     # True when Elasticsearch stopped the search at the 5 s soft timeout (core/shared_view.py, oxjob #521): count,
     # results and groups are partial, and the same request can count differently on the next run. format_meta set
     # it since #521, but marshmallow drops undeclared keys on dump, so it never reached a response (oxjob #2500,
-    # ZD 28095: one OQL query counted 931, 958, 955). Present only then; no dump_default.
+    # ZD 28095: one OQL query counted 931, 958, 955). Also set when a shard failed the query (oxjob #3647): ES answers
+    # 200 with fewer hits and a lower total then, short in the same way. Present only then; no dump_default.
     timed_out = fields.Bool()
     # rerank=true (oxjob #1521): whether this page's order came from Jev. Present
     # only when rerank was asked for.

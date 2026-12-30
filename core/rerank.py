@@ -33,7 +33,7 @@ from elasticsearch_dsl import Search
 from elasticsearch_dsl.response import Response
 
 import settings
-from core.cursor import encode_cursor
+from core.cursor import encode_cursor, shards_failed
 from core.search_variants import cursor_mark
 from core.exceptions import APIQueryParamsError
 
@@ -282,7 +282,7 @@ def compute_order(base_search, params, key, query=None, ran=None):
         if settings.RERANK_FETCH_BY_ID:
             # For _fetch_by_id (oxjob #4131). Only ever add keys: code without the setting reads these entries too.
             entry["es_scores"] = [raw[i].get("_score") for i in order]
-            if resp.to_dict().get("timed_out"):
+            if resp.to_dict().get("timed_out") or shards_failed(resp):  # a failed shard is short too (oxjob #3647)
                 entry["timed_out"] = True  # the order came from partial results: every page read from it says so
     cache_set(key, entry)
     return entry
@@ -388,7 +388,8 @@ def _add_up(d, ran, entry=None):
     timed_out if any was cut short, or the one that found the order was (a fetch by ID is too quick to show it)."""
     if settings.RERANK_FETCH_BY_ID:
         bodies = [r.to_dict() for r in ran]
-        timed_out = any(b.get("timed_out") for b in bodies) or bool((entry or {}).get("timed_out"))
+        timed_out = (any(b.get("timed_out") or shards_failed(b) for b in bodies)  # a failed shard: oxjob #3647
+                     or bool((entry or {}).get("timed_out")))
         d.update(took=sum(b.get("took") or 0 for b in bodies), timed_out=timed_out)
 
 

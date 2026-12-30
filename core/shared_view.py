@@ -7,7 +7,7 @@ from elasticsearch_dsl import Search
 
 import settings
 from core import es_response_cache, merged_ids, rerank
-from core.cursor import drop_peeked_hit, get_next_cursor, handle_cursor, peek_one_more
+from core.cursor import drop_peeked_hit, get_next_cursor, handle_cursor, peek_one_more, shards_failed
 from core.elided_articles import built_within, filter_languages
 from core.exceptions import APIPaginationError, APIQueryParamsError
 from core.filter import filter_records
@@ -902,8 +902,10 @@ def format_meta(response, params, s):
     }
 
     # oxjob #521: surface partial results when the 5s ES timeout fires, so callers
-    # don't treat an incomplete result/count as authoritative.
-    if getattr(response, "timed_out", False):
+    # don't treat an incomplete result/count as authoritative. oxjob #3647: a shard that failed the query leaves the
+    # count, results and groups short in the same way (ES still answers 200), so it carries the same mark; the help
+    # page's meaning of timed_out ("the count, results and groups are incomplete") holds for both.
+    if getattr(response, "timed_out", False) or shards_failed(response):
         meta["timed_out"] = True
 
     if params.get("cursor"):
