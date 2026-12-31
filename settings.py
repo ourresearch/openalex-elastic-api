@@ -37,6 +37,8 @@ if USERS_API_URL and not COLLECTION_RESOLVER_KEY:
     )
 
 # indexes
+# Moving to a new authors index: users-api's instant_fixes_worker.py writes people's profile fixes into this one (oxjob #4379).
+# Change its INSTANT_FIXES_AUTHORS_INDEX in the same hour, or the fixes go on landing in the old index.
 AUTHORS_INDEX_WALDEN = "authors-v23"  # oxjob #3166: rebuilt beside v22 with x_concepts in the documented shape (v22: #1565, v21: #1617)
 AUTHORS_INDEX_LEGACY = "authors-v23"
 AUTHORS_INDEX_OLD = "authors-v10"
