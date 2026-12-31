@@ -1,6 +1,6 @@
-"""Clinical trials stay hidden until launch (oxjob #3262).
+"""Clinical trials' launch switch (oxjob #3262): public since 29 Dec 2026; CLINICAL_TRIALS_PUBLIC=0 hides them again.
 
-Until settings.CLINICAL_TRIALS_PUBLIC is on, clinical trials answer only admin API keys. The check sits where each
+While settings.CLINICAL_TRIALS_PUBLIC is off, clinical trials answer only admin API keys. The check sits where each
 surface resolves, not on the spelling of a path:
 - every route of the clinical_trials and trial_vocabularies blueprints (the endpoints, autocomplete, the
   vocabularies), whatever path reached it;

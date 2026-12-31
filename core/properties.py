@@ -594,8 +594,8 @@ CAP_COLUMN = "column"
 # 26.5.0 (oxjob #3262, Launch A; 26.4.0 was never public): the clinical-trials entity joins the catalog, with its two lists (trial-statuses,
 # intervention-types). Contributor roles gain the column `clinical_trials_count`. Entity and property added = MINOR per
 # classify_properties_diff.py.
-# While CLINICAL_TRIALS_PUBLIC isn't 1 the catalog served is 26.3.0's, and says so (one version never names two catalogs): a
-# later change moves both numbers until trials are public for good, then drop the second.
+# Trials are public by default since 30 Dec 2026, so the number for the catalog without them (26.5.0 at the end) is gone:
+# CLINICAL_TRIALS_PUBLIC=0, the way to hide them again, leaves the trials out and the version as it is.
 # 26.6.0 (oxjob #3262, Launch B, with CLINICAL_TRIALS_WORKS_PUBLIC): works gain `clinical_trials` (id, reports_results,
 # registration_numbers), has_clinical_trials, cited_by_clinical_trial and cited_by_clinical_trial_count. Properties added
 # = MINOR.
@@ -617,11 +617,11 @@ CAP_COLUMN = "column"
 # 27.3.0 / 27.4.0 (oxjob #4249, 29 Dec 2026): once "classifiers" joins CLINICAL_TRIALS_FILLED_STEPS, clinical trials gain
 # the columns primary_topic, topics, keywords and sustainable_development_goals (in the trials schema from the start, held
 # until filled) and reopen the ten filters on them that 27.0.0 closed (group_by too). Fourteen properties added = MINOR.
-# 27.3.0 is CLINICAL_TRIALS_PUBLIC's catalog, 27.4.0 CLINICAL_TRIALS_WORKS_PUBLIC's; until the step is filled both serve,
-# and say, 27.1.0 and 27.2.0.
-_TRIALS_CLASSIFIED = settings.CLINICAL_TRIALS_PUBLIC and "classifiers" in settings.CLINICAL_TRIALS_FILLED_STEPS
+# 27.3.0 is today's catalog, 27.4.0 CLINICAL_TRIALS_WORKS_PUBLIC's; until the step is filled both serve, and say, 27.1.0
+# and 27.2.0.
+_TRIALS_CLASSIFIED = "classifiers" in settings.CLINICAL_TRIALS_FILLED_STEPS
 PROPERTIES_VERSION = (("27.4.0" if _TRIALS_CLASSIFIED else "27.2.0") if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
-                      ("27.3.0" if _TRIALS_CLASSIFIED else "27.1.0") if settings.CLINICAL_TRIALS_PUBLIC else "26.5.0")
+                      ("27.3.0" if _TRIALS_CLASSIFIED else "27.1.0"))
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │
