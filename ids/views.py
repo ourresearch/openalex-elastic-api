@@ -11,7 +11,7 @@ from clinical_trials.contract import TRIAL_ID
 from core.release_gate import trials_visible
 from core.merged_ids import merged_winner
 from core.merged_keywords import surviving_keyword
-from works import lakebase
+from works import lakebase, patched
 
 logger = logging.getLogger(__name__)
 from core.utils import get_data_version_connection
@@ -273,6 +273,8 @@ def works_id_get(id):
                 doc = lakebase.get_work_doc(lakebase_lookup[1])
             else:
                 doc = lakebase.get_work_doc_by_ext_id(lakebase_lookup[1])
+            if doc is not None and patched.is_patched(doc["id"]):  # a profile fix only Elasticsearch has yet (#4379)
+                doc = None
         except Exception:
             logger.exception("lakebase_lookup backend=lakebase outcome=error id_kind=%s; falling back to ES",
                              lakebase_lookup[0])
