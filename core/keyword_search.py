@@ -552,7 +552,9 @@ def _keyword_rule(search_terms, base, text_fields, exact):
 
     # The same parentheses clean_query_string_text writes in (oxjob #1050), so the
     # keyword leaves are found on the text the query_string runs.
-    q = explicit_boolean_precedence(normalize_search_input(search_terms))
+    # Trimmed, as the builder trims a query_string (_trim_dangling): a pasted search ending in a
+    # line break otherwise differed from the text it ran and lost its keywords (oxjob #4395).
+    q = explicit_boolean_precedence((normalize_search_input(search_terms) or "").strip())
     if not q:
         return base, {"mode": "plain", "segments": [], "leftover": []}
     plain = is_query_string(q) and builder_reads_as_plain(q, exact)

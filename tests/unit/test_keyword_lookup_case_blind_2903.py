@@ -285,3 +285,18 @@ def test_a_boolean_operand_stands_alone(q, alone):
     rec = json.loads(ks.keyword_record(q))
     got = any(t == "lepidoptera" and url("lepidoptera") in ids_ for _, _, t, ids_ in rec["leaves"])
     assert got is alone
+
+
+@pytest.mark.parametrize("with_fulltext", [False, True])
+@pytest.mark.parametrize("search_type", ["default", "exact"])
+@pytest.mark.parametrize("before, after", [("", "\n"), ("\n", ""), (" ", " "), ("", " \r\n\t"), ("\u00a0", "\ufeff ")])
+def test_space_around_a_pasted_boolean_keeps_its_keywords(before, after, search_type, with_fulltext):
+    # oxjob #4395: the text query is trimmed and the keyword rule's text was not, so a search pasted
+    # with a line break at its end dropped every keyword (an export of 432 works gave 360).
+    q = '(lepidoptera OR "host plant")\nAND\n(\n larva\n OR pupa\n)'
+
+    def query(text):
+        return works_keyword_search_query(text, search_type, with_fulltext=with_fulltext, skip_citation_boost=True).to_dict()
+
+    assert url("lepidoptera") in json.dumps(query(q))
+    assert query(before + q + after) == query(q)
