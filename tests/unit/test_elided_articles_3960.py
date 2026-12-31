@@ -196,7 +196,7 @@ def without_query_strings(node):
 @pytest.mark.parametrize("scope", ["title", "title_and_abstract"])
 def test_a_plain_search_asks_for_all_words_with_their_forms_and_keeps_the_rest(shape, scope):
     typed, elided = text("énergie renouvelable", scope), in_french(text, "énergie renouvelable", scope)
-    assert query_strings(elided) == [group("énergie") + " renouvelable"] * 2  # the title door, other titles
+    assert query_strings(elided) == [group("énergie") + " renouvelable"]  # other titles keep the typed words
     assert without_query_strings(elided) == without_query_strings(typed)  # the score boosts stay on the typed words
 
 
@@ -220,7 +220,7 @@ def test_words_may_still_match_in_different_fields(shape):
     ("santé/éducation AND histoire", f"santé {group('éducation')} AND {group('histoire')}"),
 ])
 def test_boolean_search(shape, q, written):
-    assert query_strings(in_french(text, q)) == [written, written]
+    assert query_strings(in_french(text, q)) == [written, query_strings(text(q))[1]]  # other titles keep the typed words
 
 
 @pytest.mark.parametrize("q, written", [
@@ -229,7 +229,7 @@ def test_boolean_search(shape, q, written):
     ("éducation || santé", group("éducation") + " santé"),
 ])
 def test_a_plain_search_stays_plain_words(q, written):
-    assert [re.sub(r"\s+", " ", s) for s in query_strings(in_french(text, q))] == [written, written]
+    assert [re.sub(r"\s+", " ", s) for s in query_strings(in_french(text, q))] == [written]
 
 
 @pytest.mark.parametrize("operand", ["éducation", "(éducation OR santé)"])
@@ -246,7 +246,8 @@ def test_a_negated_search_is_the_complement(shape, operand):
 def test_other_spellings_keep_the_forms(shape):
     for q in ("CO2 AND éducation", "US AND éducation", "CO2! AND éducation", "l'école AND éducation"):
         written = query_strings(in_french(text, q))
-        assert written and all("d'éducation" in s for s in written)
+        with_forms = [s for s in written if "d'éducation" in s]
+        assert with_forms and len(with_forms) * 2 == len(written)  # the other half: other titles, on the typed words
         assert not any("’éducation" in s for s in written)
     assert any('"CO 2"' in s and "l'éducation" in s for s in query_strings(in_french(text, "CO2 éducation")))
     assert "U.S." in json.dumps(in_french(text, "US AND éducation"))
@@ -271,7 +272,26 @@ def test_the_plain_keyword_rule_elides_its_words_too(shape):
     body = in_french(text, "éducation histoire", "title_abstract_keywords")
     if SETTINGS.WORKS_SEARCH_SHAPE != "lean":  # the text query stands beside the rule
         body = body["bool"]["must"][0]["bool"]["should"][1]
-    assert query_strings(body) == [group("éducation"), group("histoire")]  # lean: the rule alone, as for typed words
+    written = query_strings(body)  # lean: the rule alone, as for typed words
+    assert len(written) == 2 and "display_name:(l'éducation OR d'éducation)" in written[0] and "(histoire OR" in written[1]
+    assert "alternate_titles" not in str(written)
+
+
+@pytest.mark.parametrize("q", ["éducation histoire", "éducation AND histoire", "santé NOT éducation", "CO2 AND éducation"])
+def test_the_forms_ask_title_and_abstract_alone_with_their_weights(shape, q):
+    def clauses(node):
+        if isinstance(node, list):
+            return [c for child in node for c in clauses(child)]
+        return ([node["query_string"]] if "query_string" in node else clauses(list(node.values()))) if isinstance(node, dict) else []
+    found = [c for c in clauses(in_french(broad, q)) if "'éducation" in c["query"]]
+    assert any("fulltext" in str(c.get("fields")) for c in found)
+    for c in found:
+        if not any(f.startswith(("fulltext", "alternate_titles")) for f in c["fields"]):
+            assert group("éducation") in c["query"]  # another spelling never reads full text: no field to name
+            continue
+        own = " OR ".join(f"{name}:(l'éducation OR d'éducation){boost and '^' + boost}" for name, _, boost in
+                          (f.partition("^") for f in c["fields"] if not f.startswith(("fulltext", "alternate_titles"))))
+        assert f"(éducation OR {own})" in c["query"]
 
 
 # ---------- the doors ----------

@@ -72,6 +72,32 @@ def broad_text_query(terms):
     return Q("bool", must=must, should=[trial_text_query(terms, BROAD_FIELDS), *_acronym_boosts(terms)])
 
 
+# Autocomplete (oxjob #3326, 29 Dec 2026). Phrase prefixes scored by text alone ranked short titles first: RECOVERY, SPRINT
+# and "ARISTOTLE apixaban" weren't in the ten. Now a whole-query acronym lifts its trial as in search, every typed word (the
+# last one unfinished) may match in a different title field, at a low weight so a title typed as printed stays ahead, and
+# citations multiply the score. Of 300 cited trials, their acronym's first 5 letters show 210 (was 126).
+TYPED_FIELDS = ["display_name^3", "acronym^3", "scientific_title", "alternate_titles"]
+TYPED_WORDS_MAX = 20
+
+
+def trial_typed_query(typed):
+    """Trials for what a person has typed so far: title, acronym or the start of a registry number."""
+    should = [
+        Q("match_phrase_prefix", display_name={"query": typed, "boost": 3}),
+        Q("match_phrase_prefix", acronym={"query": typed, "boost": 3}),
+        Q("match_phrase_prefix", scientific_title={"query": typed}),
+        Q("prefix", **{"registration_number.lower": {"value": typed.lower(), "boost": 5}}),
+        *_acronym_boosts(typed),
+    ]
+    *whole, last = typed.split()
+    if len(whole) < TYPED_WORDS_MAX:
+        must = [Q("multi_match", query=w, fields=TYPED_FIELDS, type="best_fields", operator="and") for w in whole]
+        must.append(Q("multi_match", query=last, fields=TYPED_FIELDS, type="phrase_prefix"))
+        should.append(Q("bool", must=must, boost=0.1))
+    return Q("function_score", query=Q("bool", should=should, minimum_should_match=1), boost_mode="multiply", functions=[
+        {"field_value_factor": {"field": "cited_by_count", "modifier": "ln2p", "missing": 0}}])
+
+
 def trial_search_query(terms):
     q = broad_text_query(terms)
     by_number = registry_number_query(terms)

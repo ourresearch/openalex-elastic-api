@@ -121,6 +121,9 @@ PROSE_BEFORE_NUMBER = STOP_EN | {"p", "pp", "n", "nr", "v", "vol", "fig", "eq", 
 NO_STEM_TEXT_FIELDS = ("display_name", "abstract", "alternate_titles")
 # Where a word's other spelling may be written beside it (oxjob #4131; SearchOpenAlex.fold_spellings).
 FOLD_FIELDS = NO_STEM_TEXT_FIELDS + ("fulltext",)
+# Where a word's elided forms (`l'éducation`) are not looked up: over full texts they cost the most, to find works that only
+# mention the word there; other titles hold 2% of the works they find in titles (oxjob #3960).
+NOT_ELIDED_FIELDS = FULLTEXT_FIELDS + ("alternate_titles",)
 # A field-qualified phrase (group 1), a quoted phrase or a bare word of cleaned query_string text.
 FOLD_UNIT_RE = re.compile(r'([\w.]+:"[^"]*")|"[^"]*"|[^\s()"]+')
 # oxjob #1610: a work's other titles (mostly the same title in a second language, from its
@@ -1457,6 +1460,7 @@ class SearchOpenAlex:
         if (
             not self.is_works or not elided_articles.languages() or not works_elided_articles()
             or self.is_semantic_query or self.is_author_name_query or any(f not in FOLD_FIELDS for f in fields)
+            or all(f in NOT_ELIDED_FIELDS for f in fields)
             or any(c in self.search_terms for c in "*?~") or (self._is_plain() and '"' in self.search_terms)
         ):
             return False
@@ -1466,7 +1470,7 @@ class SearchOpenAlex:
     def with_elided_forms(self, clause, fields):
         """`clause`, which asks for all this plain search's words in `fields`, asking for each word or its elided forms
         (oxjob #3960): `énergie renouvelable` -> `(énergie OR l'énergie OR d'énergie) renouvelable`, as one query_string."""
-        text = self.fold_spellings(self._text_to_elide(), ("elided",)) if self.elides() else None
+        text = self.fold_spellings(self._text_to_elide(), ("elided",), fields) if self.elides() else None
         if text is None:
             return clause
         # cross_fields, as in `clause`: the default type wants neighboring words, and the parts of `socio-économique`,
@@ -1619,14 +1623,23 @@ class SearchOpenAlex:
         }
         return tuple(kind for kind, spelled in found.items() if spelled) + elided
 
-    def fold_spellings(self, text, kinds):
+    def fold_spellings(self, text, kinds, fields=None):
         """`text` (cleaned query_string text) with each word or quoted phrase that has another spelling written
         beside it: `US` -> `(US OR "U.S."^0.5)`, `"CO2 emissions"` -> `("CO2 emissions" OR "CO 2 emissions")`.
         None when it can't be done safely: an escaped word to respell, or a kind no single word or phrase shows.
 
-        Each is spelled on its own, so a work writing one word one way and the next the other is found too."""
+        Each is spelled on its own, so a work writing one word one way and the next the other is found too.
+
+        fields: the weighted fields `text` will search, when they aren't a Boolean search's own. With NOT_ELIDED_FIELDS
+        among them an elided form asks only the others: `(éducation OR display_name:(l'éducation OR d'éducation) OR ...)`."""
         if '\\"' in text or text.count('"') % 2:
             return None
+        if fields is None:  # as primary_secondary_tertiary_match_query weighs them
+            own = (self.primary_field, self.secondary_field and f"{self.secondary_field}^0.5", self.tertiary_field)
+            fields = [f for f in own if f]
+        elided_fields = [f for f in fields if f.partition("^")[0] not in NOT_ELIDED_FIELDS]
+        if len(elided_fields) == len(fields):
+            elided_fields = []  # every field `text` searches: no need to name them
         found, safe = set(), True
 
         def beside(m):
@@ -1653,7 +1666,10 @@ class SearchOpenAlex:
                 elided = elided_articles.forms(typed_text)
                 if elided:
                     found.add("elided")
-                    forms += elided
+                    forms += [
+                        f"{name}:({' OR '.join(elided)}){boost and '^' + boost}"
+                        for name, _, boost in (f.partition("^") for f in elided_fields)
+                    ] or elided
             if not forms:
                 return unit
             return f"({unit} OR {' OR '.join(forms)})"
@@ -2350,8 +2366,10 @@ class SearchOpenAlex:
         oxjob #1521, switchable by CITATION_SCALING), 'log' (semantic search).
         """
         if scaling_type == "sqrt":
+            # containsKey: link-types and author-types have no cited_by_count in their index, and reading an
+            # unmapped field throws, a 500 on every search there (oxjob #2481).
             script_source = """
-            if (doc['cited_by_count'].size() == 0 || doc['cited_by_count'].value == 0) {
+            if (!doc.containsKey('cited_by_count') || doc['cited_by_count'].size() == 0 || doc['cited_by_count'].value == 0) {
                 return 0.5;
             } else {
                 return 1 + Math.sqrt(doc['cited_by_count'].value);

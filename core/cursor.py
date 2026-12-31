@@ -79,9 +79,10 @@ def drop_peeked_hit(response, per_page):
     more = len(raw["hits"]) > per_page
     if more:
         raw["hits"] = raw["hits"][:per_page]
-    if more or not response._d_.get("timed_out"):
-        # A page cut short by the 5 s soft timeout (oxjob #521) can't say nothing follows it: leave the flag
-        # unset there, so get_cursor keeps the old rule and a full page still hands out its cursor.
+    if more or not response_partial(response):
+        # A page cut short by the 5 s soft timeout (oxjob #521) or a failed shard (oxjob #3647) can't say nothing
+        # follows it: leave the flag unset there, so get_cursor keeps the old rule and a full page still hands out
+        # its cursor.
         # AttrDict's own __setattr__ would write the flag into the hit data, so set it on the object.
         object.__setattr__(response, MORE_AFTER_PAGE, more)
     return response
@@ -133,8 +134,8 @@ def get_group_by_after_key(group_by, response, per_page=None):
     # Elasticsearch gives a composite aggregation an after_key on its last, short page too, so every group-by
     # cursor walk ended with one call for an empty page (oxjob #1029; 16 Nov: institution.id, 196 groups on page
     # 635, then 0). The composite asks for per_page buckets: fewer means none follow, unless the 5 s soft
-    # timeout (oxjob #521) cut the answer short.
-    if per_page and len(agg.buckets) < per_page and not response_timed_out(response):
+    # timeout (oxjob #521) or a failed shard (oxjob #3647) cut the answer short.
+    if per_page and len(agg.buckets) < per_page and not response_partial(response):
         return None
     return agg.after_key["sub_key"]
 
@@ -151,6 +152,24 @@ def response_timed_out(response):
         return bool(response["timed_out"])
     except (KeyError, TypeError):
         return False
+
+
+def shards_failed(response):
+    """True when one or more shards failed the search (oxjob #3647). Elasticsearch still answers 200 then, with
+    fewer hits and a lower total, so the answer is short in the same way a timed-out one is. The same test as
+    es_response_cache._partial. Takes a Response, an AttrDict or the raw body; no _shards means none failed."""
+    body = response if isinstance(response, dict) else getattr(response, "_d_", None)
+    if not isinstance(body, dict):
+        return False
+    shards = body.get("_shards")
+    if not isinstance(shards, dict):
+        return False
+    return bool(shards.get("failed") or (shards.get("successful") or 0) < (shards.get("total") or 0))
+
+
+def response_partial(response):
+    """The answer is short: the 5 s soft timeout cut it (oxjob #521) or a shard failed (oxjob #3647)."""
+    return response_timed_out(response) or shards_failed(response)
 
 
 def decode_group_by_cursor(cursor):

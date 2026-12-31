@@ -12,8 +12,9 @@ import settings
 from autocomplete.validate import validate_entity_autocomplete_params
 from clinical_trials.contract import TRIAL_ID, registry_lookup
 from clinical_trials.fields import fields_dict
+from clinical_trials.phones import strip_sure_phones
 from clinical_trials.schemas import ClinicalTrialsSchema, MessageSchema
-from clinical_trials.search import registry_term, trial_text_query
+from clinical_trials.search import registry_term, trial_text_query, trial_typed_query
 from core.filter import filter_records
 from core.rerank import Breaker
 from core.shared_view import shared_view
@@ -168,7 +169,7 @@ def _hint(hit):
     lead = next((sp for sp in (getattr(hit, "sponsors", None) or []) if getattr(sp, "is_lead", False)), None)
     phases = [str(p) for p in (getattr(hit, "phases", None) or []) if isinstance(p, int)]
     parts = [getattr(getattr(lead, "institution", None), "display_name", None)
-             or getattr(lead, "raw_institution_name", None),
+             or strip_sure_phones(getattr(lead, "raw_institution_name", None)),
              "Phase " + "/".join(phases) if phases else None,
              getattr(hit, "start_year", None)]
     return " · ".join(str(p) for p in parts if p) or None
@@ -176,7 +177,7 @@ def _hint(hit):
 
 @blueprint.route("/autocomplete/clinical-trials")
 def autocomplete_clinical_trials():
-    """Trials by title, acronym or registry number as typed (q=), most cited first among equal matches. A whole
+    """Trials by title, acronym or registry number as typed (q=), well-cited ones first (trial_typed_query). A whole
     registry number finds its trial; a partial one (NCT0113) matches numbers that start with it."""
     validate_entity_autocomplete_params(request)
     q = (request.args.get("q") or "").strip()
@@ -190,12 +191,7 @@ def autocomplete_clinical_trials():
         key, number = found
         s = s.filter(registry_term(key, number))
     elif q:
-        s = s.query(Q("bool", should=[
-            Q("match_phrase_prefix", display_name={"query": q, "boost": 3}),
-            Q("match_phrase_prefix", acronym={"query": q, "boost": 3}),
-            Q("match_phrase_prefix", scientific_title={"query": q}),
-            Q("prefix", **{"registration_number.lower": {"value": q.lower(), "boost": 5}}),
-        ], minimum_should_match=1))
+        s = s.query(trial_typed_query(q))
     s = s.sort("_score", "-cited_by_count", "id")
     response = s.params(timeout="5s").execute()
     results = [{
