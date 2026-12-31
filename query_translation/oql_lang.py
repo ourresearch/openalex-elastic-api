@@ -281,6 +281,9 @@ _f("study design", "study_designs.id", "enum")
 # say `exact institution`; old `last_known_institutions.id:` URLs keep their exact meaning.
 _f("last known institution", "last_known_institutions.lineage", "id")
 _f("exact last known institution", "last_known_institutions.id", "id")
+# Where the author works now, set by them or a curator (oxjob #4071); the same two words' shape.
+_f("current institution", "current_institutions.lineage", "id")
+_f("exact current institution", "current_institutions.id", "id")
 # `primary_topic.domain.id` is the canonical works column the GUI facets as "domain"
 # (entityToSelect domains); `domain.id` is the OQL-only shorthand. Fold the GUI param in
 # as an alias so it parses to / renders "domain" and drops off the #363 fallback. (#402)

@@ -162,7 +162,7 @@ get <things>[ <parts>][ <own thresholds>][ where <own-field conditions>][, <orde
 
 `at [X]` reads each author's own record (the institutions on their profile, with years), not the papers' affiliations. Bare `at [X]` means any year; a window is written out (`at [X] since 2022`). The institutions on an author's most recent papers are the field `last known institution`; it isn't necessarily where they work now.
 
-An institution includes its child organizations (a university's labs and institutes) in `at [X]`, `last known institution` and works' `institution`; `exact last known institution` and `exact institution` mean that institution only.
+An institution includes its child organizations (a university's labs and institutes) in `at [X]`, `last known institution`, `current institution` and works' `institution`; `exact last known institution`, `exact current institution` and `exact institution` mean that institution only.
 
 ### Numbers
 

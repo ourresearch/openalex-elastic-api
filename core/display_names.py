@@ -94,6 +94,10 @@ DISPLAY_NAME_OVERRIDES: Dict[str, Dict[str, dict]] = {
         # oxjob #594: "last known institution" is the lineage filter (the institution and its child
         # organizations), as works' "institution" is; the id alone is "exact last known institution".
         'last_known_institutions.id': {"display_name": 'exact last known institution', "aliases": ['exact institution']},
+        # oxjob #4071: set by the author or a curator. lineage and id as last_known_institutions' above
+        'current_institutions.lineage': {"display_name": 'current institution'},
+        'current_institutions.id': {"display_name": 'exact current institution'},
+        'current_institutions.ror': {"display_name": 'current institution ROR'},
         'last_known_institutions.type': {"display_name": 'last known institution type',
                                          "aliases": ['institution type']},
         'observed_orcids': {"display_name": 'Observed ORCIDs'},

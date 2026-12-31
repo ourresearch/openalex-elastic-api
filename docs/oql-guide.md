@@ -201,6 +201,7 @@ Authors, institutions, journals and other things can be listed by their own fiel
 | `get authors never at [University of British Columbia](I141945490) where last known institution is [University of Washington](I201448701)` | never on their record |
 | `get authors with an h-index above 50 where last known institution is [Massachusetts Institute of Technology](I63966007)` | MIT is on their most recent papers, labs and institutes included |
 | `get authors where exact last known institution is [Université de Lorraine](I90183372)` | that institution only, not its labs and institutes |
+| `get authors where current institution is [Boston University](I111088046)` | they, or a curator, said they work there now; empty on most authors, and never read off papers |
 | `get authors at [University of Kansas](I146416000) since 2022 where it has an ORCID` | yes/no fields as sentences |
 | `get authors where co-author is [Jason R Priem](A5023888391)` | everyone who has written with him |
 | `get institutions in [Austria](AT), most cited first` | institutions in a country, with an order |
@@ -218,7 +219,7 @@ An institution includes its child organizations everywhere in OQL: `at [X]`, `la
 
 **Orders for things:** `, highest h-index first`, `, lowest h-index first`, `, highest i10-index first`, `, lowest i10-index first`, `, most cited first`, `, least cited first`, `, lowest works count first`. With no order, things come back most works first.
 
-**Things' own fields:** authors: h-index, i10-index, works count, citation count, last known institution, has ORCID, co-author; institutions: country, continent, type, region, city, global south, works count, h-index, collaborator; sources: type, publisher, ISSN, works count, h-index, 2-year mean citedness.
+**Things' own fields:** authors: h-index, i10-index, works count, citation count, last known institution, current institution, has ORCID, co-author; institutions: country, continent, type, region, city, global south, works count, h-index, collaborator; sources: type, publisher, ISSN, works count, h-index, 2-year mean citedness.
 
 To rank things by a number about *some* works (who publishes most on kelp), use a table: the next section.
 

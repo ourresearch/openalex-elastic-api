@@ -622,9 +622,13 @@ CAP_COLUMN = "column"
 # 27.4.0 / 27.5.0 (oxjob #4249, 30 Dec 2026): client_registry.json refreshed for the website's seven topic, keyword and SDG
 # filters on clinical trials, so those properties' supported_by gains "gui" = MINOR. 27.5.0 is
 # CLINICAL_TRIALS_WORKS_PUBLIC's; 27.4.0 had named only that never-served catalog.
+# 27.2.0 / 27.3.0 / 27.5.0 / 27.6.0 (oxjob #4071, field agreed by Jason and Kyle 27 to 31 Dec 2026): authors gain
+# `current_institutions` (the shape of last_known_institutions, [] when nobody has set it), with filters and group_by on
+# .lineage (OQL "current institution"), .id ("exact current institution") and .ror: where the author works now, set by them
+# or a curator, never read off papers. Properties added = MINOR, each branch one step.
 _TRIALS_CLASSIFIED = "classifiers" in settings.CLINICAL_TRIALS_FILLED_STEPS
-PROPERTIES_VERSION = (("27.5.0" if _TRIALS_CLASSIFIED else "27.2.0") if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
-                      ("27.4.0" if _TRIALS_CLASSIFIED else "27.1.0"))
+PROPERTIES_VERSION = (("27.6.0" if _TRIALS_CLASSIFIED else "27.3.0") if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
+                      ("27.5.0" if _TRIALS_CLASSIFIED else "27.2.0"))
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

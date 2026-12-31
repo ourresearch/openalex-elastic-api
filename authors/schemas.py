@@ -2,6 +2,7 @@ from marshmallow import INCLUDE, Schema, fields, post_dump
 
 from core.schemas import (
     CountsByYearSchema,
+    EmptyWhenMissing,
     FalseWhenMissing,
     GroupBySchema,
     GroupBysSchema,
@@ -89,6 +90,9 @@ class AuthorsSchema(Schema):
     ids = fields.Nested(IDsSchema)
     affiliations = fields.List(fields.Nested(AffiliationSchema))
     last_known_institutions = fields.List(fields.Nested(InstitutionSchema))
+    # oxjob #4071: where the author works now, set by them or a curator, never inferred. [] when nobody has set it, and when
+    # the doc has no key (walden writes it as profiles re-stamp; every profile that has one re-stamps the night it is set)
+    current_institutions = EmptyWhenMissing(InstitutionSchema)
     topics = fields.List(fields.Nested(TopicSchema))
     topic_share = fields.List(fields.Nested(TopicSchema))
     x_concepts = fields.List(fields.Nested(XConceptsSchema))

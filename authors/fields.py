@@ -86,6 +86,18 @@ fields = [
         param="last_known_institutions.lineage",
         custom_es_field="last_known_institutions.lineage",
     ),
+    # oxjob #4071: set by the author or a curator, never read off papers (that is last_known_institutions)
+    OpenAlexIDField(
+        param="current_institutions.id",
+        docstring="Where the author works now, as they or a curator set it. Empty on most authors: we never fill it in",
+        documentation_link="https://help.openalex.org/data/authors/",
+    ),
+    OpenAlexIDField(
+        param="current_institutions.lineage",
+        custom_es_field="current_institutions.lineage",
+        docstring="Where the author works now, as they or a curator set it, or an institution above it",
+        documentation_link="https://help.openalex.org/data/authors/",
+    ),
     OpenAlexIDField(
         # Un-mangle artifact (Zendesk 22523 / oxjob #593): from 2026-01-15 to
         # 2026-07-15 an openalex-gui router rewrite corrupted authors URLs by bare
@@ -167,6 +179,7 @@ fields = [
         alternate_names=ALTERNATE_NAMES.get("continent", None),
     ),
     TermField(param="last_known_institutions.ror"),
+    TermField(param="current_institutions.ror"),
     TermField(
         param="last_known_institutions.type",
         docstring="""The type of the author's last known institution. For example, universities are type "Education," and hospitals are type "Healthcare".""",

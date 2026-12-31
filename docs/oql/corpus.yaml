@@ -4639,3 +4639,24 @@ rows:
   oql: 'works where raw affiliation has ("Paris-Saclay")'
   oqo: {get_rows: works, filter_rows: [{column_id: raw_affiliation_strings.search.exact, value: '"Paris-Saclay"', operator: has}]}
   note: 'Live 2026-11-03: "Paris-Saclay" 162,495 works, bare Paris-Saclay 184,312 (query_string reads the bare word as both its parts). Raw affiliation searches stay one value with the user''s quotes.'
+- id: 245
+  tags: [filter]
+  provenance:
+    type: "spec design"
+    label: 'Where the author works now, as they or a curator set it (oxjob #4071)'
+  oxurl_status: has-oxurl
+  oxurl: 'https://openalex.org/authors?filter=current_institutions.lineage:I111088046'
+  status: ok
+  oql: 'authors where current institution is (I111088046 [Boston University])'
+  oqo: {get_rows: authors, filter_rows: [{column_id: current_institutions.lineage, value: I111088046}]}
+  note: 'Never `last known institution`, which is read off the author''s papers.'
+- id: 246
+  tags: [filter]
+  provenance:
+    type: "spec design"
+    label: 'That current institution only, not its labs and institutes (oxjob #4071)'
+  oxurl_status: has-oxurl
+  oxurl: 'https://openalex.org/authors?filter=current_institutions.id:I111088046'
+  status: ok
+  oql: 'authors where exact current institution is (I111088046 [Boston University])'
+  oqo: {get_rows: authors, filter_rows: [{column_id: current_institutions.id, value: I111088046}]}

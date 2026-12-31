@@ -133,6 +133,7 @@ CATEGORY_OVERRIDES: Dict[str, Dict[str, str]] = {
         "affiliations.institution.id": "institution",
         "affiliations.institution.type": "institution",
         "last_known_institutions.id": "institution",
+        "current_institutions.id": "institution",  # oxjob #4071
         "last_known_institutions.country_code": "geo",
         "last_known_institutions.type": "institution",
         "type": "other",  # oxjob #2437: human, organization, software-agent

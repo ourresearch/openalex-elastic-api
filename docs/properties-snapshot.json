@@ -1,9 +1,9 @@
 {
   "meta": {
     "entity_count": 31,
-    "fingerprint": "4ae2d7301a5f4b097250d078f5e9f1e64f6389d1aa9789c8156b7f339b49e260",
-    "property_count": 1223,
-    "version": "27.1.0"
+    "fingerprint": "9845ad7a9158b18eb087c0b3c72d8725b75988e779cfcbbff2f3523520162e37",
+    "property_count": 1227,
+    "version": "27.2.0"
   },
   "properties": {
     "author-types": {
@@ -604,6 +604,91 @@
         "operators": [],
         "supported_by": [],
         "type": null
+      },
+      "current_institutions": {
+        "actions": [
+          "column"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "current institutions",
+        "entity_type": null,
+        "name": "current_institutions",
+        "operators": [],
+        "supported_by": [],
+        "type": null
+      },
+      "current_institutions.id": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "institution",
+        "display_name": "exact current institution",
+        "entity_type": "institutions",
+        "name": "current_institutions.id",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "current_institutions.lineage": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": null,
+        "display_name": "current institution",
+        "entity_type": "institutions",
+        "name": "current_institutions.lineage",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "openalex_id"
+      },
+      "current_institutions.ror": {
+        "actions": [
+          "filter",
+          "group_by",
+          "sort"
+        ],
+        "aliases": [],
+        "alternate_keys": [],
+        "bool_false": null,
+        "bool_true": null,
+        "category": "ids",
+        "display_name": "current institution ROR",
+        "entity_type": null,
+        "name": "current_institutions.ror",
+        "operators": [
+          "eq",
+          "not",
+          "null",
+          "or"
+        ],
+        "supported_by": [],
+        "type": "string"
       },
       "display_name": {
         "actions": [

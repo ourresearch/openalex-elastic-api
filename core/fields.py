@@ -53,6 +53,8 @@ ENTITY_ID_PARAM_TYPES = {
     "authorships.institutions.id": "institutions",
     "authorships.institutions.lineage": "institutions",
     "corresponding_institution_ids": "institutions",
+    "current_institutions.id": "institutions",  # oxjob #4071
+    "current_institutions.lineage": "institutions",
     "institution.id": "institutions",
     "institutions.id": "institutions",
     "institution_assertions.id": "institutions",
