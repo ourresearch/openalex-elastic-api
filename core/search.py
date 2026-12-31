@@ -1085,6 +1085,18 @@ def separate_and_pair_quotes(text):
     return pair_quotes(NOT_OFFERED_SYNTAX_RE.sub(" ", text))
 
 
+def repaired_query_string_text(text):
+    """clean_query_string_text without its last step, the escape: syntax the API doesn't
+    offer made text, unpaired quotes and parentheses and dangling operators gone, AND-groups
+    beside an OR in parentheses. The keyword rule finds its keyword phrases on this text, the
+    words the query_string runs (oxjob #4400): on the typed text, a `/` or `:` the cleaner
+    made a space dropped every keyword from the search."""
+    text = _trim_dangling(tilde_as_text(pair_parens(separate_and_pair_quotes(text))))
+    # NOT > AND > OR, as the docs and the echo read it: Lucene's own parser drops the
+    # terms beside an OR that sits next to an AND (oxjob #1050).
+    return explicit_boolean_precedence(text)
+
+
 def clean_query_string_text(text):
     """User search text made safe for ES `query_string` (oxjob #1889), keeping the
     documented syntax: AND/OR/NOT, quotes, parentheses, `~N`, `*`/`?` wildcards.
@@ -1094,12 +1106,8 @@ def clean_query_string_text(text):
     path; before, each of these reached ES raw and came back as HTTP 500. An AND-group
     beside an OR gets its parentheses written in (core/search_precedence.py).
     """
-    text = _trim_dangling(tilde_as_text(pair_parens(separate_and_pair_quotes(text))))
-    # NOT > AND > OR, as the docs and the echo read it: Lucene's own parser drops the
-    # terms beside an OR that sits next to an AND (oxjob #1050).
-    text = explicit_boolean_precedence(text)
-    # Last, so it sees the final token boundaries (oxjob #633).
-    return escape_undocumented_lucene(text)
+    # The escape last, so it sees the final token boundaries (oxjob #633).
+    return escape_undocumented_lucene(repaired_query_string_text(text))
 
 
 def normalize_search_input(text, keep_joiners=False):

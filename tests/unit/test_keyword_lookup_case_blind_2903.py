@@ -300,3 +300,43 @@ def test_space_around_a_pasted_boolean_keeps_its_keywords(before, after, search_
 
     assert url("lepidoptera") in json.dumps(query(q))
     assert query(before + q + after) == query(q)
+
+
+@pytest.mark.parametrize("with_fulltext", [False, True])
+@pytest.mark.parametrize("search_type", ["default", "exact"])
+@pytest.mark.parametrize("typed", [
+    '(lepidoptera OR "host plant") OR "zzqx/zzqy interface"',
+    '(lepidoptera OR "host plant") OR zzqx/zzqy',
+    '(lepidoptera OR "host plant") AND title:larva',
+    '(lepidoptera OR "host plant") AND [larva]',
+    '(lepidoptera OR "host plant") AND <i>larva</i>',
+    '(lepidoptera OR "host plant") AND a<b',
+    '(lepidoptera OR "host plant") AND "larva',
+    '(lepidoptera OR "host plant") AND (larva',
+    '(lepidoptera OR "host plant") AND larva)',
+    '(lepidoptera OR "host plant") AND 100~MHz',
+    '(lepidoptera OR "host plant") AND',
+    '(lepidoptera OR "host plant") AND larva\\',
+    'OR (lepidoptera OR "host plant")',
+    '"lepidoptera/host plant" OR mexico',
+    'lepidoptera "host plant" "larva',
+])
+def test_a_boolean_the_cleaner_repairs_keeps_its_keywords(typed, search_type, with_fulltext):
+    # oxjob #4400: the keyword rule found its keywords on the typed text, while the query_string ran the
+    # cleaner's text (a `/` or `:` made a space, an unpaired quote or parenthesis or a dangling AND gone).
+    # The two differed, so every keyword was dropped: `... OR "zzqx/zzqy interface"` counted 69, and 76
+    # with the slash typed as a space. Both forms run the same text, so they now build the same query.
+    from core.search import repaired_query_string_text
+
+    def query(text):
+        return works_keyword_search_query(text, search_type, with_fulltext=with_fulltext, skip_citation_boost=True).to_dict()
+
+    assert 'keywords.id:\\"' in json.dumps(query(typed))
+    assert query(typed) == query(repaired_query_string_text(typed))
+
+
+def test_the_cleaner_is_the_repairs_then_the_escape():
+    from core.search import clean_query_string_text, escape_undocumented_lucene, repaired_query_string_text
+
+    for typed in ['a/b AND +c', '"x OR (y', 'NOT -dog AND', 'x AND y OR z^2']:
+        assert clean_query_string_text(typed) == escape_undocumented_lucene(repaired_query_string_text(typed))

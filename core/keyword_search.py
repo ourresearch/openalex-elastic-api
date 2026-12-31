@@ -547,17 +547,24 @@ def text_fields_for(search_type, with_fulltext):
 
 def _keyword_rule(search_terms, base, text_fields, exact):
     """(the keyword rule around `base`, its record) for one search text."""
-    from core.search import normalize_search_input
+    from core.search import normalize_search_input, repaired_query_string_text
     from core.search_precedence import explicit_boolean_precedence
 
     # The same parentheses clean_query_string_text writes in (oxjob #1050), so the
     # keyword leaves are found on the text the query_string runs.
     # Trimmed, as the builder trims a query_string (_trim_dangling): a pasted search ending in a
     # line break otherwise differed from the text it ran and lost its keywords (oxjob #4395).
-    q = explicit_boolean_precedence((normalize_search_input(search_terms) or "").strip())
+    typed = (normalize_search_input(search_terms) or "").strip()
+    q = explicit_boolean_precedence(typed)
     if not q:
         return base, {"mode": "plain", "segments": [], "leftover": []}
     plain = is_query_string(q) and builder_reads_as_plain(q, exact)
+    if is_query_string(q) and not plain:
+        # A query_string runs the cleaner's text, so its leaves are found there too: a `/`, `:`,
+        # `[ ]`, `< >`, unpaired quote or parenthesis or dangling AND/OR the cleaner repaired made
+        # the typed text differ from the text it ran, and every keyword was dropped (oxjob #4400:
+        # `... OR "zzqx/zzqy interface"` counted 69, and 76 with the slash as a space).
+        q = repaired_query_string_text(typed)
     rec = json.loads(keyword_record(q, plain=plain))
     return with_keywords(q, rec, base, text_fields), rec
 
