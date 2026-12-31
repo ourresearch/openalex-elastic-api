@@ -1,7 +1,7 @@
 {
   "meta": {
     "entity_count": 31,
-    "fingerprint": "9845ad7a9158b18eb087c0b3c72d8725b75988e779cfcbbff2f3523520162e37",
+    "fingerprint": "842819f55924e416383fc670bc7744ebc30e929309b68651a6f7b2d1d66cee3b",
     "property_count": 1227,
     "version": "27.2.0"
   },
@@ -641,7 +641,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "current_institutions.lineage": {
@@ -664,7 +666,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "openalex_id"
       },
       "current_institutions.ror": {
@@ -687,7 +691,9 @@
           "null",
           "or"
         ],
-        "supported_by": [],
+        "supported_by": [
+          "gui"
+        ],
         "type": "string"
       },
       "display_name": {

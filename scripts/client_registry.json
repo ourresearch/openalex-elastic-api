@@ -2911,6 +2911,52 @@
       "isId": false,
       "hasExport": false
     },
+    "current_institutions.lineage": {
+      "key": "current_institutions.lineage",
+      "entityToFilter": "authors",
+      "entityToSelect": "institutions",
+      "displayName": "current institution",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "current_institutions.id": {
+      "key": "current_institutions.id",
+      "entityToFilter": "authors",
+      "entityToSelect": "institutions",
+      "displayName": "exact current institution",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": false,
+      "hasExport": false
+    },
+    "current_institutions.ror": {
+      "key": "current_institutions.ror",
+      "entityToFilter": "authors",
+      "entityToSelect": "institutions",
+      "displayName": "current institution ROR",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "column"
+      ],
+      "actionsPopular": [],
+      "isId": true,
+      "hasExport": false
+    },
     "topics.domain.id": {
       "key": "topics.domain.id",
       "entityToFilter": "authors",
@@ -2923,24 +2969,6 @@
         "group_by"
       ],
       "actionsPopular": [],
-      "isId": false,
-      "hasExport": false
-    },
-    "last_known_institutions.id": {
-      "key": "last_known_institutions.id",
-      "entityToFilter": "authors",
-      "entityToSelect": "institutions",
-      "displayName": "exact last known institution",
-      "displayNameVerbatim": false,
-      "type": "selectEntity",
-      "actions": [
-        "filter",
-        "group_by",
-        "column"
-      ],
-      "actionsPopular": [
-        "group_by"
-      ],
       "isId": false,
       "hasExport": false
     },
@@ -3022,6 +3050,24 @@
       ],
       "actionsPopular": [
         "filter"
+      ],
+      "isId": false,
+      "hasExport": false
+    },
+    "last_known_institutions.id": {
+      "key": "last_known_institutions.id",
+      "entityToFilter": "authors",
+      "entityToSelect": "institutions",
+      "displayName": "exact last known institution",
+      "displayNameVerbatim": false,
+      "type": "selectEntity",
+      "actions": [
+        "filter",
+        "group_by",
+        "column"
+      ],
+      "actionsPopular": [
+        "group_by"
       ],
       "isId": false,
       "hasExport": false
