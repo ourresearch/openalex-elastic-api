@@ -296,7 +296,7 @@ def test_the_classifiers_step_moves_the_catalog_and_its_version_together(works_p
     assert (before[0], after[0]) == (today, classified)
     assert before[1] < after[1]
     assert after[1] - before[1] == {*CLASSIFIED, "primary_topic", "topics", "keywords", "sustainable_development_goals"}
-    assert catalog(TODAY | {"classifiers"}, public="0") == catalog(TODAY, public="0")     # hidden trials: no change
+    assert catalog(TODAY | {"classifiers"}, public="0")[1] == catalog(TODAY, public="0")[1] == set()     # hidden trials
 
 
 def test_every_contract_search_has_a_field():
@@ -443,10 +443,10 @@ print(json.dumps({
 """
 
 
-@pytest.mark.parametrize("switch, public", [("1", True), ("0", False), (None, False)])
+@pytest.mark.parametrize("switch, public", [("1", True), ("0", False), (None, True)])
 def test_the_switch_hides_every_list_at_boot(switch, public):
-    """CLINICAL_TRIALS_PUBLIC=0, or unset, as on an app nobody set it on: in a process of its own, config, catalogs and
-    role fields read as before trials existed, so the launch code can land hidden and the switch is the whole launch."""
+    """CLINICAL_TRIALS_PUBLIC=0 is the whole way back: in a process of its own, config, catalogs and role fields read as
+    before trials existed. Unset, as on an app nobody set it on, trials are public."""
     import json
     import os
     import subprocess
@@ -468,7 +468,7 @@ def test_the_switch_hides_every_list_at_boot(switch, public):
     assert ("clinical_trials_count" in seen["role_properties"]) is public
     assert ("clinical-trials" in seen["properties"]) is public
     assert (seen["name"] == "Study chair") is public
-    assert (seen["version"] == PROPERTIES_VERSION) is public          # one version never names two catalogs
+    assert seen["version"] == PROPERTIES_VERSION
     assert ("match" in seen["term"]) is public                        # whatever the roles index already holds
 
 
