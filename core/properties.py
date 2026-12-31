@@ -617,11 +617,14 @@ CAP_COLUMN = "column"
 # 27.3.0 / 27.4.0 (oxjob #4249, 29 Dec 2026): once "classifiers" joins CLINICAL_TRIALS_FILLED_STEPS, clinical trials gain
 # the columns primary_topic, topics, keywords and sustainable_development_goals (in the trials schema from the start, held
 # until filled) and reopen the ten filters on them that 27.0.0 closed (group_by too). Fourteen properties added = MINOR.
-# 27.3.0 is today's catalog, 27.4.0 CLINICAL_TRIALS_WORKS_PUBLIC's; until the step is filled both serve, and say, 27.1.0
-# and 27.2.0.
+# Without the step the catalogs are 27.1.0 and, with CLINICAL_TRIALS_WORKS_PUBLIC, 27.2.0. Production served 27.3.0 from
+# 30 Dec 2026.
+# 27.4.0 / 27.5.0 (oxjob #4249, 30 Dec 2026): client_registry.json refreshed for the website's seven topic, keyword and SDG
+# filters on clinical trials, so those properties' supported_by gains "gui" = MINOR. 27.5.0 is
+# CLINICAL_TRIALS_WORKS_PUBLIC's; 27.4.0 had named only that never-served catalog.
 _TRIALS_CLASSIFIED = "classifiers" in settings.CLINICAL_TRIALS_FILLED_STEPS
-PROPERTIES_VERSION = (("27.4.0" if _TRIALS_CLASSIFIED else "27.2.0") if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
-                      ("27.3.0" if _TRIALS_CLASSIFIED else "27.1.0"))
+PROPERTIES_VERSION = (("27.5.0" if _TRIALS_CLASSIFIED else "27.2.0") if settings.CLINICAL_TRIALS_WORKS_PUBLIC else
+                      ("27.4.0" if _TRIALS_CLASSIFIED else "27.1.0"))
 
 # ┌─ AGENT/HUMAN: keep in lockstep with query_translation/views.py:_resolve_entity ─┐
 # │ OQO entity support lives in TWO places (#334): this dict (auto-introspected →   │

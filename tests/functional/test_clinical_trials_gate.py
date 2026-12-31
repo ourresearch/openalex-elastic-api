@@ -274,7 +274,7 @@ def test_the_classifiers_step_opens_the_topic_keyword_and_sdg_filters(fields_whe
     assert fields_dict["has_content.markdown"].unlisted
 
 
-@pytest.mark.parametrize("works_public, today, classified", [("0", "27.1.0", "27.3.0"), ("1", "27.2.0", "27.4.0")])
+@pytest.mark.parametrize("works_public, today, classified", [("0", "27.1.0", "27.4.0"), ("1", "27.2.0", "27.5.0")])
 def test_the_classifiers_step_moves_the_catalog_and_its_version_together(works_public, today, classified):
     """One version never names two catalogs (oxjob #4249), each booted in a process of its own."""
     import json
