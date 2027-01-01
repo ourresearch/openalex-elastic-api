@@ -72,6 +72,19 @@ def test_a_cursor_walk_does_not_end_on_a_page_a_lost_shard_cut_short(client):
     assert meta["timed_out"] is True and meta["next_cursor"]
 
 
+def test_a_cursor_walk_does_not_end_on_a_short_page_a_lost_shard_or_the_timeout_left(client):
+    # One hit back at per_page 2. A complete answer: that was the last page. A partial one (a shard lost, or the 5 s
+    # soft timeout): the hits held back may sort after this one, so the page still gives a next_cursor, as the help
+    # page and ZD 31461's reply say. get_cursor used to end the walk on any page under per_page before it looked.
+    assert _get(client, WALK, ALL_OK, hits=1)["meta"]["next_cursor"] is None
+    for shards, timed_out in ((LOST_ONE, False), (ALL_OK, True)):
+        meta = _get(client, WALK, shards, hits=1, timed_out=timed_out)["meta"]
+        assert meta["timed_out"] is True and meta["next_cursor"]
+    # an empty partial page has no last hit to go on from: no cursor, still marked
+    meta = _get(client, WALK, LOST_ONE, hits=0)["meta"]
+    assert meta["timed_out"] is True and meta["next_cursor"] is None
+
+
 def test_the_timeout_mark_is_unchanged(client):
     assert _get(client, TICKET, ALL_OK, timed_out=True)["meta"]["timed_out"] is True
 

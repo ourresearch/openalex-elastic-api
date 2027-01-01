@@ -90,7 +90,7 @@ def drop_peeked_hit(response, per_page):
 
 def get_cursor(response, per_page):
     hits = response["hits"]["hits"]
-    if len(hits) < per_page:
+    if not page_may_continue(len(hits), per_page, response):
         return None
     if getattr(response, MORE_AFTER_PAGE, None) is False:
         return None  # a full page, and the look-ahead found nothing after it: the walk is done
@@ -170,6 +170,15 @@ def shards_failed(response):
 def response_partial(response):
     """The answer is short: the 5 s soft timeout cut it (oxjob #521) or a shard failed (oxjob #3647)."""
     return response_timed_out(response) or shards_failed(response)
+
+
+def page_may_continue(n_hits, per_page, response):
+    """A page of n_hits may have more behind it: it came back full, or the soft timeout or a failed shard cut it short.
+    A short page of a complete answer is the last one. A short page of a partial answer is not: the hits the failed
+    shard (or the timeout) held back may sort after its last one, so it hands out a cursor from its last hit, as a full
+    one does (oxjob #3647; the help page and ZD 31461's reply say a timed_out page still gives a next_cursor). An
+    empty page has no last hit to go on from."""
+    return n_hits >= per_page or (n_hits > 0 and response_partial(response))
 
 
 def decode_group_by_cursor(cursor):

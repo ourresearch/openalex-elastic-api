@@ -65,6 +65,27 @@ def test_a_short_last_page_still_ends_the_walk():
     assert get_cursor(r, 2) is None
 
 
+def test_a_short_page_the_timeout_or_a_lost_shard_cut_keeps_its_cursor():
+    # oxjob #3647: fewer hits than per_page is proof of the end only when the answer is complete
+    r = _response(1, total=3)
+    r._d_["timed_out"] = True
+    drop_peeked_hit(r, per_page=2)
+    assert get_cursor(r, 2) == [1, "https://openalex.org/W1"]
+    r = _response(1, total=3)
+    r._d_["_shards"] = {"total": 3, "successful": 2, "skipped": 0, "failed": 1}
+    drop_peeked_hit(r, per_page=2)
+    assert get_cursor(r, 2) == [1, "https://openalex.org/W1"]
+    assert get_next_cursor(_params("IlsxLCAnVzEnXSI="), r)
+    assert get_cursor({"timed_out": True, "hits": {"hits": _hits(1)}}, 2) == [1, "https://openalex.org/W1"]
+
+
+def test_an_empty_partial_page_has_no_cursor():
+    r = _response(0, total=3)
+    r._d_["timed_out"] = True
+    drop_peeked_hit(r, per_page=2)
+    assert get_cursor(r, 2) is None
+
+
 def test_a_response_that_never_looked_ahead_keeps_the_old_rule():
     # e.g. a test double, or a path that calls get_cursor without execute_search
     assert get_cursor(_response(2), 2) == [2, "https://openalex.org/W2"]
