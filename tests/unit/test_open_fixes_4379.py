@@ -2,6 +2,8 @@
 tiny evaluator runs the queries we build over works in memory, so every route is checked by the works it returns."""
 import copy
 import json
+import os
+import time
 import types
 from types import SimpleNamespace
 
@@ -41,15 +43,15 @@ def works():
 
 
 def add(work, author, name, previous=None):
-    return ["add", work, author, name, previous, "2026-12-31T00:00:00"]
+    return ["add", work, author, name, previous]
 
 
 def remove(work, author):
-    return ["remove", work, author, None, None, "2026-12-31T00:00:00"]
+    return ["remove", work, author, None, None]
 
 
 def edit(author, kind, value):
-    return [kind, author, value, None, None, "2026-12-31T00:00:00"]
+    return [kind, author, value, None, None]
 
 
 TAKE = add("W20", A, "A. Lee", B)          # B's seat on W20 is A's
@@ -134,15 +136,6 @@ def test_every_route_to_an_author_gives_the_corrected_works(monkeypatch):
     assert found(by_oqo(LeafFilter("authorships.author.id", A))) == want
     assert found(by_oqo(LeafFilter("authorships.author.orcid", ORCID[A]))) == want
     assert found(by_oqo(LeafFilter("authorships.author.id", "col_abc", operator="in collection"))) == want
-
-
-def test_a_new_orcid_finds_the_works_before_their_seats_carry_it(monkeypatch):
-    new = "https://orcid.org/0000-0002-9079-593X"
-    use(monkeypatch, [edit(C, "orcid:replace", new)])
-    assert found(by_url("author.orcid", new)) == {"W20", "W50"}
-    assert found(by_url("author.orcid", f"!{new}")) == {"W10", "W30", "W40"}
-    use(monkeypatch, [edit(C, "orcid:replace", new), remove("W50", C), add("W40", C, "A Lee")])
-    assert found(by_url("author.orcid", new)) == found(by_url("author.id", C)) == {"W20", "W40"}
 
 
 def test_ids_from_a_query_in_parentheses(monkeypatch):
@@ -231,23 +224,23 @@ def profile(a=A, **more):
                      "counts_by_year": [], **more})
 
 
-def answer(monkeypatch, hits, total=None):
+def answer(monkeypatch, hits, partial=False):
     seen = []
 
     def execute(self):
         seen.append(self.to_dict())
-        return AnswerOf(hits, total)
+        return AnswerOf(hits, partial)
     monkeypatch.setattr(Search, "execute", execute)
     return seen
 
 
 class AnswerOf(list):
-    def __init__(self, hits, total):
+    def __init__(self, hits, partial):
         super().__init__(AttrDict(h) for h in hits)
-        self.hits, self.total = hits, len(hits) if total is None else total
+        self.hits, self.partial = hits, partial
 
     def to_dict(self):
-        return {"hits": {"total": {"value": self.total}, "hits": [{"_source": h} for h in self.hits]}}
+        return {"timed_out": self.partial, "_shards": {"failed": 0}, "hits": {"hits": [{"_source": h} for h in self.hits]}}
 
 
 def test_numbers_are_counted_from_the_corrected_works(monkeypatch):
@@ -269,8 +262,22 @@ def test_numbers_are_counted_from_the_corrected_works(monkeypatch):
 
 def test_a_profile_too_big_to_count_keeps_its_numbers(monkeypatch):
     use(monkeypatch, FIXES)
-    answer(monkeypatch, [], total=open_fixes.MAX_PROFILE_WORKS)
+    seen = answer(monkeypatch, [])
+    p = profile(works_count=open_fixes.MAX_PROFILE_WORKS + 1)
+    open_fixes.fix_profile(p)
+    assert p.cited_by_count == 7 and not seen
+
+
+def test_a_count_that_fails_or_is_partial_keeps_the_nightlys_numbers(monkeypatch):
+    use(monkeypatch, FIXES)
+    answer(monkeypatch, [{"cited_by_count": 1}], partial=True)
     p = profile()
+    open_fixes.fix_profile(p)
+    assert (p.works_count, p.cited_by_count) == (2, 7)
+
+    def fail(self):
+        raise ConnectionError
+    monkeypatch.setattr(Search, "execute", fail)
     open_fixes.fix_profile(p)
     assert (p.works_count, p.cited_by_count) == (2, 7)
 
@@ -282,6 +289,17 @@ def test_name_and_orcid_need_no_count(monkeypatch):
     open_fixes.fix_profile(p)
     assert (p.display_name, p.orcid, p.ids.orcid, list(p.observed_orcids)) == ("Ann K. Lee", None, None, [])
     assert not seen and p.works_count == 2
+
+
+def test_an_add_without_a_printed_name_does_nothing(monkeypatch):
+    use(monkeypatch, [add("W20", A, None, B)])
+    assert authors_of("W20") == [B, C] and not open_fixes._fixes.moved
+
+
+def test_two_corresponding_authors_who_swap_seats_both_stay(monkeypatch):
+    use(monkeypatch, [add("W60", B, "Ann Lee", A), add("W60", A, "Bo Roy", B)])
+    out = dump("W60", [seat("Ann Lee", A, is_corresponding=True), seat("Bo Roy", B, is_corresponding=True)])
+    assert out["corresponding_author_ids"] == [URL + A, URL + B]
 
 
 def test_a_request_can_ask_for_the_nightlys_answers(monkeypatch):
@@ -391,6 +409,22 @@ def test_a_failed_fetch_keeps_the_last_list(users_api):
     users_api.rows, users_api.status = [], 503
     refresh()
     assert found(by_url("author.id", A)) == {"W10", "W20", "W40"}
+
+
+def test_a_list_nobody_confirms_is_dropped_and_a_304_confirms_it(users_api):
+    refresh()
+    old = time.time() - open_fixes.MAX_AGE_S - 1
+    os.utime(open_fixes.FILE, (old, old))
+    users_api.error = open_fixes.requests.ConnectionError()
+    refresh()
+    assert open_fixes.current() is None
+    users_api.error = None
+    refresh()
+    loaded = open_fixes.current()
+    almost = time.time() - open_fixes.MAX_AGE_S + 60
+    os.utime(open_fixes.FILE, (almost, almost))
+    refresh()                                                       # a 304
+    assert open_fixes.current() is loaded and time.time() - os.stat(open_fixes.FILE).st_mtime < 60
 
 
 def test_one_process_of_a_dyno_asks_and_a_new_one_starts_with_its_list(users_api, monkeypatch):

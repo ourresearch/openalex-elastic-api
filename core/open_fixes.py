@@ -10,10 +10,10 @@ seat of the profile. Lists, filters, sorts and groups of authors keep the nightl
 
 The list is shared by a dyno's processes through a file, so that one of them asks users-api every REFRESH_S and a new
 process (gunicorn replaces them all the time) starts with it. A background thread does all the fetching; when that
-fails, the last list stays. No list = the answers as they are in the index.
+fails, the last list stays for MAX_AGE_S. No list = the answers as they are in the index.
 
-A request with `?open_fixes=off` gets those, too: users-api's curation_status_worker.py asks that way,
-because it marks an edit applied when the nightly has it, and would otherwise see every edit live within seconds.
+A request with `?open_fixes=off` gets those, too: users-api asks that way,
+because it marks an edit applied once the nightly has it, and would otherwise see every edit live within seconds.
 """
 import json
 import logging
@@ -34,7 +34,8 @@ URL = "https://openalex.org/"
 ID_FIELD = "authorships_full.author.id"
 FILE = os.path.join(tempfile.gettempdir(), "open_fixes.json")
 REFRESH_S = 5
-MAX_PROFILE_WORKS = 10_000  # one page of a search; a bigger profile keeps the nightly's numbers
+MAX_AGE_S = 3600     # a list users-api hasn't confirmed for so long is dropped
+MAX_PROFILE_WORKS = 5_000   # a bigger profile keeps the nightly's numbers
 AUTHOR_KEYS = ["id", "display_name", "type", "orcid", "observed_orcids"]  # what a seat shows of its author
 COUNTED = ["cited_by_count", "publication_year", "open_access.is_oa", "counts_by_year", "is_non_traditional_child"]
 
@@ -43,15 +44,15 @@ _fixes, _started, _version, _etag = None, False, None, None
 
 class Fixes:
     def __init__(self, rows, authors, only=None):
-        """`rows`: [kind, entity id, value, printed name, previous author, created]. `authors`: {short id: its record's
+        """`rows`: [kind, entity id, value, printed name, previous author]. `authors`: {short id: its record's
         AUTHOR_KEYS, or None}. `only`: the short ids of the authors whose edits count (None = all)."""
         self.authors = {URL + a: record for a, record in authors.items() if record}
         self.seats = defaultdict(list)      # work -> its [(printed name, or None for a remove; author)]
         self.edits = defaultdict(list)      # author -> [(kind, value)] of the edits to the record itself
         self.added, self.removed = defaultdict(set), defaultdict(set)   # author -> works
-        self.by_orcid = defaultdict(set)    # any ORCID of an author -> authors
+        self.by_orcid = defaultdict(set)    # an ORCID -> the authors with moved works whose record has it
         holders = defaultdict(dict)         # work -> {printed name: author} after the edits so far
-        for kind, entity, value, name, previous, _created in rows:
+        for kind, entity, value, name, previous in rows:
             if only is not None and (value if kind in ("add", "remove") else entity) not in only:
                 continue
             if kind not in ("add", "remove"):
@@ -61,7 +62,7 @@ class Fixes:
             if kind == "remove":
                 held.update({n: None for n, a in held.items() if a == author})
                 self._move(work, author, None)
-            elif author in self.authors:    # the nightly skips a profile that is gone, too
+            elif name and author in self.authors:    # the nightly skips a profile that is gone, too
                 before = held.get(name, previous and URL + previous)
                 held[name] = author
                 self._move(work, None if before in held.values() else before, author)
@@ -69,11 +70,10 @@ class Fixes:
                 continue
             self.seats[work].append((name if kind == "add" else None, author))
         self.moved = {a for works in (self.added, self.removed) for a in works if works[a]}
-        for author in self.moved | {a for a, edits in self.edits.items() if any("orcid" in kind for kind, _ in edits)}:
-            record = {**self.authors.get(author, {}), "id": author}
-            for shown in (record, self.edited(dict(record))):
-                for orcid in {shown.get("orcid"), *(shown.get("observed_orcids") or [])} - {None}:
-                    self.by_orcid[orcid.lower()].add(author)
+        for author in self.moved:
+            record = self.authors.get(author, {})
+            for orcid in {record.get("orcid"), *(record.get("observed_orcids") or [])} - {None}:
+                self.by_orcid[orcid.lower()].add(author)
 
     def _move(self, work, loser, gainer):
         for author, now, before in ((loser, self.removed, self.added), (gainer, self.added, self.removed)):
@@ -107,11 +107,11 @@ def current():
     return _fixes
 
 
-def _try(step):
+def _try(step, *args):
     try:
-        step()
+        step(*args)
     except Exception as e:
-        logger.warning("open fixes: %s failed, keeping the last list: %s", step.__name__, type(e).__name__)
+        logger.warning("open fixes: %s failed, keeping what we have: %r", step.__name__, e)
 
 
 def _keep_fresh():
@@ -133,14 +133,13 @@ def _fetch():
         "X-Collection-Resolver-Key": settings.COLLECTION_RESOLVER_KEY or "", "If-None-Match": _etag or ""})
     response.raise_for_status()
     if response.status_code == 304:
+        os.utime(FILE)                      # confirmed
         return
-    rows = response.json()["fixes"]
-    ids = {a for kind, _, value, _, previous, _ in rows if kind in ("add", "remove") for a in (value, previous) if a}
-    known = {a.removeprefix(URL): r for a, r in _fixes.authors.items()} if _fixes else {}
-    authors = {a: known.get(a) for a in ids}
-    new = [URL + a for a in ids if not authors[a]]
-    for i in range(0, len(new), 1000):
-        s = Search(index=settings.AUTHORS_INDEX_WALDEN, using="walden").filter("terms", id=new[i:i + 1000])
+    rows, authors = response.json()["fixes"], {}
+    ids = sorted({URL + a for kind, _, value, _, previous in rows if kind in ("add", "remove")
+                  for a in (value, previous) if a})
+    for i in range(0, len(ids), 1000):
+        s = Search(index=settings.AUTHORS_INDEX_WALDEN, using="walden").filter("terms", id=ids[i:i + 1000])
         for hit in s.source(AUTHOR_KEYS).extra(size=1000).params(request_timeout=5).execute():
             authors[hit.id.removeprefix(URL)] = hit.to_dict()
     with tempfile.NamedTemporaryFile("w", dir=os.path.dirname(FILE), delete=False) as f:
@@ -151,37 +150,39 @@ def _fetch():
 def _read():
     """Take the saved list, if it isn't the one we have."""
     global _fixes, _version, _etag
-    if not os.path.exists(FILE) or os.stat(FILE).st_mtime_ns == _version:
+    if not os.path.exists(FILE):
         return
-    version = os.stat(FILE).st_mtime_ns
+    file = os.stat(FILE)
+    if time.time() - file.st_mtime > MAX_AGE_S:
+        _fixes = _version = _etag = None
+        return
+    if (file.st_ino, file.st_size) == _version:
+        return
+    _version = file.st_ino, file.st_size    # first, so that a list we can't read fails once, not every second
     with open(FILE) as f:
         saved = json.load(f)
     only = None if settings.OPEN_FIXES == "on" else {a.strip().upper() for a in settings.OPEN_FIXES.split(",")}
-    _fixes, _version, _etag = Fixes(saved["fixes"], saved["authors"], only), version, saved["etag"]
+    _fixes, _etag = Fixes(saved["fixes"], saved["authors"], only), saved["etag"]
 
 
 # ---------- the answers ----------
 
 def corrected(q, field, values):
     """`q`, which matches the works whose `field` holds one of `values`, as it is after the fixes. Returned untouched
-    unless the field is a work's author, by id or ORCID (one value), and one of the values is an author with fixes."""
+    unless the field is a work's author, by id or ORCID, and one of the values is an author with moved works."""
     path = field.replace("__", ".").removesuffix(".lower")
     fixes = current() if path in (ID_FIELD, "authorships_full.author.orcid") else None
     if not fixes:
         return q
-    by_orcid = path.endswith(".orcid")
-    owners = {v: fixes.by_orcid[v.lower()] if by_orcid else {v} for v in values
-              if (v.lower() in fixes.by_orcid if by_orcid else v in fixes.moved)}
-    if not owners:
+    owners = {v: fixes.by_orcid.get(v.lower(), set()) if path.endswith(".orcid") else {v} & fixes.moved for v in values}
+    if not any(owners.values()):
         return q
-    if by_orcid:                            # a seat gets its profile's new ORCID days later, its profile's id at once
-        q = Q("bool", should=[q, Q("terms", **{ID_FIELD: sorted(owners[values[0]])})], minimum_should_match=1)
     added = sorted(set().union(*(fixes.added.get(a, ()) for authors in owners.values() for a in authors)))
     removed = {v: sorted(set().union(*(fixes.removed.get(a, ()) for a in authors))) for v, authors in owners.items()}
     alone = len(values) == 1
     should = [Q("bool", filter=[q if alone else Q("term", **{field: v})], must_not=[Q("terms", id=works)])
               for v, works in removed.items() if works]      # each on its own: a work that one of them lost can be another's
-    plain = [v for v in values if not removed.get(v)]
+    plain = [v for v in values if not removed[v]]
     if plain:
         should.append(q if alone else Q("terms", **{field: plain}))
     if added:
@@ -194,7 +195,7 @@ def fix_work(work):
     fixes, seats = current(), getattr(work, "authorships", None)
     if not fixes or not seats:
         return
-    steps, corresponding = fixes.seats.get(work.id, ()), set(getattr(work, "corresponding_author_ids", None) or [])
+    steps, lost, gained = fixes.seats.get(work.id, ()), set(), set()     # lost, gained: corresponding authors
     for seat in getattr(seats, "_l_", seats):   # the plain dicts inside elasticsearch_dsl's list
         before = after = (seat.get("author") or {}).get("id")
         for name, author in steps:
@@ -208,11 +209,13 @@ def fix_work(work):
                 "id": None, "display_name": seat.get("raw_author_name"), "orcid": orcid,
                 "observed_orcids": [orcid] if orcid else []}
             if seat.get("is_corresponding"):
-                corresponding = corresponding - {before} | ({after} if after else set())
+                lost.add(before)
+                gained.add(after)
         if after in fixes.edits:
             fixes.edited(seat["author"])
-    if corresponding != set(getattr(work, "corresponding_author_ids", None) or []):
-        work.corresponding_author_ids = sorted(corresponding)
+    if lost or gained:
+        ids = set(getattr(work, "corresponding_author_ids", None) or [])
+        work.corresponding_author_ids = sorted((ids - lost | gained) - {None})
 
 
 def fix_profile(author):
@@ -225,11 +228,16 @@ def fix_profile(author):
         author.display_name, author.orcid, author.observed_orcids = (
             shown["display_name"], shown["orcid"], shown["observed_orcids"])
         author.ids.orcid, author.ids.observed_orcids = shown["orcid"], shown["observed_orcids"]
-    if author.id in fixes.moved:
-        s = Search(index=settings.WORKS_INDEX, using="walden").source(COUNTED).extra(size=MAX_PROFILE_WORKS)
-        found = s.filter(corrected(Q("term", **{ID_FIELD: author.id}), ID_FIELD, [author.id])).execute().to_dict()
-        if found["hits"]["total"]["value"] < MAX_PROFILE_WORKS:
-            _count(author, [h["_source"] for h in found["hits"]["hits"]])
+    if author.id in fixes.moved and (author.works_count or 0) <= MAX_PROFILE_WORKS:
+        _try(_recount, author)
+
+
+def _recount(author):
+    s = Search(index=settings.WORKS_INDEX, using="walden").source(COUNTED).extra(size=2 * MAX_PROFILE_WORKS)
+    s = s.filter(corrected(Q("term", **{ID_FIELD: author.id}), ID_FIELD, [author.id])).params(request_timeout=3)
+    found = s.execute().to_dict()
+    if not found["timed_out"] and not found["_shards"]["failed"]:
+        _count(author, [h["_source"] for h in found["hits"]["hits"]])
 
 
 def _count(author, works):
