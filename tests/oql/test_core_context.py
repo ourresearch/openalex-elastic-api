@@ -4,6 +4,7 @@ Pure tests, no Flask app, ES or DB (one route test builds a bare Flask app). A `
 case marks the cursor. Run:
     PYTHONPATH=. pytest tests/oql/test_core_context.py -q --noconftest
 """
+import datetime
 import json
 import os
 
@@ -15,6 +16,10 @@ from query_translation import oql_core as C  # noqa: E402
 from query_translation import oql_core_context as X  # noqa: E402
 from query_translation.oql_context import _parse_context_old, parse_context  # noqa: E402
 from query_translation.oql_core import parse_core  # noqa: E402
+
+# year suggestions count back from this year (oql_core_context._year_entries), so the cases below do too: written out,
+# they failed every push from 1 Jan
+THIS_YEAR = datetime.date.today().year
 
 DATA = json.load(open(os.path.join(os.path.dirname(__file__), "core_v3_cases.json")))
 CASES = [c["new"] for c in DATA["cases"]]
@@ -81,7 +86,7 @@ CURSOR_CASES = [
      ["group by", "sample", "best matches first"], []),
     ("get works about (coral reefs) from [Massachusetts Institute of Technology](I63966007) since 2020 |",
      "works-slot", "", ["in", "funded by", "most cited first", C.AGE_ADJUSTED_WORDS], [], []),
-    ("get works from |", "entity", "", ["both", "all of", "the collection", "2020"], [],
+    ("get works from |", "entity", "", ["both", "all of", "the collection", str(THIS_YEAR - 6)], [],
      ["institutions", "countries", "continents"]),
     ("get works from [Stan|", "entity", "[Stan", [], [], ["institutions", "countries", "continents"]),
     ("get works from Stanford Uni|", "entity", "Stanford Uni", [], [], ["institutions", "countries", "continents"]),
@@ -107,8 +112,8 @@ CURSOR_CASES = [
     ("get works with (kelp) |", "place", "", ["in the title", "in the abstract", "in the title, abstract, or full text"], [], []),
     ("get works with (kelp) in the t|", "place", "in the t", ["in the title", "in the title or abstract"],
      ["in the abstract"], []),
-    ("get works about kelp since |", "year", "", ["2025", "2020", "2015"], [], []),
-    ("get works about kelp before 20|", "year", "20", ["2015"], [], []),
+    ("get works about kelp since |", "year", "", [str(THIS_YEAR - n) for n in (1, 2, 6, 11)], [], []),
+    ("get works about kelp before 20|", "year", "20", [str(THIS_YEAR - 11)], [], []),
     ("get works about kelp, |", "order", "", ["most cited first", "newest first", C.AGE_ADJUSTED_WORDS],
      ["fewest works first"], []),
     ("get works about kelp, most c|", "order", "most c", ["most cited first", C.AGE_ADJUSTED_WORDS],
@@ -224,7 +229,7 @@ def test_inside_a_link_offers_a_swap_of_the_whole_link():
     ("get ar|ticles about kelp", "articles", "noun", "works"),
     ("get open ac|cess works", "open access", "adjective", "retracted"),
     ("get auth|ors at [UBC](I141945490)", "authors", "noun", "institutions"),
-    ("get works since 20|15 about kelp", "2015", "year", "2025"),
+    ("get works since 20|15 about kelp", "2015", "year", str(THIS_YEAR - 1)),
     ("get the count of works by year, newest fi|rst", "newest first", "order", "oldest first"),
     ("get the count of works about kelp by author. Show h-ind|ex.", "h-index", "measure", "works count"),
 ])
