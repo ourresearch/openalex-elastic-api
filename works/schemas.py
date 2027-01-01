@@ -4,7 +4,7 @@ import logging
 from marshmallow import fields, INCLUDE, missing, Schema, post_dump, pre_dump
 from marshmallow.utils import get_value
 
-from core import release_gate
+from core import open_fixes, release_gate
 from core.schemas import (
     CountsByYearSchema,
     EmptyWhenMissing,
@@ -566,6 +566,7 @@ class WorksSchema(Schema):
                 data.authorships = data.authorships_full
             if hasattr(data, "locations_full"):
                 data.locations = data.locations_full
+        open_fixes.fix_work(data)
         return data
 
     @post_dump
@@ -724,6 +725,8 @@ def source_fields(select):
     """The _source fields a works list needs for the result fields in `select`. Always `id`: `lineage` falls back on
     it, URLs are built from it, and core/rerank.py matches hits by it. Sorted, so the order of a select doesn't
     split core/es_response_cache.py's entries."""
+    if "corresponding_author_ids" in select and open_fixes.current():
+        select = [*select, "authorships"]   # a fixed seat changes them
     return sorted({"id"}.union(*(SOURCE_FIELDS.get(name, (name,)) for name in select)))
 
 

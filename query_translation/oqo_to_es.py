@@ -18,7 +18,7 @@ from typing import Optional
 
 from elasticsearch_dsl import Q
 
-from core import merged_ids
+from core import merged_ids, open_fixes
 from core.elided_articles import built_within, row_languages
 from core.exceptions import APIError, APIQueryParamsError
 from core.fields import CollectionField, OpenAlexIDField, OpenAlexURLTermField
@@ -302,7 +302,7 @@ def _translate_leaf(leaf: LeafFilter, fields_dict) -> Q:
         else:
             fld = get_field(fields_dict, leaf.column_id)
             es_field = fld.alias if getattr(fld, "alias", None) else fld.es_sort_field()
-        q = terms_query(es_field, leaf.value.ids)
+        q = open_fixes.corrected(terms_query(es_field, leaf.value.ids), es_field, leaf.value.ids)
         return ~q if leaf.is_negated else q
     if value_type == "OQO":
         raise OQOTranslationError(

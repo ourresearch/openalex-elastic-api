@@ -23,6 +23,9 @@ USERS_API_URL = os.environ.get("USERS_API_URL")
 # Shared secret that exempts the collection resolver's server-to-server reads from
 # users-api's per-IP read limit (oxjob #646). Grants no access; see collection_resolver.
 COLLECTION_RESOLVER_KEY = os.environ.get("COLLECTION_RESOLVER_KEY")
+# Profile edits people made by hand, shown before the nightly has them (core/open_fixes.py, oxjob #4379): off, on, or the
+# author ids (A123,A456) whose edits to show.
+OPEN_FIXES = os.environ.get("OPEN_FIXES") or "off"
 # Secret the api.openalex.org proxy sends in X-OpenAlex-Origin-Key, and whether a request
 # without it is only logged or refused (oxjob #1782; core/origin_key.py). Set on both apps.
 ORIGIN_SHARED_SECRET = os.environ.get("ORIGIN_SHARED_SECRET")

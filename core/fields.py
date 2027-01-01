@@ -25,6 +25,7 @@ from core.search import (
     validate_wildcards,
 )
 from core.name_search import is_name_search_index
+from core import open_fixes
 from core.merged_ids import merged_winner, note_resolved, with_winners
 from core.merged_keywords import surviving_keyword
 from core.parent_link_types import PARENT_LINK_TYPE_PARAMS, parent_link_type_key
@@ -729,7 +730,8 @@ class OpenAlexIDField(Field):
         also matches its winner, so a filter on a stored pre-merge ID finds the surviving record's works
         (oxjob #1124)."""
         ids = with_winners([get_full_openalex_id(value, strict=True)])
-        return Q("term", **{field: ids[0]}) if len(ids) == 1 else Q("terms", **{field: ids})
+        q = Q("term", **{field: ids[0]}) if len(ids) == 1 else Q("terms", **{field: ids})
+        return open_fixes.corrected(q, field, ids)
 
     def build_query(self):
         if self.param in ("authorships.institutions.id", "authorships.institutions.lineage"):
@@ -884,7 +886,7 @@ class OpenAlexIDField(Field):
             field_name = self.es_field().replace("__", ".")
         else:
             field_name = self.es_field()
-        return Q("terms", **{field_name: formatted_values})
+        return open_fixes.corrected(Q("terms", **{field_name: formatted_values}), field_name, formatted_values)
 
     @staticmethod
     def get_ids(openalex_id, category):
@@ -2298,9 +2300,10 @@ class OrcidField(TermField):
 
     def _match_query(self, formatted_value):
         primary_field = self.es_field()
-        return Q("term", **{primary_field: formatted_value}) | Q(
+        q = Q("term", **{primary_field: formatted_value}) | Q(
             "term", **{self.secondary_es_field: formatted_value}
         )
+        return open_fixes.corrected(q, primary_field, [formatted_value])
 
     def _exists_query(self):
         primary_field = self.es_field().replace("__", ".")

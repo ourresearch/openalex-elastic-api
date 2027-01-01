@@ -8,6 +8,7 @@ from flask import Blueprint, Response, abort, redirect, request, url_for, jsonif
 
 import settings
 from clinical_trials.contract import TRIAL_ID
+from core import open_fixes
 from core.release_gate import trials_visible
 from core.merged_ids import merged_winner
 from core.merged_keywords import surviving_keyword
@@ -449,6 +450,7 @@ def authors_id_get(id):
             if merged:
                 return merged
         abort(404)
+    open_fixes.fix_profile(response[0])
     authors_schema = AuthorsSchema(
         context={"display_relevance": False}, only=only_fields
     )
