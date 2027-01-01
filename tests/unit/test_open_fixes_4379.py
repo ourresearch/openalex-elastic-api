@@ -8,9 +8,11 @@ from types import SimpleNamespace
 import pytest
 from elasticsearch_dsl import Q, Search
 from elasticsearch_dsl.utils import AttrDict
+from flask import Flask, request
 
 from core import open_fixes
 from core.filter import filter_records
+from core.validate import validate_params
 from query_translation.oqo import BranchFilter, LeafFilter
 from query_translation.oqo_to_es import _translate
 from works.fields import fields_dict
@@ -273,15 +275,24 @@ def test_a_profile_too_big_to_count_keeps_its_numbers(monkeypatch):
     assert (p.works_count, p.cited_by_count) == (2, 7)
 
 
-def test_name_orcid_and_institutions_need_no_count(monkeypatch):
-    use(monkeypatch, [edit(A, "display_name:replace", "Ann K. Lee"), edit(A, "orcid:remove", ORCID[A]),
-                      edit(A, "current_institutions:add", "I1"), edit(A, "current_institutions:remove", "I2")])
-    seen = answer(monkeypatch, [{"id": URL + "I1", "display_name": "New Place"}])
-    p = profile(current_institutions=[{"id": URL + "I2", "display_name": "Old Place"}])
+def test_name_and_orcid_need_no_count(monkeypatch):
+    use(monkeypatch, [edit(A, "display_name:replace", "Ann K. Lee"), edit(A, "orcid:remove", ORCID[A])])
+    seen = answer(monkeypatch, [])
+    p = profile()
     open_fixes.fix_profile(p)
     assert (p.display_name, p.orcid, p.ids.orcid, list(p.observed_orcids)) == ("Ann K. Lee", None, None, [])
-    assert [i["display_name"] for i in p.current_institutions] == ["New Place"]
-    assert len(seen) == 1 and p.works_count == 2
+    assert not seen and p.works_count == 2
+
+
+def test_a_request_can_ask_for_the_nightlys_answers(monkeypatch):
+    plain = by_url(*QUERIES[0])
+    use(monkeypatch, FIXES)
+    app = Flask(__name__)
+    with app.test_request_context("/works?open_fixes=off"):
+        validate_params(request)            # the lists refuse a parameter they don't know
+        assert open_fixes.current() is None and by_url(*QUERIES[0]) == plain and authors_of("W20") == [B, C]
+    with app.test_request_context("/works"):
+        assert by_url(*QUERIES[0]) != plain
 
 
 def test_other_profiles_ask_nothing(monkeypatch):

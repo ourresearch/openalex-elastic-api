@@ -60,7 +60,7 @@ def validate_params(request, extra_valid_params=()):
         "warm",
     ]
     valid_params = sorted(set(valid_params) | set(extra_valid_params))
-    hidden_valid_params = ["bypass_cache"]
+    hidden_valid_params = ["bypass_cache", "open_fixes"]  # open_fixes=off: core/open_fixes.py
     for arg in request.args:
         # Accept any search.* param (dot notation)
         if arg.startswith(SEARCH_PARAM_PREFIX):

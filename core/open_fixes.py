@@ -11,6 +11,9 @@ seat of the profile. Lists, filters, sorts and groups of authors keep the nightl
 The list is shared by a dyno's processes through a file, so that one of them asks users-api every REFRESH_S and a new
 process (gunicorn replaces them all the time) starts with it. A background thread does all the fetching; when that
 fails, the last list stays. No list = the answers as they are in the index.
+
+A request with `?open_fixes=off` gets those, too: users-api's curation_status_worker.py asks that way,
+because it marks an edit applied when the nightly has it, and would otherwise see every edit live within seconds.
 """
 import json
 import logging
@@ -22,6 +25,7 @@ from collections import Counter, defaultdict
 
 import requests
 from elasticsearch_dsl import Q, Search
+from flask import has_request_context, request
 
 import settings
 
@@ -94,7 +98,7 @@ class Fixes:
 def current():
     """The fixes to apply now, or None. Never waits for the network."""
     global _started
-    if settings.OPEN_FIXES == "off":
+    if settings.OPEN_FIXES == "off" or has_request_context() and request.args.get("open_fixes") == "off":
         return None
     if not _started:                        # at the first request: a thread doesn't survive gunicorn's fork
         _started = True
@@ -221,14 +225,6 @@ def fix_profile(author):
         author.display_name, author.orcid, author.observed_orcids = (
             shown["display_name"], shown["orcid"], shown["observed_orcids"])
         author.ids.orcid, author.ids.observed_orcids = shown["orcid"], shown["observed_orcids"]
-        places = {i["id"]: i for i in getattr(author, "current_institutions", None) or []}
-        for kind, value in fixes.edits[author.id]:
-            if kind == "current_institutions:remove":
-                places.pop(URL + value, None)
-            elif kind == "current_institutions:add" and URL + value not in places:
-                found = Search(index=settings.INSTITUTIONS_INDEX, using="walden").filter("term", id=URL + value).execute()
-                places.update({i.id: i.to_dict() for i in found})
-        author.current_institutions = list(places.values())
     if author.id in fixes.moved:
         s = Search(index=settings.WORKS_INDEX, using="walden").source(COUNTED).extra(size=MAX_PROFILE_WORKS)
         found = s.filter(corrected(Q("term", **{ID_FIELD: author.id}), ID_FIELD, [author.id])).execute().to_dict()
