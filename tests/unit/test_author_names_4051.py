@@ -8,7 +8,7 @@ import pytest
 from elasticsearch_dsl import Search
 
 from autocomplete.full import build_full_search_query
-from autocomplete.shared import author_autocomplete_names
+from autocomplete.shared import author_initials_query
 from core.author_names import author_name_spellings, initials_spellings, without_titles
 from core.search import SearchOpenAlex, full_search_query
 
@@ -117,10 +117,18 @@ def test_other_entities_unchanged(index):
     assert '"T J Montine"' not in json.dumps(full_search_query(index, "Montine TJ").to_dict())
 
 
-def test_autocomplete():
-    assert author_autocomplete_names("Albert Ein") == ["Albert Ein"]
-    assert author_autocomplete_names("Montine TJ")[:2] == ["Montine TJ", "T J Montine"]
-    assert author_autocomplete_names("Dr. Ingrid V") == ["Dr. Ingrid V", "Ingrid V"]
-    body = json.dumps(build_full_search_query("Montine TJ", Search(), "-works_count").to_dict())
-    assert '"T J Montine"' in body and "authors-v23" in body
-    assert "authors-v23" not in json.dumps(build_full_search_query("Albert Ein", Search(), "-works_count").to_dict())
+@pytest.mark.parametrize(
+    "typed, kind", [("Greenberg ME", "match_phrase"), ("Greenberg M. E.", "match_phrase"), ("ME Greenb", "match_phrase_prefix")]
+)
+def test_autocomplete_initials_after_a_whole_surname(typed, kind):
+    (first, *_) = author_initials_query(typed, initials_spellings(typed)).to_dict()["bool"]["should"]
+    assert first == {kind: {"display_name.folded": "M E " + ("Greenb" if typed.endswith("b") else "Greenberg")}}
+
+
+def test_full_autocomplete():
+    def body(q):
+        return json.dumps(build_full_search_query(q, Search(), "-works_count").to_dict())
+
+    assert '"T J Montine"' in body("Montine TJ") and "authors-v23" in body("Montine TJ")
+    assert '"Ingrid V"' in body("Dr. Ingrid V") and "authors-v23" in body("Dr. Ingrid V")
+    assert "authors-v23" not in body("Albert Ein")

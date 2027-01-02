@@ -12,7 +12,7 @@ from autocomplete.utils import (
     matching_alternative,
 )
 from autocomplete.validate import validate_entity_autocomplete_params
-from core.author_names import author_name_spellings
+from core.author_names import author_name_spellings, ends_with_initials
 from core.default_corpus import default_corpus
 from core.default_view import default_view_query, hides_pulled, include_parts_param, shows_pieces
 from core.filter import filter_records
@@ -108,10 +108,15 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                 # The .folded subfields (lowercase + asciifolding) let a name typed
                 # without accents match: "jose garcia" finds José García (oxjob #1882).
                 # Author search has used them since 2022; autocomplete never did.
-                # `Montine TJ` and `Dr. Thomas Montine` also find T. J. Montine (oxjob #4051).
-                names = author_autocomplete_names(q)
+                name, other_initials = author_name_spellings(q)
+                names = list(dict.fromkeys([q, name]))  # `Dr. Ingrid V` also as `Ingrid V` (oxjob #4051)
                 primary_query = author_prefix_query("display_name", names)
                 autocomplete_query = primary_query | author_prefix_query("display_name_alternatives", names)
+                if other_initials:
+                    # `Mortensen PB` also finds P. B. Mortensen (oxjob #4051). One tier: that a profile's
+                    # display_name has its first names as initials doesn't make it the one meant.
+                    autocomplete_query = autocomplete_query | author_initials_query(q, other_initials)
+                    primary_query = autocomplete_query
             elif index_name.startswith("institution"):
                 primary_fields = ["display_name", "display_name_acronyms"]
                 primary_query = name_prefix_query(primary_fields, spellings)
@@ -265,10 +270,18 @@ def set_matched_alternatives(hits, q):
             hit.matched_alternative = alternative
 
 
-def author_autocomplete_names(q):
-    """The typed author name, without its titles and degrees, and with its initials written the other ways."""
-    name, spellings = author_name_spellings(q)
-    return list(dict.fromkeys([q, name, *spellings]))
+def author_initials_query(q, spellings):
+    """Any of a name's spellings in any of the author's names. The surname is the whole word when the
+    initials were typed after it: `Greenberg ME` is not M. E. Greenberger."""
+    kind = "match_phrase" if ends_with_initials(q) else "match_phrase_prefix"
+    return reduce(
+        operator.or_,
+        (
+            Q(kind, **{f"{field}.folded": spelling})
+            for field in ("display_name", "display_name_alternatives")
+            for spelling in spellings
+        ),
+    )
 
 
 def author_prefix_query(field, names):

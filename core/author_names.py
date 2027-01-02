@@ -28,6 +28,12 @@ def _initials(word):
     return letters if letters.isupper() and _INITIALS_RE.fullmatch(word) else ""
 
 
+def ends_with_initials(text):
+    """True when what stands before the last word (`Montine TJ`, `Montine T J`) is typed to its end."""
+    words = text.split()
+    return bool(words) and bool(_initials(words[-1].strip(",;")))
+
+
 def _is_title(word):
     """`Dr`, `Dr.` and `DR.`; not `MS` or `D.R.`, which are initials."""
     return word.rstrip(".").lower() in TITLES and (word.endswith(".") or not word.isupper())

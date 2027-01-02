@@ -3,7 +3,8 @@ from collections import OrderedDict
 from elasticsearch_dsl import Q
 
 import settings
-from autocomplete.shared import author_autocomplete_names, is_year_query, name_prefix_query
+from autocomplete.shared import author_initials_query, is_year_query, name_prefix_query
+from core.author_names import author_name_spellings
 from core.name_search import name_spellings
 
 
@@ -191,11 +192,16 @@ def build_full_search_query(q, s, sort):
         matches = matches | Q(
             "bool", must=[name_prefix_query(name_fields, other_spellings)], filter=[Q("terms", _index=name_indexes)]
         )
-    author_names = author_autocomplete_names(q)[1:]
-    if author_names:
+    author_name, other_initials = author_name_spellings(q)
+    author_matches = []
+    if author_name != " ".join(q.split()):
+        author_matches.append(name_prefix_query(["display_name", "display_name_alternatives"], [author_name]))
+    if other_initials:
+        author_matches.append(author_initials_query(q, other_initials))
+    if author_matches:
         # `Montine TJ` finds T. J. Montine, as the authors' own autocomplete does (oxjob #4051).
         matches = matches | Q(
-            "bool", must=[name_prefix_query(["display_name", "display_name_alternatives"], author_names)],
+            "bool", should=author_matches, minimum_should_match=1,
             filter=[Q("terms", _index=[settings.AUTHORS_INDEX_LEGACY, settings.AUTHORS_INDEX_WALDEN])],
         )
     s = s.filter(matches)
