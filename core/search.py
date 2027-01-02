@@ -7,7 +7,9 @@ from core.affiliation_spellings import affiliation_spellings
 from core.author_names import author_name_spellings
 from core.exceptions import APIQueryParamsError
 from core.keyword_search import STOP_EN
-from core.name_search import FULL_NAME_WEIGHT, full_name_query, looser_names
+from core.name_search import (
+    ALTERNATE_NAME_SCORE, FULL_NAME_WEIGHT, alternate_name_fields, full_name_query, looser_names,
+)
 from core.knn import KNNQuery
 from core.search_negation import has_leading_not, whole_query_negation_operand
 from core.search_precedence import explicit_boolean_precedence
@@ -1148,6 +1150,7 @@ class SearchOpenAlex:
         acronyms=True,
         keep_joiners=False,
         entity_names=False,
+        other_name_fields=(),
         is_works=False,
         match_only=False,
         lean_boosts=True,
@@ -1170,6 +1173,8 @@ class SearchOpenAlex:
         self.alternate_titles = alternate_titles
         # A search of institution, source, publisher or funder names (oxjob #3430); see entity_name_query.
         self.entity_names = entity_names
+        # The fields where a whole other name ("NASA") ranks the record up (oxjob #4083).
+        self.other_name_fields = other_name_fields
         # A works search: its text fields have the `.no_stem` siblings stop-word phrases
         # use (oxjob #1883). Other indexes search display_name too, without them.
         self.works_text = works_text
@@ -1223,6 +1228,7 @@ class SearchOpenAlex:
             acronyms=self.acronyms,
             keep_joiners=self.keep_joiners,
             entity_names=self.entity_names,
+            other_name_fields=self.other_name_fields,
             is_works=self.is_works,
             match_only=self.match_only,
             lean_boosts=False,
@@ -1565,12 +1571,20 @@ class SearchOpenAlex:
         for name, weight in looser_names(self.search_terms):
             looser = self._copy(entity_names=False, search_terms=name).build_query(skip_citation_boost=True)
             queries.append(looser if weight == 1 else Q("bool", must=[looser], boost=weight))
-        return Q(
+        names = Q(
             "function_score",
             query=Q("dis_max", queries=queries) if len(queries) > 1 else queries[0],
             functions=[{"filter": full_name_query(self.search_terms), "weight": FULL_NAME_WEIGHT}],
             boost_mode="multiply",
         )
+        if not self.other_name_fields:
+            return names
+        other_name = Q(
+            "constant_score",
+            filter=full_name_query(self.search_terms, self.other_name_fields),
+            boost=ALTERNATE_NAME_SCORE,
+        )
+        return Q("dis_max", queries=[names, other_name])
 
     def _title_weight(self):
         """The boost the title field carries in this search's builder: 1.5 on the plain
@@ -2478,6 +2492,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
         search_oa = SearchOpenAlex(
             search_terms=typed,
             entity_names=True,
+            other_name_fields=alternate_name_fields(index_name),
             secondary_field="alternate_titles",
             tertiary_field="description",
         )
@@ -2498,6 +2513,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
         search_oa = SearchOpenAlex(
             search_terms=typed,
             entity_names=True,
+            other_name_fields=alternate_name_fields(index_name),
             secondary_field="display_name_alternatives",
             tertiary_field="display_name_acronyms",
         )
@@ -2514,6 +2530,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
         search_oa = SearchOpenAlex(
             search_terms=typed,
             entity_names=True,
+            other_name_fields=alternate_name_fields(index_name),
             secondary_field="alternate_titles",
         )
     elif index_name.lower().startswith("topics"):
@@ -2526,6 +2543,7 @@ def full_search_query(index_name, search_terms, skip_citation_boost=False):
         search_oa = SearchOpenAlex(
             search_terms=typed,
             entity_names=True,
+            other_name_fields=alternate_name_fields(index_name),
             secondary_field="alternate_titles",
             tertiary_field="abbreviated_title",
         )

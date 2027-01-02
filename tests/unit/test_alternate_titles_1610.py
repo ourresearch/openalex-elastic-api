@@ -144,10 +144,9 @@ def test_other_works_searches_unchanged(param):
 
 
 def test_other_indexes_unchanged():
-    # sources and publishers have their own alternate_titles, searched as the secondary field as before
-    q = full_search_query("sources", "nature", skip_citation_boost=True).to_dict()
-    assert "dis_max" not in q
-    assert "alternate_titles.no_stem" not in json.dumps(full_search_query("publishers", "elsevier").to_dict())
+    # sources and publishers have their own alternate_titles, searched as the secondary field (and in full, #4083)
+    for index, name in (("sources", "nature"), ("publishers", "elsevier")):
+        assert "alternate_titles.no_stem" not in json.dumps(full_search_query(index, name).to_dict())
 
 
 def test_keyword_rule_text_reads_the_alternate_titles():

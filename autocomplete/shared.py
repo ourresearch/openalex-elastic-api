@@ -16,7 +16,9 @@ from core.author_names import author_name_spellings, ends_with_initials
 from core.default_corpus import default_corpus
 from core.default_view import default_view_query, hides_pulled, include_parts_param, shows_pieces
 from core.filter import filter_records
-from core.name_search import case_blind_term, full_name_query, is_name_search_index, name_spellings
+from core.name_search import (
+    alternate_name_fields, case_blind_term, full_name_query, is_name_search_index, name_spellings,
+)
 from core.validate import XPAC_PARAMS, xpac_flag_value
 from core.search import full_search_query
 from core.utils import map_filter_params
@@ -31,6 +33,9 @@ KEYWORD_EXACT_NAME_BONUS = 100
 # Same log10 scale (oxjob #3430): on "the lan", a name found only without the typed "the"
 # (Langmuir) needs 10x the works of one found as typed (The Lancet).
 TYPED_SPELLING_BONUS = 1
+# Same scale (oxjob #4083): a whole other name ("IEEE") counts as a name match worth 10x its works. A tier of its
+# own, like a whole display_name's, would put tiny records whose acronym is UNI or PHYS above what is being typed.
+OTHER_NAME_BONUS = 1
 
 
 def hides_pieces_in_autocomplete(request, filter_params=None):
@@ -181,12 +186,21 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                 primary_fields = ["display_name"]
                 primary_query = name_prefix_query(primary_fields, spellings)
                 autocomplete_query = primary_query
+                if entity_names:
+                    # Publishers and funders: `NSF`, `PLOS` (oxjob #4083)
+                    autocomplete_query = primary_query | name_prefix_query(["alternate_titles"], spellings)
 
-            if entity_names and " ".join(q.split()) not in spellings:
+            if entity_names:
+                whole_other_name = full_name_query(q, alternate_name_fields(index_name))
+                autocomplete_query = autocomplete_query | whole_other_name
                 tier_functions = [
-                    {"filter": primary_query, "weight": 1000000},
-                    {"filter": name_prefix_query(primary_fields, [q]), "weight": TYPED_SPELLING_BONUS},
+                    {"filter": primary_query | whole_other_name, "weight": 1000000},
+                    {"filter": whole_other_name & ~full_name_query(q), "weight": OTHER_NAME_BONUS},
                 ]
+                if " ".join(q.split()) not in spellings:
+                    tier_functions.append(
+                        {"filter": name_prefix_query(primary_fields, [q]), "weight": TYPED_SPELLING_BONUS}
+                    )
 
             # Rank the suggestions in three popularity-ordered tiers so the
             # canonical high-works entity floats to the top (e.g. "nature" -> the
@@ -198,7 +212,8 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
             #   1. exact display_name match (case-insensitive; for keywords, also an
             #      exact match on one of its display_name_alternatives),
             #   2. match on a primary identifier field (display_name / acronym /
-            #      abbreviated title / a keyword's display_name_alternatives),
+            #      abbreviated title / a keyword's display_name_alternatives), or a whole
+            #      other name of an institution, source, publisher or funder,
             #   3. match only on another alternate field (name variants, topic
             #      description/keywords),
             # and WITHIN each tier by popularity (works_count, or cited_by_count for

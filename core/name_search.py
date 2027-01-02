@@ -23,6 +23,18 @@ SMALL_WORDS_WEIGHT = 0.1
 # Genomics, `Trends in Chemistry` over TrAC Trends in Analytical Chemistry. Not higher: a near-empty
 # duplicate with the typed spelling would then beat the real journal.
 FULL_NAME_WEIGHT = 20
+# A search that is one of a record's other names in full ("IEEE", "NASA") scores at least this before the
+# citation boost (oxjob #4083). Partial matches on a short display_name score about 30 to 90, so the
+# Institute outranks IEEE Computer Society, and records sharing a short name (APS) rank by citations, not by
+# how few other names they list. Not higher: 200 let a wrong alternate name outrank National Louis University.
+ALTERNATE_NAME_SCORE = 100
+# The fields that hold an entity's other names, searched in full and in autocomplete.
+ALTERNATE_NAME_FIELDS = {
+    "institutions": ("display_name_acronyms", "display_name_alternatives"),
+    "sources": ("abbreviated_title", "alternate_titles"),
+    "publishers": ("alternate_titles",),
+    "funders": ("alternate_titles",),
+}
 # Elasticsearch refuses a case-blind term over 1,000 characters ("input automaton is too large"),
 # which was an HTTP 500: 104 a day on autocomplete (Sentry, 14 Dec 2026).
 CASE_BLIND_MAX_CHARS = 900
@@ -34,6 +46,10 @@ _AMPERSAND_RE = re.compile(r"(?<=\s)&(?=\s)")
 
 def is_name_search_index(index_name):
     return bool(index_name) and index_name.lower().startswith(NAME_SEARCH_ENTITIES)
+
+
+def alternate_name_fields(index_name):
+    return next((f for entity, f in ALTERNATE_NAME_FIELDS.items() if index_name.lower().startswith(entity)), ())
 
 
 def _without(text, small_words):
@@ -69,13 +85,14 @@ def case_blind_term(field, value):
     return Q("term", **{field: {"value": value, "case_insensitive": True}})
 
 
-def full_name_query(text):
-    """Matches the records whose whole display_name is the typed name, with or without a leading
+def full_name_query(text, fields=("display_name",)):
+    """Matches the records with a whole name that is the typed one, with or without a leading
     `The`, in any case of the letters A-Z."""
     return Q(
         "bool",
         should=[
-            case_blind_term("display_name.keyword", name)
+            case_blind_term(f"{field}.keyword", name)
+            for field in fields
             for spelling in name_spellings(text)
             for name in (spelling, f"The {spelling}")
         ],
