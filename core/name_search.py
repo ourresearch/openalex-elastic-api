@@ -85,15 +85,22 @@ def case_blind_term(field, value):
     return Q("term", **{field: {"value": value, "case_insensitive": True}})
 
 
-def full_name_query(text, fields=("display_name",)):
-    """Matches the records with a whole name that is the typed one, with or without a leading
+def full_name_query(text):
+    """Matches the records whose whole display_name is the typed name, with or without a leading
     `The`, in any case of the letters A-Z."""
     return Q(
         "bool",
         should=[
-            case_blind_term(f"{field}.keyword", name)
-            for field in fields
+            case_blind_term("display_name.keyword", name)
             for spelling in name_spellings(text)
             for name in (spelling, f"The {spelling}")
         ],
+    )
+
+
+def other_name_query(text, fields):
+    """Matches the records with another name that is the typed one, in any case of the letters A-Z. Use it once
+    in a query: on a long name each case-blind term takes milliseconds."""
+    return Q(
+        "bool", should=[case_blind_term(f"{field}.keyword", name) for field in fields for name in name_spellings(text)]
     )

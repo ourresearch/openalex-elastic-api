@@ -17,7 +17,7 @@ from core.default_corpus import default_corpus
 from core.default_view import default_view_query, hides_pulled, include_parts_param, shows_pieces
 from core.filter import filter_records
 from core.name_search import (
-    alternate_name_fields, case_blind_term, full_name_query, is_name_search_index, name_spellings,
+    alternate_name_fields, case_blind_term, full_name_query, is_name_search_index, name_spellings, other_name_query,
 )
 from core.validate import XPAC_PARAMS, xpac_flag_value
 from core.search import full_search_query
@@ -191,12 +191,16 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                     autocomplete_query = primary_query | name_prefix_query(["alternate_titles"], spellings)
 
             if entity_names:
-                whole_other_name = full_name_query(q, alternate_name_fields(index_name))
-                autocomplete_query = autocomplete_query | whole_other_name
-                tier_functions = [
-                    {"filter": primary_query | whole_other_name, "weight": 1000000},
-                    {"filter": whole_other_name & ~full_name_query(q), "weight": OTHER_NAME_BONUS},
+                # The tiers below, as the query's own score: each name lookup runs once (oxjob #4083).
+                tiers = [
+                    (autocomplete_query, 0),
+                    (primary_query, 1000000),
+                    (other_name_query(q, alternate_name_fields(index_name)), 1000000 + OTHER_NAME_BONUS),
                 ]
+                autocomplete_query = Q(
+                    "dis_max", queries=[Q("constant_score", filter=names, boost=score) for names, score in tiers]
+                )
+                tier_functions = []
                 if " ".join(q.split()) not in spellings:
                     tier_functions.append(
                         {"filter": name_prefix_query(primary_fields, [q]), "weight": TYPED_SPELLING_BONUS}
@@ -206,7 +210,8 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
             # canonical high-works entity floats to the top (e.g. "nature" -> the
             # journal Nature, "florida" -> University of Florida, "mit" -> MIT via
             # its acronym). autocomplete_query only SELECTS candidates;
-            # boost_mode="replace" discards its noisy match_phrase_prefix relevance,
+            # boost_mode="replace" discards its noisy match_phrase_prefix relevance
+            # (entity names: constant scores that carry the tier, so "sum"),
             # and we score each doc as tier_weight + log1p(popularity), so the order
             # is:
             #   1. exact display_name match (case-insensitive; for keywords, also an
@@ -230,7 +235,7 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                         "filter": full_name_query(q) if entity_names else exact_match_query(exact_fields, q),
                         "weight": 2000000,
                     },
-                    *(tier_functions or [{"filter": primary_query, "weight": 1000000}]),
+                    *([{"filter": primary_query, "weight": 1000000}] if tier_functions is None else tier_functions),
                     {
                         "field_value_factor": {
                             "field": popularity_field,
@@ -240,7 +245,7 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                     },
                 ],
                 score_mode="sum",
-                boost_mode="replace",
+                boost_mode="sum" if entity_names else "replace",
             )
 
             s = s.query(ranked_query)

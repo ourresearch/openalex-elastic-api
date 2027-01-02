@@ -8,7 +8,7 @@ from core.author_names import author_name_spellings
 from core.exceptions import APIQueryParamsError
 from core.keyword_search import STOP_EN
 from core.name_search import (
-    ALTERNATE_NAME_SCORE, FULL_NAME_WEIGHT, alternate_name_fields, full_name_query, looser_names,
+    ALTERNATE_NAME_SCORE, FULL_NAME_WEIGHT, alternate_name_fields, full_name_query, looser_names, other_name_query,
 )
 from core.knn import KNNQuery
 from core.search_negation import has_leading_not, whole_query_negation_operand
@@ -1581,7 +1581,7 @@ class SearchOpenAlex:
             return names
         other_name = Q(
             "constant_score",
-            filter=full_name_query(self.search_terms, self.other_name_fields),
+            filter=other_name_query(self.search_terms, self.other_name_fields),
             boost=ALTERNATE_NAME_SCORE,
         )
         return Q("dis_max", queries=[names, other_name])
