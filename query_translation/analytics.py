@@ -36,6 +36,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from elasticsearch.exceptions import ConnectionTimeout, TransportError
 from elasticsearch_dsl import Q, Search
 
+from core.default_corpus import default_corpus
 from core.default_view import not_pulled_query, visible_works_query
 from core.exceptions import APIQueryParamsError
 from core.group_by.buckets import SINGLE_LIST_SHARD_SIZE, _MAP_HINT_FIELDS, entry_filter, yes_no_queries
@@ -759,13 +760,15 @@ def _split_where(where) -> Tuple[List, List]:
 
 
 def _coauthor_keys(works_index, connection, column_ids: List[str], key_field: str,
-                   match_field: str, deadline: Deadline, what: str) -> set:
+                   match_field: str, deadline: Deadline, what: str, corpus: Optional[str] = None) -> set:
     """Everyone who shares a work with any of `column_ids` (co-authors of an author,
-    collaborators of an institution), as full ids, plus the ids themselves."""
+    collaborators of an institution), as full ids, plus the ids themselves. They share a core work, whatever
+    the query's corpus; once the default corpus is "all", only when the query says core (oxjob #1437)."""
+    core = [{"term": {"is_xpac": False}}] if "core" in (default_corpus(), corpus) else []
     ids = [_value_key(match_field, v) for v in column_ids]
     body = {"size": 0, "query": {"bool": {"filter": [
-        {"terms": {match_field: ids}}, {"term": {"is_xpac": False}},
-        visible_works_query().to_dict(),      # core works, as the default view lists them (oxjob #2065)
+        {"terms": {match_field: ids}}, *core,
+        visible_works_query().to_dict(),      # no hidden pieces, as the default view lists them (oxjob #2065)
         not_pulled_query().to_dict()]}},      # pulled works left out too (oxjob #2264)
         "aggs": {"k": {"terms": {"field": key_field, "size": 65_000}}}}
     res = _search(works_index, connection, body, deadline, what)
@@ -1018,12 +1021,12 @@ def resolve_keysets(lv: Level, parts: List, oqo: OQO, works_index: str, connecti
             if col == "co_author":
                 keys = _coauthor_keys(works_index, connection, [x.value for x in leaves],
                                       "authorships.author.id", "authorships.author.id",
-                                      deadline, "co-author")
+                                      deadline, "co-author", oqo.corpus)
             else:
                 keys = _coauthor_keys(works_index, connection, [x.value for x in leaves],
                                       "authorships.institutions.lineage",
                                       "authorships.institutions.lineage",
-                                      deadline, "collaborator")
+                                      deadline, "collaborator", oqo.corpus)
             if neg:
                 exclude |= keys
             else:

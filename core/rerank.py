@@ -34,6 +34,7 @@ from elasticsearch_dsl.response import Response
 
 import settings
 from core.cursor import encode_cursor, shards_failed
+from core.default_corpus import default_corpus
 from core.search_variants import cursor_mark
 from core.exceptions import APIQueryParamsError
 
@@ -234,6 +235,8 @@ def cache_key(request, index_name, extra=None):
     args = sorted((k, v) for k, v in request.args.items(multi=True) if k not in NOT_IN_CACHE_KEY)
     # The query variants this request runs (oxjob #4131), added only when not today's: every order cached before stays found.
     variants = [cursor_mark()] if cursor_mark() else []
+    if default_corpus() == "all":  # other works match (oxjob #1437)
+        variants.append("default_corpus=all")
     raw = json.dumps([index_name, settings.JEV_MODEL, settings.RERANK_WINDOW, settings.CITATION_SCALING,
                       settings.SEARCH_KEYWORDS, *variants, args, extra], sort_keys=True, default=str)
     return CACHE_PREFIX + hashlib.sha1(raw.encode()).hexdigest()

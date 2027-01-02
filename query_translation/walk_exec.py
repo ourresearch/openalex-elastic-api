@@ -404,7 +404,7 @@ def _resolve_relation(leaf: LeafFilter, ctx: Ctx) -> LeafFilter:
     else:
         field, what = "authorships.institutions.lineage", "collaborator"
     keys = A._coauthor_keys(ctx.works_index, ctx.connection, [leaf.value], field, field,
-                            ctx.deadline, what)
+                            ctx.deadline, what, ctx.query.corpus if ctx.query else None)
     return LeafFilter("ids.openalex", IdSet(sorted(keys), f"{what} of {leaf.value}"), "in",
                       leaf.is_negated)
 

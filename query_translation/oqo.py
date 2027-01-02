@@ -8,6 +8,8 @@ All translations go through OQO as the intermediate format.
 from dataclasses import dataclass, field, replace
 from typing import List, Optional, Union, Literal, Any, Dict
 
+from core.default_corpus import default_corpus
+
 # Smart/curly DOUBLE-quote characters coerced to a plain ASCII double-quote
 # wherever a string delimiter is expected — left/right double quotation marks +
 # the double low-9 / high-reversed-9 forms. (oxjob #363; the single curly quotes
@@ -704,9 +706,9 @@ class OQO:
     #               lower quality" (engine injects is_xpac:true). Subsumes the
     #               old `is_xpac` filter, which is now redirected here.
     #   "all"       core + expansion (engine applies no is_xpac constraint)
-    # "core" is the back-compat default ⇒ absent behaves exactly as before.
+    # Absent ⇒ the default corpus: "core", or "all" after the switch (core/default_corpus.py, oxjob #1437).
     # ("xpac" is the internal engine term; user-facing language is core/expansion/all.)
-    corpus: str = "core"
+    corpus: str = field(default_factory=default_corpus)
     filter_rows: List[FilterType] = field(default_factory=list)
     # `sort_by` is an ordered list of (column, direction) sort keys — the list
     # order is the tiebreaker priority. A multi-column sort URL round-trips
@@ -770,7 +772,7 @@ class OQO:
         result = {"get_rows": self.get_rows}
 
         # Only emit non-default corpus so canonical OQOs stay minimal/comparable.
-        if self.corpus and self.corpus != "core":
+        if self.corpus and self.corpus != default_corpus():
             result["corpus"] = self.corpus
 
         if self.filter_rows:
@@ -831,8 +833,7 @@ class OQO:
 
         oqo = cls(
             get_rows=data["get_rows"],
-            # Back-compat: absent ⇒ "core" (prior default-exclusion behavior).
-            corpus=data.get("corpus") or "core",
+            corpus=data.get("corpus") or default_corpus(),
             filter_rows=filter_rows,
             sort_by=sort_by,
             sample=data.get("sample"),
@@ -922,11 +923,19 @@ CORPUS_ALIASES = {
     "xpac": "expansion", "xpac corpus": "expansion",
 }
 
-# Canonical surface phrase the renderer emits for each non-default corpus.
+# Canonical surface phrase the renderer emits for each non-default corpus (corpus_words).
 CORPUS_CANONICAL_PHRASE = {
+    "core": "core corpus",
     "all": "all corpora",
     "expansion": "expansion corpus",
 }
+
+
+def corpus_words(corpus) -> Optional[str]:
+    """The words that name a corpus after the works noun; None for the default one, which goes unsaid."""
+    if not corpus or corpus == default_corpus():
+        return None
+    return CORPUS_CANONICAL_PHRASE.get(corpus, corpus)
 
 
 def is_collection_id(value) -> bool:

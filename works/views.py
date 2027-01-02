@@ -3,6 +3,7 @@ from flask import Blueprint, jsonify, redirect, request
 from combined_config import all_entities_config
 from core.entities import get_entity_type
 from core.exceptions import APIQueryParamsError
+from core.default_corpus import PREVIEW_PARAM, default_corpus
 from core.export import export_group_by, is_group_by_export
 from core.filters_view import shared_filter_view
 from core.semantic import semantic_search
@@ -43,9 +44,9 @@ def resolve_corpus_default_filters(corpus, xpac_param_present, xpac_in_filter,
         include_xpac: the legacy param is present AND true
     """
     if corpus is None:
-        # Legacy behavior, unchanged: default to the core corpus unless the
+        # The default corpus (core/default_corpus.py, oxjob #1437), unless the
         # deprecated escape hatches say otherwise.
-        if xpac_in_filter or include_xpac:
+        if xpac_in_filter or include_xpac or default_corpus() == "all":
             return None
         return [{"is_xpac": "false"}]
 
@@ -220,7 +221,7 @@ def works():
             default_filters = (default_filters or []) + [HIDE_PULLED_FILTER]
 
     result = shared_view(request, fields_dict, index_name, default_sort, connection, default_filters=default_filters,
-                         extra_valid_params=("corpus", "rerank") + PARTS_PARAMS + PULLED_PARAMS)
+                         extra_valid_params=("corpus", "rerank", PREVIEW_PARAM) + PARTS_PARAMS + PULLED_PARAMS)
     if is_group_by_export(request):
         return export_group_by(result, request)
     message_schema = MessageSchema(only=only_fields)
@@ -263,7 +264,7 @@ def v2_works():
         default_filters.append(HIDE_PULLED_FILTER)
     result = shared_view(request, fields_dict, index_name, default_sort, connection='walden',
                          default_filters=default_filters,
-                         extra_valid_params=PARTS_PARAMS + PULLED_PARAMS)
+                         extra_valid_params=(PREVIEW_PARAM,) + PARTS_PARAMS + PULLED_PARAMS)
     message_schema = MessageSchema(only=only_fields)
     return message_schema.dump(result)
 

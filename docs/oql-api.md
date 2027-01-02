@@ -355,7 +355,9 @@ What it's for:
 - **Round-trip**: feed `x_query.oqo` back to `POST /` (or `x_query.oql` to `?oql=`) and
   get the same results; modify it programmatically along the way. One exception for now:
   `include_pulled=true` and `include_parts=true` beside the query widen the results but
-  aren't written into `x_query` yet, so send them again when you re-run the echo.
+  aren't written into `x_query` yet, so send them again when you re-run the echo. The same
+  goes for `preview=merged`, which answers one works request as the API will once expansion
+  works are part of the default results (parts of other works and pulled works stay hidden).
 - **Interoperate**: a tool that stores `x_query.oqo` can rebuild the query in whichever
   surface it wants: OQL text, a classic URL, or the website.
 

@@ -45,6 +45,7 @@ from core.shared_view import (
     set_source,
 )
 from core.utils import get_data_version_connection, map_filter_params, map_sort_params
+from core.default_corpus import default_corpus
 from core.default_view import (HIDE_PIECES_FILTER, HIDE_PULLED_FILTER, include_parts_param,
                                include_pulled_param, lifts_hiding, names_ids, not_pulled_query, pulled_hidden,
                                visible_works_query)
@@ -835,7 +836,7 @@ def _echo_oqo(oqo: OQO) -> OQO:
     echo = getattr(g, "oql_echo_oqo", None) or oqo
     # include_xpac=true runs the query on all corpora (_effective_corpus); say so in the echo, or
     # running the echoed OQL back returns only the core (oxjob #3353)
-    if (echo.get_rows == "works" and echo.corpus in (None, "core")
+    if (echo.get_rows == "works" and echo.corpus in (None, default_corpus())
             and not _oqo_mentions_column(echo.filter_rows, "is_xpac") and xpac_controls(request)[0]):
         echo = replace(echo, corpus="all")
     return echo
@@ -1421,19 +1422,20 @@ def _effective_corpus(oqo, connection):
     Only works-on-walden has a corpus split (#481). Precedence (transitional
     back-compat): an explicit is_xpac filter still in the OQO wins (legacy
     escape hatch — inject nothing); else a non-default `corpus`; else the legacy
-    `include_xpac=true` URL param maps to "all" until #464 drops it; else "core".
+    `include_xpac=true` URL param maps to "all" until #464 drops it; else the
+    default corpus (core/default_corpus.py, oxjob #1437).
     "all" (core + expansion) needs no constraint, so it also returns None.
     """
     if oqo.get_rows != "works" or connection != "walden":
         return None
     if _oqo_mentions_column(oqo.filter_rows, "is_xpac"):
         return None
-    if oqo.corpus and oqo.corpus != "core":
+    if oqo.corpus and oqo.corpus != default_corpus():
         corpus = oqo.corpus
     elif xpac_controls(request)[0]:  # true in any case, or an include_xpac:true filter (oxjob #2140)
         corpus = "all"
     else:
-        corpus = "core"
+        corpus = default_corpus()
     return corpus if corpus in ("core", "expansion") else None
 
 
@@ -1448,7 +1450,7 @@ def _oqo_columns(filter_rows):
 
 def _hides_pieces(oqo, connection, works_filters=True):
     """Whether this execution leaves out pieces of other works (core/default_view.py, oxjob #2065):
-    the core corpus does, unless the request says include_parts=true, a filter on a parent-child
+    the core corpus does (any corpus, once the default is "all", oxjob #1437), unless the request says include_parts=true, a filter on a parent-child
     column, at any depth, asks for them, or the query looks works up by identifier (oxjob #2724; not
     when include_parts is given as false). Mirrors works/views.py. `works_filters=False`: the filters
     are another entity's (a walk back to works from institutions, whose own `lineage` is not the
@@ -1457,7 +1459,9 @@ def _hides_pieces(oqo, connection, works_filters=True):
     include_parts is read from the request, as include_xpac is in _effective_corpus: the OQO has no
     field for it yet, so an OQL query can't say it and the x_query echo leaves it out (#2264 adds
     include_pulled the same way; a first-class OQO field for both can follow)."""
-    if _effective_corpus(oqo, connection) != "core":
+    if oqo.get_rows != "works" or connection != "walden":
+        return False
+    if default_corpus() == "core" and _effective_corpus(oqo, connection) != "core":
         return False
     asked = include_parts_param(request.args)
     if asked:

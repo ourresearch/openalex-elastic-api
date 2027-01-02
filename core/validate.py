@@ -2,6 +2,7 @@ import logging
 from urllib.parse import quote_plus
 
 import settings
+from core.default_corpus import PREVIEW_PARAM, default_corpus
 from core.exceptions import APIQueryParamsError
 from core.utils import is_field_class, map_filter_params, select_fields
 
@@ -102,6 +103,8 @@ def validate_params(request, extra_valid_params=()):
     validate_search_param(request)
     validate_q_param(request)
     xpac_controls(request)  # include_xpac=banana answers a 400 on every endpoint (oxjob #2140)
+    if PREVIEW_PARAM in request.args:
+        default_corpus()  # preview=banana answers a 400 (oxjob #1437)
 
 
 def validate_q_param(request):

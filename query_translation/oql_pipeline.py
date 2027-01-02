@@ -1003,9 +1003,8 @@ def _build_thing_first(oqo: OQO, thing: str, whole_set: bool, resolver=None) -> 
 
 
 def _corpus_phrase(oqo: OQO) -> str:
-    if getattr(oqo, "corpus", "core") and oqo.corpus != "core":
-        return f" ({L.CORPUS_CANONICAL_PHRASE.get(oqo.corpus, oqo.corpus)})"
-    return ""
+    corpus = L.corpus_words(oqo.corpus)
+    return f" ({corpus})" if corpus else ""
 
 
 def _summary_prefix(oqo: OQO) -> str:

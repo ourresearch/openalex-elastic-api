@@ -7,6 +7,7 @@ Generates the traditional query parameter syntax:
 
 import re
 from typing import Dict, List, Optional, Tuple, Any
+from core.default_corpus import default_corpus
 from query_translation.oqo import OQO, LeafFilter, BranchFilter, FilterType, SortBy, is_collection_id
 from query_translation.oql_lang import split_exact_words
 
@@ -48,9 +49,8 @@ def render_oqo_to_url(oqo: OQO) -> Dict[str, Any]:
             "have no URL form; use OQL")
     # Corpus selection (#481) renders as the first-class `?corpus=` param
     # (oxjob #763 gave classic REST that spelling; before #763 a non-core
-    # corpus was OQL-only and this raised URLRenderError). "core" is the
-    # default and is omitted, matching every other default in this renderer.
-    corpus = getattr(oqo, "corpus", "core") or "core"
+    # corpus was OQL-only and this raised URLRenderError). The default corpus
+    # is omitted, matching every other default in this renderer.
 
     # Semantic search (`<field> is similar to "..."`) is lifted OUT of the
     # `filter=` string into its own top-level `search.semantic=` param — the
@@ -63,7 +63,7 @@ def render_oqo_to_url(oqo: OQO) -> Dict[str, Any]:
 
     return {
         "filter": filter_string if filter_string else None,
-        "corpus": corpus if corpus != "core" else None,
+        "corpus": oqo.corpus if oqo.corpus and oqo.corpus != default_corpus() else None,
         "search.semantic": semantic_value,
         "sort": sort_string if sort_string else None,
         "sample": oqo.sample,

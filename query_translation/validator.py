@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 import settings
+from core.default_corpus import default_corpus
 from core.entities import accepted_id_entities, entity_for_id_prefix, get_entity_type
 from core.fields import CollectionField, Property
 from core.institution_ror import oqo_rors_to_ids, unknown_ror_message
@@ -503,7 +504,7 @@ class OQOValidator:
                 ),
                 location="corpus",
             ))
-        elif oqo.corpus != "core" and oqo.get_rows != "works":
+        elif oqo.corpus not in ("core", default_corpus()) and oqo.get_rows != "works":
             warnings.append(ValidationError(
                 type="corpus_ignored",
                 message=(

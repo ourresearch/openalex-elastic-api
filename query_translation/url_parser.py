@@ -7,6 +7,7 @@ Handles the traditional query parameter syntax:
 
 import re
 from typing import Dict, List, Optional, Tuple, Any
+from core.default_corpus import default_corpus
 from core.filter_split import split_filter_string  # same split as the filter door (oxjob #1883)
 from core.institution_ror import oqo_rors_to_ids
 from core.quoted_values import unquote_filter_value  # same quote reading as the filter door (oxjob #2140)
@@ -225,7 +226,7 @@ def parse_url_to_oqo(
     # to one canonical identity at the URL-input boundary (#455). Idempotent; the
     # alias stays accepted on input, it's just normalized for everything downstream.
     # Corpus resolution: first-class `?corpus=` param (#763) > legacy
-    # `?include_xpac=true` ⇒ "all" (#481 leftover, #498) > "core" default. Set
+    # `?include_xpac=true` ⇒ "all" (#481 leftover, #498) > the default corpus. Set
     # before canonicalize: an `is_xpac:` filter present in `filter_rows`
     # redirects to `corpus` there and OVERRIDES this, matching the executor's
     # precedence (explicit filter > params > core). The REST view 400s any
@@ -233,7 +234,7 @@ def parse_url_to_oqo(
     # matters for direct callers.
     corpus = (
         normalize_corpus(corpus)
-        or ("all" if include_xpac else "core")
+        or ("all" if include_xpac else default_corpus())
     )
     oqo = canonicalize_oqo_column_ids(OQO(
         get_rows=entity_type,

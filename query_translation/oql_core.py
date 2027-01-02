@@ -29,7 +29,7 @@ from query_translation.oqo import (CORPUS_ALIASES, CORPUS_CANONICAL_PHRASE, OQO,
                                    AuthorshipFilter, PERSON_COLUMN, PLACE_COLUMN, ROLE_COLUMN,
                                    any_role, authorship_value, is_any_role, is_role_choice,
                                    BranchFilter, GroupBy, LeafFilter, Measure, MeasureFilter, SortBy,
-                                   is_collection_id, normalize_corpus)
+                                   corpus_words, is_collection_id, normalize_corpus)
 from query_translation.oqo_canonicalizer import _sort_key
 from query_translation.walks import WALK_LINKS, link_for
 
@@ -328,7 +328,7 @@ class _Works:
     def __init__(self, rows: List, resolver: Resolver = None, possessive: bool = True,
                  thing: Optional[str] = None, corpus: Optional[str] = None):
         self.resolver = resolver
-        self.corpus = CORPUS_CANONICAL_PHRASE.get(corpus)     # `works (all corpora)`
+        self.corpus = corpus_words(corpus)     # `works (all corpora)`
         self.adjectives: List[str] = []
         self.type_noun = "works"
         self.years: Dict[str, object] = {}
@@ -710,8 +710,8 @@ def render_core(oqo: OQO, resolver: Resolver = None) -> Optional[str]:
 def _render(oqo: OQO, resolver: Resolver) -> str:
     if oqo.walks or oqo.each or oqo.sample:
         raise NotCore("walks and samples")
-    if oqo.corpus not in (None, "core") and (oqo.get_rows != "works"
-                                             or oqo.corpus not in CORPUS_CANONICAL_PHRASE):
+    if corpus_words(oqo.corpus) and (oqo.get_rows != "works"
+                                      or oqo.corpus not in CORPUS_CANONICAL_PHRASE):
         raise NotCore("a corpus belongs to works")
     if any(g.conditions is not None or g.bins is not None for g in oqo.group_by):
         raise NotCore("condition groups and bins")

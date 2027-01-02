@@ -32,8 +32,8 @@ Two kinds of filter bring the pieces back too. A filter on a parent-child column
 A filter that looks works up by identifier (`doi:X`, `ids.openalex:W1|W2`; names_works_by_id below) finds the works it
 names whatever the default view hides, as it does for pulled works, unless include_parts is given as false.
 
-Until #2264 moves the corpus to the expansion alone, the rule still rides with the core corpus as
-well: `corpus=core` (the /works default) leaves hidden pieces out; `corpus=all` and
+Until the default corpus is "all" (core/default_corpus.py, oxjob #1437), when pieces are hidden whatever the corpus,
+the rule still rides with the core corpus as well: `corpus=core` (the /works default) leaves hidden pieces out; `corpus=all` and
 `corpus=expansion` don't apply it. A filter that brings the pieces back leaves the corpus as it is.
 /works/W... is never filtered.
 """
@@ -41,6 +41,7 @@ import re
 
 from elasticsearch_dsl import Q
 
+from core.default_corpus import default_corpus
 from core.exceptions import APIQueryParamsError
 
 # Pulled works (oxjob #2264) are the second kind the default view leaves out; their section is at the end.
@@ -181,6 +182,8 @@ def hides_pieces(corpus, include_xpac, filter_params, include_parts=None):
     """
     if shows_pieces(include_parts, filter_params):
         return False
+    if default_corpus() == "all":
+        return True
     if corpus is not None:
         return corpus.strip().lower() == "core"
     return not include_xpac and not _names_expansion(filter_params)

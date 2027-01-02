@@ -84,6 +84,9 @@ WORK_TYPES_INDEX = "work-types-v1"
 WORK_RELATIONSHIPS_INDEX = "work-relationships-v1"
 LINKS_INDEX = "links"  # alias of links-v1; walden notebooks/elastic/sync_links (oxjob #1490)
 WORKS_INDEX = "works"  # alias; rebuilds swap the concrete index in Elasticsearch, never here (oxjob #1456)
+# What a works request that names no corpus gets (oxjob #1437; core/default_corpus.py): "core" leaves expansion works
+# (is_xpac) out; "all" includes them. Set it on BOTH Heroku apps; unset it to go back.
+WORKS_DEFAULT_CORPUS = os.environ.get("WORKS_DEFAULT_CORPUS", "core").strip().lower()
 # Alias, not an index (oxjob #1433 Fix 4): it points at works-vectors-v2 (int8_hnsw) on the old vector deployment and
 # at works-vectors-v3 (bbq_disk) on the new one, so moving ES_VECTOR_SEARCH_URL is the whole switch.
 WORKS_VECTOR_INDEX = "works-vectors"
