@@ -157,6 +157,18 @@ def xpac_controls(request):
     return any(flags), bool(pairs)
 
 
+def xpac_choice(request):
+    """True or False as the request's include_xpac says (either spelling, or the filter clause; true wins over false),
+    None when it gives none or an empty one. False asks for expansion works to be left out (oxjob #1437)."""
+    requested, named = xpac_controls(request)
+    if requested or not named:
+        return requested or None
+    said = [request.args.get(name) for name in XPAC_PARAMS] + [
+        value for clause in map_filter_params(request.args.get("filter")) or [] for key, value in clause.items()
+        if key == "include_xpac"]
+    return False if any((value or "").strip().strip('"') for value in said) else None
+
+
 def validate_filter_param(request):
     if request.url.count("?filter=") + request.url.count("&filter=") > 1:
         raise APIQueryParamsError(

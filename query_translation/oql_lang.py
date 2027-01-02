@@ -30,7 +30,7 @@ from typing import Dict, List, Optional, Tuple
 
 import settings
 # Load the OQO data model without triggering the Flask-heavy package __init__.
-from core.default_corpus import default_corpus  # noqa: E402
+from core.default_corpus import unnamed_corpus  # noqa: E402
 from query_translation.oqo import (  # noqa: E402
     OQO, LeafFilter, BranchFilter, FilterType, GroupBy, CURLY_DQUOTE_MAP,
     canonicalize_oqo_column_ids, normalize_corpus, corpus_words,
@@ -2610,7 +2610,7 @@ class _Parser:
         self._skip_annot()
         t = self.peek()
         if t is None or t.kind != "LP":
-            return default_corpus()
+            return unnamed_corpus()
         open_pos = t.pos
         self.next()  # consume "("
         words: List[str] = []
@@ -7400,7 +7400,7 @@ def _build_tree_inner(oqo: OQO, resolver=None) -> OQLRenderTree:
     head = EntityHead(id=oqo.get_rows, text=oqo.get_rows.lower())
     # Corpus selector parenthetical (#481); "" for the default corpus (omitted, so
     # its OQO round-trips to the bare entity).
-    corpus = corpus_words(oqo.corpus)
+    corpus = corpus_words(oqo)
     corpus_phrase = f" ({corpus})" if corpus else ""
     where_keyword = ""
     where = None

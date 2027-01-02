@@ -1,7 +1,8 @@
 """The default corpus, before and after expansion works join it (oxjob #1437, core/default_corpus.py).
 
 Each test captures the Elasticsearch query a request builds (nothing reaches a cluster), for every row of
-WORKS_DEFAULT_CORPUS (core, all) x (no corpus, core, expansion, all, include_xpac=true, preview=merged).
+WORKS_DEFAULT_CORPUS (core, all) x (no corpus, core, expansion, all, include_xpac=true, include_xpac=false,
+preview=merged).
 
     PYTHONPATH=. venv/bin/python -m pytest tests/functional/test_default_corpus.py -q
 """
@@ -26,6 +27,9 @@ TODAY = {
     "corpus=expansion": ("true", False),
     "corpus=all": (None, False),
     "include_xpac=true": (None, False),
+    "include_xpac=false": ("false", True),
+    "include-xpac=false": ("false", True),
+    "include_xpac=": ("false", True),
 }
 MERGED = {
     "": (None, True),
@@ -33,6 +37,9 @@ MERGED = {
     "corpus=expansion": ("true", True),
     "corpus=all": (None, True),
     "include_xpac=true": (None, True),
+    "include_xpac=false": ("false", True),   # asks for expansion works to be left out: as corpus=core
+    "include-xpac=false": ("false", True),
+    "include_xpac=": (None, True),   # says nothing
 }
 
 
@@ -252,3 +259,56 @@ def test_co_authors_share_a_work_in_the_default_corpus(switch, setting, corpus, 
         analytics._coauthor_keys("works", "walden", ["A5023888391"], "authorships.author.id", "authorships.author.id",
                                  None, "co-author", corpus)
     _check(sent[0], ("false" if core_only else None, True))
+
+
+AFTER = [("all", ""), ("core", "&preview=merged")]
+
+
+@pytest.mark.parametrize("setting,also", AFTER + [("core", "")])
+def test_the_include_xpac_false_filter_clause_leaves_expansion_works_out(client, switch, setting, also):
+    switch(setting)
+    for view in ("", "&group_by=type", "&search=kelp"):
+        _check(_list_query(client, f"/works?filter=include_xpac:false,type:dataset{view}{also}"), ("false", True))
+
+
+@pytest.mark.parametrize("setting,also", AFTER)
+def test_a_corpus_named_in_the_query_wins_over_include_xpac_false(client, switch, setting, also):
+    switch(setting)
+    for corpus, want in (("all corpora", (None, True)), ("expansion corpus", ("true", True))):
+        _check(_list_query(client, f"/?oql={quote(f'works ({corpus})')}&include_xpac=false{also}"), want)
+
+
+@pytest.mark.parametrize("setting,also", AFTER + [("core", "")])
+def test_a_corpus_with_include_xpac_false_or_an_is_xpac_filter_is_still_a_400(client, switch, setting, also):
+    switch(setting)
+    for said in ("corpus=core&include_xpac=false", "corpus=all&include-xpac=false", "corpus=all&filter=is_xpac:false",
+                 "corpus=all&filter=include_xpac:false"):
+        res = client.get(f"/works?{said}{also}")
+        assert res.status_code == 400 and "cannot be combined" in res.get_json()["message"], said
+
+
+@pytest.mark.parametrize("setting,also", AFTER)
+def test_the_echo_of_include_xpac_false_names_the_core(client, switch, setting, also):
+    from query_translation.execution import _echo_oqo
+    from query_translation.oqo import OQO
+    from query_translation.x_query import build_x_query
+    switch(setting)
+    for path in ("works?include_xpac=false", "works?filter=include_xpac:false"):
+        out = client.get(f"/query/oxurl/{path}{also}").get_json()
+        assert out["oqo"]["corpus"] == "core" and "corpus=core" in out["oxurl"] and "(core corpus)" in out["oql"]
+    with client.application.test_request_context(f"/?include_xpac=false{also}"):
+        assert build_x_query(_echo_oqo(OQO.from_dict({"get_rows": "works"})))["oqo"]["corpus"] == "core"
+        # a list of anything else has no corpus to say
+        authors = OQO.from_dict({"get_rows": "authors"})
+        assert "corpus" not in authors.to_dict() and "core" not in build_x_query(authors)["oql"]
+
+
+@pytest.mark.parametrize("setting,also", AFTER)
+def test_a_walk_back_to_works_keeps_include_xpac_false(client, switch, setting, also):
+    from query_translation.oqo import OQO
+    from query_translation.walk_exec import Ctx, _core_filter
+    switch(setting)
+    for said, want in (("include_xpac=false", ("false", True)), ("", (None, True))):
+        with client.application.test_request_context(f"/?{said}{also}"):
+            oqo = OQO.from_dict({"get_rows": "institutions"})
+            _check(_core_filter(oqo, Ctx("walden", None, query=oqo)), want)

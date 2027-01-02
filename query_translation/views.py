@@ -329,10 +329,11 @@ def parse_url_input(entity_type: str, input_data):
             semantic_search_string = input_data.get("search.semantic")
             scoped_searches = input_data.get("scoped_searches")
             # Legacy corpus-expansion flag (#481 leftover, #498) → corpus="all".
-            include_xpac = any(  # true in any case, as on the REST door (oxjob #2140)
+            xpac_flags = [  # true in any case, as on the REST door (oxjob #2140)
                 xpac_flag_value(str(input_data.get(name)), name)
-                for name in XPAC_PARAMS if input_data.get(name) is not None
-            )
+                for name in XPAC_PARAMS if input_data.get(name)
+            ]
+            include_xpac = any(xpac_flags) if xpac_flags else None
             # First-class `corpus=` REST param (#763); beats the legacy flag.
             corpus = input_data.get("corpus")
         else:
@@ -349,7 +350,7 @@ def parse_url_input(entity_type: str, input_data):
             search_string = None
             semantic_search_string = None
             scoped_searches = None
-            include_xpac = False
+            include_xpac = None
             corpus = None
 
         oqo = parse_url_to_oqo(

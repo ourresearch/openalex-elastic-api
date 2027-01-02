@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, redirect, request
 from combined_config import all_entities_config
 from core.entities import get_entity_type
 from core.exceptions import APIQueryParamsError
-from core.default_corpus import PREVIEW_PARAM, default_corpus
+from core.default_corpus import PREVIEW_PARAM, unnamed_corpus
 from core.export import export_group_by, is_group_by_export
 from core.filters_view import shared_filter_view
 from core.semantic import semantic_search
@@ -46,7 +46,7 @@ def resolve_corpus_default_filters(corpus, xpac_param_present, xpac_in_filter,
     if corpus is None:
         # The default corpus (core/default_corpus.py, oxjob #1437), unless the
         # deprecated escape hatches say otherwise.
-        if xpac_in_filter or include_xpac or default_corpus() == "all":
+        if xpac_in_filter or include_xpac or unnamed_corpus() == "all":
             return None
         return [{"is_xpac": "false"}]
 

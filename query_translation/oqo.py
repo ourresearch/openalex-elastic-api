@@ -8,7 +8,7 @@ All translations go through OQO as the intermediate format.
 from dataclasses import dataclass, field, replace
 from typing import List, Optional, Union, Literal, Any, Dict
 
-from core.default_corpus import default_corpus
+from core.default_corpus import default_corpus, unnamed_corpus
 
 # Smart/curly DOUBLE-quote characters coerced to a plain ASCII double-quote
 # wherever a string delimiter is expected — left/right double quotation marks +
@@ -708,7 +708,7 @@ class OQO:
     #   "all"       core + expansion (engine applies no is_xpac constraint)
     # Absent ⇒ the default corpus: "core", or "all" after the switch (core/default_corpus.py, oxjob #1437).
     # ("xpac" is the internal engine term; user-facing language is core/expansion/all.)
-    corpus: str = field(default_factory=default_corpus)
+    corpus: str = field(default_factory=unnamed_corpus)
     filter_rows: List[FilterType] = field(default_factory=list)
     # `sort_by` is an ordered list of (column, direction) sort keys — the list
     # order is the tiebreaker priority. A multi-column sort URL round-trips
@@ -772,7 +772,7 @@ class OQO:
         result = {"get_rows": self.get_rows}
 
         # Only emit non-default corpus so canonical OQOs stay minimal/comparable.
-        if self.corpus and self.corpus != default_corpus():
+        if corpus_words(self):
             result["corpus"] = self.corpus
 
         if self.filter_rows:
@@ -833,7 +833,7 @@ class OQO:
 
         oqo = cls(
             get_rows=data["get_rows"],
-            corpus=data.get("corpus") or default_corpus(),
+            corpus=data.get("corpus") or unnamed_corpus(),
             filter_rows=filter_rows,
             sort_by=sort_by,
             sample=data.get("sample"),
@@ -931,9 +931,11 @@ CORPUS_CANONICAL_PHRASE = {
 }
 
 
-def corpus_words(corpus) -> Optional[str]:
-    """The words that name a corpus after the works noun; None for the default one, which goes unsaid."""
-    if not corpus or corpus == default_corpus():
+def corpus_words(oqo: "OQO") -> Optional[str]:
+    """The words that name an OQO's corpus after the works noun; None for the default one, which goes unsaid, and for
+    the core on a list of anything else, which has no corpus to say."""
+    corpus = oqo.corpus
+    if not corpus or corpus == default_corpus() or (corpus == "core" and oqo.get_rows != "works"):
         return None
     return CORPUS_CANONICAL_PHRASE.get(corpus, corpus)
 

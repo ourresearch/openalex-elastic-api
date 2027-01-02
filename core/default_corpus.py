@@ -26,3 +26,14 @@ def default_corpus():
                 f"preview takes one value, merged, not '{preview}'. preview=merged answers as the API will once "
                 "expansion works are part of the default results.")
     return "all" if getattr(settings, "WORKS_DEFAULT_CORPUS", "core") == "all" else "core"
+
+
+def unnamed_corpus():
+    """The corpus of a query that names none: the default, or "core" when the request says include_xpac=false, which
+    asks for expansion works to be left out. Not the one to leave unsaid in an echo: that is default_corpus()."""
+    default = default_corpus()
+    if default == "all" and has_request_context():
+        from core.validate import xpac_choice  # here: core.validate imports this module
+        if xpac_choice(request) is False:
+            return "core"
+    return default

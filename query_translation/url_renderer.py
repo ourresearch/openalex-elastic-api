@@ -7,8 +7,7 @@ Generates the traditional query parameter syntax:
 
 import re
 from typing import Dict, List, Optional, Tuple, Any
-from core.default_corpus import default_corpus
-from query_translation.oqo import OQO, LeafFilter, BranchFilter, FilterType, SortBy, is_collection_id
+from query_translation.oqo import OQO, LeafFilter, BranchFilter, FilterType, SortBy, corpus_words, is_collection_id
 from query_translation.oql_lang import split_exact_words
 
 # K-ary list proximity `"a"~N~"b"~"c"[...]` (3+ operands, oxjob #514) — an OQL-only
@@ -63,7 +62,7 @@ def render_oqo_to_url(oqo: OQO) -> Dict[str, Any]:
 
     return {
         "filter": filter_string if filter_string else None,
-        "corpus": oqo.corpus if oqo.corpus and oqo.corpus != default_corpus() else None,
+        "corpus": oqo.corpus if corpus_words(oqo) else None,
         "search.semantic": semantic_value,
         "sort": sort_string if sort_string else None,
         "sample": oqo.sample,

@@ -1003,7 +1003,7 @@ def _build_thing_first(oqo: OQO, thing: str, whole_set: bool, resolver=None) -> 
 
 
 def _corpus_phrase(oqo: OQO) -> str:
-    corpus = L.corpus_words(oqo.corpus)
+    corpus = L.corpus_words(oqo)
     return f" ({corpus})" if corpus else ""
 
 

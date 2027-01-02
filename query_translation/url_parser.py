@@ -7,7 +7,7 @@ Handles the traditional query parameter syntax:
 
 import re
 from typing import Dict, List, Optional, Tuple, Any
-from core.default_corpus import default_corpus
+from core.default_corpus import unnamed_corpus
 from core.filter_split import split_filter_string  # same split as the filter door (oxjob #1883)
 from core.institution_ror import oqo_rors_to_ids
 from core.quoted_values import unquote_filter_value  # same quote reading as the filter door (oxjob #2140)
@@ -77,7 +77,7 @@ def parse_url_to_oqo(
     search_string: Optional[str] = None,
     semantic_search_string: Optional[str] = None,
     scoped_searches: Optional[Dict[str, str]] = None,
-    include_xpac: bool = False,
+    include_xpac: Optional[bool] = None,
     corpus: Optional[str] = None,
 ) -> OQO:
     """
@@ -161,7 +161,8 @@ def parse_url_to_oqo(
         for part in split_filter_string(filter_string):
             key, _, val = part.partition(":")
             if key.replace("-", "_") == "include_xpac":
-                include_xpac = include_xpac or val.strip().strip('"').lower() == "true"
+                said = val.strip().strip('"').lower()
+                include_xpac = include_xpac or (said == "true" if said else include_xpac)
             else:
                 kept.append(part)
         filter_string = ",".join(kept)
@@ -234,7 +235,8 @@ def parse_url_to_oqo(
     # matters for direct callers.
     corpus = (
         normalize_corpus(corpus)
-        or ("all" if include_xpac else default_corpus())
+        # include_xpac=false leaves expansion works out, whatever the default (oxjob #1437)
+        or (unnamed_corpus() if include_xpac is None else "all" if include_xpac else "core")
     )
     oqo = canonicalize_oqo_column_ids(OQO(
         get_rows=entity_type,

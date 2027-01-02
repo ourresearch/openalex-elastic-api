@@ -328,7 +328,7 @@ class _Works:
     def __init__(self, rows: List, resolver: Resolver = None, possessive: bool = True,
                  thing: Optional[str] = None, corpus: Optional[str] = None):
         self.resolver = resolver
-        self.corpus = corpus_words(corpus)     # `works (all corpora)`
+        self.corpus = corpus     # its words: `works (all corpora)`
         self.adjectives: List[str] = []
         self.type_noun = "works"
         self.years: Dict[str, object] = {}
@@ -710,7 +710,7 @@ def render_core(oqo: OQO, resolver: Resolver = None) -> Optional[str]:
 def _render(oqo: OQO, resolver: Resolver) -> str:
     if oqo.walks or oqo.each or oqo.sample:
         raise NotCore("walks and samples")
-    if corpus_words(oqo.corpus) and (oqo.get_rows != "works"
+    if corpus_words(oqo) and (oqo.get_rows != "works"
                                       or oqo.corpus not in CORPUS_CANONICAL_PHRASE):
         raise NotCore("a corpus belongs to works")
     if any(g.conditions is not None or g.bins is not None for g in oqo.group_by):
@@ -831,12 +831,12 @@ def _has_search(rows) -> bool:
 
 
 def _works_list(oqo, resolver):
-    w = _works(oqo.filter_rows, resolver, corpus=oqo.corpus)
+    w = _works(oqo.filter_rows, resolver, corpus=corpus_words(oqo))
     return "get " + w.text() + _order_text(oqo.sort_by, "works", _has_search(oqo.filter_rows))
 
 
 def _number_sentence(oqo, resolver):
-    w = _works(oqo.filter_rows, resolver, corpus=oqo.corpus)
+    w = _works(oqo.filter_rows, resolver, corpus=corpus_words(oqo))
     names = []
     for m in oqo.calculate:
         n = _measure_name(m)
@@ -946,7 +946,7 @@ def _table(oqo, resolver):
         if m.column_id not in OWN_FIELDS and _show_word(m.column_id, thing) is None:
             raise NotCore(f"no words for {m.column_id}")
     possessive = not any(g.column_id in STAR_COLUMNS for g in oqo.group_by)
-    w = _works(oqo.filter_rows, resolver, possessive=possessive, thing=thing, corpus=oqo.corpus)
+    w = _works(oqo.filter_rows, resolver, possessive=possessive, thing=thing, corpus=corpus_words(oqo))
     year_dim = any(g.column_id == "publication_year" for g in oqo.group_by)
     works_text = w.text(all_works=True, keep_time=not year_dim)
     splits, only = [], []
