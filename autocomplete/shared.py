@@ -12,6 +12,7 @@ from autocomplete.utils import (
     matching_alternative,
 )
 from autocomplete.validate import validate_entity_autocomplete_params
+from core.author_names import author_name_spellings
 from core.default_corpus import default_corpus
 from core.default_view import default_view_query, hides_pulled, include_parts_param, shows_pieces
 from core.filter import filter_records
@@ -107,14 +108,10 @@ def single_entity_autocomplete(fields_dict, index_name, request, connection='def
                 # The .folded subfields (lowercase + asciifolding) let a name typed
                 # without accents match: "jose garcia" finds José García (oxjob #1882).
                 # Author search has used them since 2022; autocomplete never did.
-                primary_query = Q(
-                    "match_phrase_prefix", display_name__autocomplete=q
-                ) | Q("match_phrase_prefix", display_name__folded=q)
-                autocomplete_query = (
-                    primary_query
-                    | Q("match_phrase_prefix", display_name_alternatives__autocomplete=q)
-                    | Q("match_phrase_prefix", display_name_alternatives__folded=q)
-                )
+                # `Montine TJ` and `Dr. Thomas Montine` also find T. J. Montine (oxjob #4051).
+                names = author_autocomplete_names(q)
+                primary_query = author_prefix_query("display_name", names)
+                autocomplete_query = primary_query | author_prefix_query("display_name_alternatives", names)
             elif index_name.startswith("institution"):
                 primary_fields = ["display_name", "display_name_acronyms"]
                 primary_query = name_prefix_query(primary_fields, spellings)
@@ -266,6 +263,20 @@ def set_matched_alternatives(hits, q):
         )
         if alternative:
             hit.matched_alternative = alternative
+
+
+def author_autocomplete_names(q):
+    """The typed author name, without its titles and degrees, and with its initials written the other ways."""
+    name, spellings = author_name_spellings(q)
+    return list(dict.fromkeys([q, name, *spellings]))
+
+
+def author_prefix_query(field, names):
+    """The words of any of the names in order, the last one maybe unfinished, accents or not."""
+    return reduce(
+        operator.or_,
+        (Q("match_phrase_prefix", **{f"{field}.{part}": name}) for name in names for part in ("autocomplete", "folded")),
+    )
 
 
 def name_prefix_query(fields, spellings):

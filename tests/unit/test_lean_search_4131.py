@@ -58,7 +58,8 @@ def query_strings(body):
 
 # sha1 of each search's five bodies on master 6fac6a08, before this change. A later change to today's query on
 # purpose: put the new values in. (28 Dec: the nine plain ones, when a title's phrase became optional beside its
-# required words. 29 Dec: all, when the sqrt boost, here the authors one, got its containsKey guard, #2481.)
+# required words. 29 Dec: all, when the sqrt boost, here the authors one, got its containsKey guard, #2481.
+# 2 Jan: `US Army`, whose authors body also asks for the author U. S. Army, #4051.)
 BEFORE = {
     "graphene": "829ee7a76e90",
     "zebra stripes": "c06504b38577",
@@ -68,7 +69,7 @@ BEFORE = {
     "zebra OR horse": "4f28013c64f0",
     "\"zebra stripes\"": "1a9940579e01",
     "machin*": "e1f4145aefe1",
-    "US Army": "39180e195729",
+    "US Army": "d7a19a2407d4",
     "US AND CO2": "4806b6a0635f",
     "vitamin b12 deficiency": "c4cfd7548f48",
     "\"CO2 emissions\"": "7324a0362619",

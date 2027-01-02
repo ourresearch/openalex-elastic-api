@@ -4,6 +4,7 @@ from elasticsearch_dsl import Q
 
 from core import elided_articles
 from core.affiliation_spellings import affiliation_spellings
+from core.author_names import author_name_spellings
 from core.exceptions import APIQueryParamsError
 from core.keyword_search import STOP_EN
 from core.name_search import FULL_NAME_WEIGHT, full_name_query, looser_names
@@ -2344,23 +2345,25 @@ class SearchOpenAlex:
             self.clean_search_terms()
             return self._query_string(fields=fields)
 
-        most_fields_query = Q(
-            "multi_match",
-            query=self.search_terms,
-            fields=fields,
-            operator="and",
-            type="most_fields",
-        )
+        typed = self._author_name_match(self.search_terms, fields)
+        if not self._is_plain():
+            return typed
+        # oxjob #4051: `Montine TJ` also finds the profiles that hold `T. J. Montine`, and `Carlos L. Arteaga, MD`
+        # the name without the degree. Initials must stand beside the surname: as loose words, `L`, `J` and
+        # `Costa` are spread over the names of João A. C. Lima. dis_max: a profile scores by its best spelling.
+        name, spellings = author_name_spellings(self.search_terms)
+        queries = [typed]
+        if name != " ".join(self.search_terms.split()):
+            queries.append(self._author_name_match(name, fields))
+        queries += [self._author_name_match(spelling, fields, whole=True) for spelling in spellings]
+        return Q("dis_max", queries=queries) if len(queries) > 1 else typed
 
-        phrase_query = Q(
-            "multi_match",
-            query=self.search_terms,
-            fields=fields,
-            type="phrase",
-            boost=2,
-        )
-
-        return most_fields_query | phrase_query
+    @staticmethod
+    def _author_name_match(name, fields, whole=False):
+        """Every word of the name in one of the fields, higher where they stand together; `whole`: only there."""
+        words = Q("multi_match", query=name, fields=fields, operator="and", type="most_fields")
+        phrase = Q("multi_match", query=name, fields=fields, type="phrase", boost=2)
+        return Q("bool", must=[phrase], should=[words]) if whole else words | phrase
 
     def semantic_query(self):
         query_vector = get_vector(self.search_terms)
