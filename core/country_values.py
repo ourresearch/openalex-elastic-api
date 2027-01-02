@@ -20,8 +20,12 @@ from core.quoted_values import filter_operands
 # Kosovo, the EU (funders), historic codes and three alpha-3 codes (sources, publishers).
 EXTRA_CODES = {"XK", "EU", "CS", "DD", "SU", "CSK", "ESH", "SUN"}
 
-# Names neither the countries registry nor pycountry resolves.
-ALIASES = {"UK": "GB", "EL": "GR", "KOREA": "KR", "AMERICA": "US"}
+# Everyday names neither the countries registry nor pycountry resolves.
+ALIASES = {"UK": "GB", "GREAT BRITAIN": "GB", "BRITAIN": "GB", "ENGLAND": "GB", "SCOTLAND": "GB", "WALES": "GB",
+           "NORTHERN IRELAND": "GB", "EL": "GR", "KOREA": "KR", "REPUBLIC OF KOREA": "KR", "AMERICA": "US", "UAE": "AE",
+           "HOLLAND": "NL", "THE NETHERLANDS": "NL", "REPUBLIC OF IRELAND": "IE", "T\u00dcRKIYE": "TR", "MACEDONIA": "MK",
+           "CAPE VERDE": "CV", "SWAZILAND": "SZ", "BURMA": "MM", "MACAU": "MO", "EAST TIMOR": "TL", "DRC": "CD",
+           "DEMOCRATIC REPUBLIC OF CONGO": "CD", "DEMOCRATIC REPUBLIC OF THE CONGO": "CD"}
 
 # The last segment of a filter that takes country codes.
 _COUNTRY_KEYS = ("country_code", "country_codes", "countries")
@@ -36,8 +40,15 @@ def is_country_filter(field):
     return isinstance(field, (TermField, JoinField)) and field.param.split(".")[-1] in _COUNTRY_KEYS
 
 
+def is_country_code(value):
+    """A country code in any accepted form (`us`, `countries/US`, the full id), or null."""
+    code = TermField._strip_openalex_prefix(value.strip(), "countries/").upper()
+    return not code or code == "NULL" or code in country_codes()
+
+
 def suggested_code(value):
-    """The country code someone who typed `value` most likely wants, or None."""
+    """The code of the country `value` names in full (a name, an alpha-3 code or a number), or None. Never a partial
+    match: pycountry's fuzzy search read South as Cameroon, Wales as Australia and Zaire as Angola (oxjob #4160)."""
     name = value.strip()
     code = ALIASES.get(name.upper()) or countries_by_name().get(name.upper())
     if code:
@@ -45,19 +56,11 @@ def suggested_code(value):
     try:
         return pycountry.countries.lookup(name).alpha_2  # alpha-3, number, or ISO name
     except LookupError:
-        pass
-    try:
-        return pycountry.countries.search_fuzzy(name)[0].alpha_2
-    except LookupError:
         return None
 
 
-def unknown_country_message(param, value):
-    """None when `value` is a country code (or null); else the sentence that says what to use."""
-    code = TermField._strip_openalex_prefix(value.strip(), "countries/").upper()
-    if not code or code == "NULL" or code in country_codes():
-        return None
-    use = suggested_code(value)
+def unknown_country_message(param, value, use):
+    """The sentence that says what to use instead of `value`: the code `use`, or the list when there is none."""
     if use:
         hint = f"Use {param}:{use} ({get_country_name(use, use)})."
     else:
@@ -71,7 +74,17 @@ def check_country_filter(field, value, is_quoted=False):
     country code. `value` is the filter value after quote handling, as core.filter routes it."""
     if not is_country_filter(field):
         return
-    for operand in filter_operands(value, is_quoted):
-        message = unknown_country_message(field.param, operand)
-        if message:
-            raise APIQueryParamsError(message)
+    operands = filter_operands(value, is_quoted)
+    unknown = [v for v in operands if not is_country_code(v)]
+    if not unknown:
+        return
+    use = suggested_code(unknown[0])
+    if " " in value and "|" not in value and not is_quoted:
+        # A space means AND, so `South Korea` is read as South and Korea. It's most likely one name typed without
+        # quotes: look up all of it. One word of it counts only beside a real code (`CA usa`), not in `Korea North`.
+        whole = " ".join(value.split()).removeprefix("!")
+        if suggested_code(whole):
+            unknown, use = [whole], suggested_code(whole)
+        elif len(unknown) == len(operands):
+            use = None
+    raise APIQueryParamsError(unknown_country_message(field.param, unknown[0], use))

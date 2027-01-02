@@ -1337,6 +1337,8 @@ class TermField(Field):
                 formatted_values.append(formatted_val)
             if self.param == "keywords.id":
                 formatted_values = self._with_surviving_keywords(formatted_values)
+            elif self._is_link():
+                formatted_values = self._link_forms(formatted_values)
 
             # For DOI, we need to handle both v1 (full URL) and v2 (short form)
             # DOIs are stored lowercase, so we must lowercase the query values
@@ -1820,6 +1822,8 @@ class TermField(Field):
                 q = ~(Q("term", **kwargs_new_format) | Q("term", **kwargs_old_format))
             elif self.param == "keywords.id":
                 q = ~self._keyword_query(query)
+            elif self._is_link():
+                q = ~self._link_query(query)
             elif (
                 self.param
                 and self.param.endswith("license_id")
@@ -1875,6 +1879,8 @@ class TermField(Field):
             q = Q("term", **kwargs_new_format) | Q("term", **kwargs_old_format)
         elif self.param == "keywords.id":
             q = self._keyword_query(self.value)
+        elif self._is_link():
+            q = self._link_query(self.value)
         elif (
             self.param
             and self.param.endswith("license_id")
@@ -1924,6 +1930,27 @@ class TermField(Field):
         400, not T<n> (oxjob #2075)."""
         short_id = strict_openalex_id(value)
         return ID_URL_PREFIX + short_id if short_id else value
+
+    def _is_link(self):
+        """works' primary_location / locations / best_oa_location .landing_page_url"""
+        return self.param.rsplit(".", 1)[-1] == "landing_page_url"
+
+    @staticmethod
+    def _link_forms(urls):
+        """Each web link as typed, with https and with http; anything else unchanged. Both open the same page, and the
+        index holds whichever its record gave: arXiv's own pages print https, 2.8M of its works hold http, so a link
+        copied from arXiv found nothing (oxjob #4160)."""
+        forms = []
+        for url in urls:
+            forms.append(url)
+            scheme, sep, rest = url.partition("://")
+            if sep and scheme.lower() in ("http", "https"):
+                forms += [f"https://{rest}", f"http://{rest}"]
+        return list(dict.fromkeys(forms))
+
+    def _link_query(self, url):
+        forms = self._link_forms([url])
+        return Q("term", **{self.es_field(): url}) if len(forms) == 1 else Q("terms", **{self.es_field(): forms})
 
     def _is_doi(self):
         return self.param == "doi"
