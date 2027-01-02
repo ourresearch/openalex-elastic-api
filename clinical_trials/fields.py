@@ -16,6 +16,8 @@ from awards.fields import AwardOrcidField
 from clinical_trials.contract import FIELDS, INDEX_LABEL, NESTED_LISTS, REGISTRY_KEYS, param_of
 from clinical_trials.id_fields import TrialIdField, TrialRorField
 from clinical_trials.search import trial_text_query
+from core.closed_values import ClosedValues
+from core.entities import get_entity_type
 from core.fields import (
     BooleanField,
     DateField,
@@ -56,6 +58,17 @@ def _entity_of(param):
 class TrialTermField(TermField):
     """A string filter on keyword + `lower`; the clinical-trials vocabularies' ids expand to their full URLs."""
     FULL_URL_VOCAB_SEGMENTS = {**TermField.FULL_URL_VOCAB_SEGMENTS, **VOCAB_SEGMENTS}
+
+
+class TrialInstitutionTypeField(TrialTermField):
+    """An institution's type. The index holds the bare type, so the short id and the full URL are cut down to it."""
+
+    def _normalize_term_value(self, value):
+        neg = "!" if value.startswith("!") else ""
+        return neg + self._strip_openalex_prefix(value.removeprefix("!").lower(), "institution-types/")
+
+    def _get_formatted_value(self):   # the OR path
+        return self._normalize_term_value(self.value)
 
 
 class TrialSearchField(SearchField):
@@ -147,7 +160,7 @@ def _field_for(row):
     if param == "countries" or param.endswith("country_code") or param.endswith(".countries"):
         return TrialTermField(param=param, entity_type="countries", **common)
     if param.endswith("institution.type") or param.endswith("institutions.type"):
-        return TrialTermField(param=param, entity_type="institution-types", **common)
+        return TrialInstitutionTypeField(param=param, entity_type="institution-types", **common)
     if kind.startswith("string") or kind == "list<string>":
         return TrialTermField(param=param, **common)
     return None
@@ -287,7 +300,7 @@ class LeadSponsorIdField(_LeadSponsorField, OpenAlexIDField):
     pass
 
 
-class LeadSponsorTypeField(_LeadSponsorField, TrialTermField):
+class LeadSponsorTypeField(_LeadSponsorField, TrialInstitutionTypeField):
     pass
 
 
@@ -301,8 +314,34 @@ _LEAD_SPONSOR_FIELDS = [
                          docstring="The lead sponsor's institution type (company: industry-led trials)"),
 ]
 
+# The lists a filter's value must come from, else a 400 that names them, not a silent 0 (core.closed_values, oxjob #3326)
+_ENUMS = {param_of(row["path"]): row["enum"] for row in FIELDS if row.get("enum")}   # phases' is on its `phases[]` row
+_NUMBER_LISTS = {"phases": ("trial phase", "trial phases", "0 is early phase 1"),
+                 "masking": ("masking level", "masking levels", "the number of parties masked")}
+# A type trials' institutions have (339 trials, 2 Jan 2027) that config/institution-types.yaml lacks.
+_MORE_INSTITUTION_TYPES = ("funder",)
+
+
+def _closed_values(field):
+    """The field's ClosedValues, or None. The message lists what trials can hold (the contract's enum); the filter also
+    takes the rest of the vocabulary, which no trial has (study_designs.id:meta-analysis is 0)."""
+    if field.param in _NUMBER_LISTS:
+        return ClosedValues(*_NUMBER_LISTS[field.param], tuple(_ENUMS[field.param]), frozenset(_ENUMS[field.param]))
+    is_institution_type = isinstance(field, TrialInstitutionTypeField)
+    if field.param not in VOCAB_SEGMENTS and not is_institution_type:
+        return None
+    entity = get_entity_type(field.entity_type)   # None for the trials' own lists while trials are hidden
+    vocabulary = tuple(field._normalize_term_value(row["id"]) for row in entity.values) if entity else ()
+    held = (*vocabulary, *_MORE_INSTITUTION_TYPES) if is_institution_type else _ENUMS[field.param]
+    listed = tuple(dict.fromkeys(held))   # once each, if the config gains one of the extra types
+    return ClosedValues(entity.display_name_singular if entity else "valid value", field.entity_type.replace("-", " "),
+                        f"https://api.openalex.org/{field.entity_type}", listed, frozenset(vocabulary + listed))
+
+
 fields = _contract_fields() + _date_bounds() + _SEARCHES + _ALIASES
 mark_nested_lists(fields, NESTED_LISTS)   # investigators.author.id with .contributor_roles.id: one investigator
 fields += _LEAD_SPONSOR_FIELDS
+for _field in fields:
+    _field.closed_values = _closed_values(_field)
 fields_dict = {f.param: f for f in fields}
 

@@ -338,6 +338,8 @@ class Field(ABC):
     # list, and the query its entries must match; a group on it counts those entries alone (core.group_by.buckets)
     entry_path = None
     entry_query = None
+    # The closed list this filter's values come from (core.closed_values.ClosedValues): any other value is a 400
+    closed_values = None
 
     def __init__(
         self,

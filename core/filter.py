@@ -13,6 +13,7 @@ from core.collection_resolver import (
     look_up_together,
     resolve_collection,
 )
+from core.closed_values import check_closed_values
 from core.country_values import check_country_filter
 from core.default_view import HIDDEN_PIECES_KEY, HIDDEN_PULLED_KEY, not_pulled_query, visible_works_query
 from core.quoted_values import unquote_filter_value
@@ -110,6 +111,8 @@ def _apply_value(field, fields_dict, s, value, sample):
     check_work_type_filter(field, value, is_quoted)
     # So does a country filter value that isn't a country code (oxjob #2140).
     check_country_filter(field, value, is_quoted)
+    # And a value outside the closed list its field names (oxjob #3326).
+    check_closed_values(field, value, is_quoted)
 
     # multiple OR queries have | in the param values.
     # A leading `!` on a SEARCH value also routes here even with no `|`:
@@ -626,6 +629,7 @@ def _plain_values_queries(field, fields_dict, plain):
     # is_quoted: a space inside one value of an OR list is part of the value
     check_work_type_filter(field, value, is_quoted=True)
     check_country_filter(field, value, is_quoted=True)
+    check_closed_values(field, value, is_quoted=True)
     return handle_or_query(field, fields_dict, _Queries(), value, None)
 
 
