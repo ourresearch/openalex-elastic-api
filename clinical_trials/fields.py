@@ -335,7 +335,8 @@ def _closed_values(field):
     held = (*vocabulary, *_MORE_INSTITUTION_TYPES) if is_institution_type else _ENUMS[field.param]
     listed = tuple(dict.fromkeys(held))   # once each, if the config gains one of the extra types
     return ClosedValues(entity.display_name_singular if entity else "valid value", field.entity_type.replace("-", " "),
-                        f"https://api.openalex.org/{field.entity_type}", listed, frozenset(vocabulary + listed))
+                        f"https://api.openalex.org/{field.entity_type}", listed, frozenset(vocabulary + listed),
+                        field._normalize_term_value)
 
 
 fields = _contract_fields() + _date_bounds() + _SEARCHES + _ALIASES

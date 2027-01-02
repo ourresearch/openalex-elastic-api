@@ -274,6 +274,8 @@ class Property:
     # accepts a column iff supported_by is non-empty (works) / contains "gui"
     # (non-works — #572 strict GUI==OQL parity).
     supported_by: FrozenSet[str] = frozenset()
+    # The field's closed list (core.closed_values), for the OQO validator. Server-internal: NOT serialized.
+    closed_values: Optional[tuple] = None
 
     def serialize(self) -> dict:
         """The canonical PUBLIC JSON-ready dict. `operators`/`actions`/`aliases`/
@@ -460,6 +462,7 @@ class Field(ABC):
             entity_type=self.entity_type,
             alternate_of=self.alternate_of,
             unlisted=self.unlisted,
+            closed_values=self.closed_values,
         )
 
 

@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 import settings
+from core.closed_values import unknown_value_message
 from core.default_corpus import default_corpus
 from core.entities import accepted_id_entities, entity_for_id_prefix, get_entity_type
 from core.fields import CollectionField, Property
@@ -1228,6 +1229,10 @@ class OQOValidator:
             return self._validate_closed_vocab(f, entry, location, namespace)
         if entry.type == "openalex_id":
             return self._validate_openalex_id_shape(f, entry, location)
+        if entry.closed_values is not None:   # the URL filter's own check and sentence (oxjob #3326)
+            message = unknown_value_message(f.column_id, entry.closed_values, str(f.value))
+            if message:
+                return [ValidationError(type="invalid_value", message=message, location=f"{location}.value")]
         return []
 
     def _validate_closed_vocab(

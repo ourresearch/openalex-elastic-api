@@ -14,6 +14,10 @@ from clinical_trials.fields import fields_dict
 from core.entities import get_entity_type
 from core.exceptions import APIQueryParamsError
 from core.filter import _plain_values_queries, filter_records
+from core.properties import ENTITY_PROPERTIES, render_properties
+from query_translation.oql_parser import parse_oql_to_oqo
+from query_translation.oqo import OQO, LeafFilter
+from query_translation.validator import validate_oqo
 from works.fields import fields_dict as work_fields
 
 IDS = {param_of(r["path"]): r["enum"] for r in FIELDS
@@ -185,3 +189,64 @@ def test_trials_still_boot_and_check_while_hidden():   # CLINICAL_TRIALS_PUBLIC=
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          env={**os.environ, "CLINICAL_TRIALS_PUBLIC": "0", "PYTHONPATH": "."})
     assert out.stdout.split("\n")[-2] == "valid value 8 21", out.stderr
+
+
+# --- OQL: the same values, refused with the same sentence -----------------------------------------------------------
+
+def _oql_errors(param, value, operator="is", negated=False, entity="clinical-trials"):
+    leaf = LeafFilter(param, value, operator=operator, is_negated=negated)
+    return [(e.type, e.message) for e in validate_oqo(OQO(get_rows=entity, filter_rows=[leaf])).errors]
+
+
+def test_the_lists_reach_the_validator():   # set on the fields after they're built, before the catalog reads them
+    held = {name for name, prop in ENTITY_PROPERTIES["clinical-trials"].items() if prop.closed_values}
+    assert held == set(CLOSED)
+    for entity, props in ENTITY_PROPERTIES.items():
+        assert entity == "clinical-trials" or not any(p.closed_values for p in props.values()), entity
+
+
+@pytest.mark.parametrize("param, value", [
+    *((p, v) for p in NUMBERS for v in (9, "9", 1.5)), *((p, "industry") for p in INSTITUTION_TYPES),
+    ("lead_sponsor.type", "companys"),
+])
+@pytest.mark.parametrize("negated", [False, True])
+def test_oql_refuses_an_unknown_value_as_the_url_does(param, value, negated):
+    assert _oql_errors(param, value, negated=negated) == [("invalid_value", _error(param, str(value)))]
+
+
+def test_oql_accepts_every_valid_value():
+    for param in NUMBERS:
+        for value in (0, 1, 2, 3, 4, "3", 3.0, None):
+            assert not _oql_errors(param, value), (param, value)
+    for param in INSTITUTION_TYPES:
+        assert not _oql_errors(param, None)
+        for slug in [v.split("/")[1] for v in _vocabulary(param)] + ["funder"]:
+            for form in (slug, f"institution-types/{slug}", f"https://openalex.org/institution-types/{slug}"):
+                assert not _oql_errors(param, form) and not _oql_errors(param, form.capitalize()), (param, form)
+
+
+@pytest.mark.parametrize("operator", [">", ">=", "<", "<="])
+def test_oql_comparisons_are_untouched(operator):
+    assert not _oql_errors("phases", 9, operator) and not _oql_errors("masking", 9, operator)
+
+
+def test_oql_collections_and_id_vocabularies_are_untouched():
+    assert not _oql_errors("lead_sponsor.type", "col_abc123")
+    assert _oql_errors("status.id", "banana") == [
+        ("invalid_value", "Value 'banana' is not a valid trial-statuses code for column 'status.id'.")]
+
+
+def test_oql_on_works_is_unchanged():
+    assert not _oql_errors("authorships.institutions.type", "industry", entity="works")
+
+
+@pytest.mark.parametrize("value, ok", [("9", False), ("3", True), (">= 9", True)])
+def test_a_typed_oql_query(value, ok):
+    clause = f"phases {value}" if value.startswith(">") else f"phases is {value}"
+    assert validate_oqo(parse_oql_to_oqo(f"clinical trials where {clause}")).valid is ok
+
+
+def test_properties_say_nothing_of_the_lists():
+    prop = ENTITY_PROPERTIES["clinical-trials"]["phases"]
+    assert "closed_values" not in prop.serialize()
+    assert "early phase 1" not in str(render_properties("clinical-trials"))
